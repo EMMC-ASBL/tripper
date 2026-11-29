@@ -7,6 +7,11 @@ whole value must match the pattern.  The following characters are special:
 - `@` matches one letter (a-z, A-Z)
 - `?` matches any single character
 - `*` matches any sequence of characters, including none
+- `[...]` matches one character in the set, e.g. `[0-9X]`.  A hyphen
+  between two characters gives a range.  `[!...]` matches one
+  character *not* in the set.  To include `]` in the set, put it
+  first, e.g. `[]x]`.  Other special characters are literal inside
+  a set.
 - `|` separates alternative patterns
 
 All other characters match themselves.  Put a backslash in front of a
@@ -20,6 +25,8 @@ Example:
 True
 >>> match_pattern("*.csv|*.xlsx", "data.json")
 False
+>>> match_pattern("####-####-####-###[0-9X]", "0000-0002-1825-009X")
+True
 
 ```
 """
@@ -52,7 +59,8 @@ def pattern_to_regex(pattern: str) -> str:
         A regular expression string.
 
     Raises:
-        PatternError: If `pattern` ends with an unescaped backslash.
+        PatternError: If `pattern` ends with an unescaped backslash,
+            has an unclosed `[` or an invalid range in a set.
 
     Example:
 
@@ -63,22 +71,62 @@ def pattern_to_regex(pattern: str) -> str:
     ```
     """
     parts = []
-    escaped = False
-    for c in pattern:
-        if escaped:
-            parts.append(re.escape(c))
-            escaped = False
-        elif c == "\\":
-            escaped = True
-        elif c in _SPECIAL:
-            parts.append(_SPECIAL[c])
+    i, n = 0, len(pattern)
+    while i < n:
+        c = pattern[i]
+        if c == "\\":
+            if i + 1 >= n:
+                raise PatternError(
+                    f"pattern ends with an unescaped backslash: {pattern!r}"
+                )
+            parts.append(re.escape(pattern[i + 1]))
+            i += 2
+        elif c == "[":
+            regex, i = _parse_set(pattern, i)
+            parts.append(regex)
         else:
-            parts.append(re.escape(c))
-    if escaped:
-        raise PatternError(
-            f"pattern ends with an unescaped backslash: {pattern!r}"
-        )
+            parts.append(_SPECIAL.get(c, re.escape(c)))
+            i += 1
     return f"(?:{''.join(parts)})"
+
+
+def _parse_set(pattern: str, start: int) -> "tuple[str, int]":
+    """Translate the set starting with `[` at index `start` in `pattern`.
+
+    Returns:
+        A tuple with the regex character class and the index after
+        the closing `]`.
+    """
+    i, n = start + 1, len(pattern)
+    negate = i < n and pattern[i] == "!"
+    if negate:
+        i += 1
+    chars: list = []  # items are single characters or "-" for a range
+    first = True
+    while i < n and (first or pattern[i] != "]"):
+        c = pattern[i]
+        if c == "\\" and i + 1 < n:
+            chars.append(re.escape(pattern[i + 1]))
+            i += 2
+        else:
+            # A hyphen between two characters denotes a range
+            is_range = (
+                c == "-" and chars and i + 1 < n and pattern[i + 1] != "]"
+            )
+            chars.append("-" if is_range else re.escape(c))
+            i += 1
+        first = False
+    if i >= n:
+        raise PatternError(f"unclosed '[' in pattern: {pattern!r}")
+    regex = f"[{'^' if negate else ''}{''.join(chars)}]"
+    try:
+        re.compile(regex)
+    except re.error as exc:
+        raise PatternError(
+            f"invalid set {pattern[start : i + 1]!r} in pattern "
+            f"{pattern!r}: {exc}"
+        ) from exc
+    return regex, i + 1
 
 
 @lru_cache(maxsize=256)

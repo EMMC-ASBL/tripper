@@ -614,7 +614,7 @@ def test_process_report(profile):
         "'http://www.w3.org/2001/XMLSchema#double') (value: 'abc')",
         "warning: row 3, header '@type': missing value for recommended header",
         "error: row 4, header 'orcid': value does not match pattern "
-        "'####-####-####-###?' (value: 'x')",
+        "'####-####-####-###[0-9X]' (value: 'x')",
     ]
     with pytest.raises(ValidationError):
         report.raise_for_errors()

@@ -45,22 +45,50 @@ from tripper.datadoc.pattern import match_pattern, pattern_to_regex
         # Regex special characters are literal
         ("a.b", "a.b", True),
         ("a.b", "axb", False),
-        ("(a)+[b]", "(a)+[b]", True),
+        (r"(a)+\[b]", "(a)+[b]", True),
+        ("(a)+[b]", "(a)+b", True),
         ("^$", "^$", True),
+        # Sets
+        ("[abc]", "b", True),
+        ("[abc]", "d", False),
+        ("[a-c]", "b", True),
+        ("[a-c]", "-", False),
+        ("[0-9X]", "X", True),
+        ("[0-9X]", "Y", False),
+        ("[!0-9]", "a", True),
+        ("[!0-9]", "5", False),
+        ("[]x]", "]", True),
+        ("[]x]", "x", True),
+        ("[a-]", "-", True),
+        ("[-a]", "-", True),
+        ("[#@?*|]", "#", True),
+        ("[#@?*|]", "1", False),
+        ("[!]]", "]", False),
+        ("[!]]", "a", True),
+        (r"[\]]", "]", True),
+        ("[ab][0-9]", "a1", True),
+        ("[ab][0-9]", "a", False),
+        (r"\[ab]", "[ab]", True),
+        ("a]", "a]", True),
         # Examples from the issue
         (
-            "https://orcid.org/####-####-####-###?|orcid:####-####-####-###?",
+            "https://orcid.org/####-####-####-###[0-9X]|orcid:####-####-####-###[0-9X]",
             "https://orcid.org/0000-0002-1825-009X",
             True,
         ),
         (
-            "https://orcid.org/####-####-####-###?|orcid:####-####-####-###?",
+            "https://orcid.org/####-####-####-###[0-9X]|orcid:####-####-####-###[0-9X]",
             "orcid:0000-0002-1825-0097",
             True,
         ),
         (
-            "https://orcid.org/####-####-####-###?|orcid:####-####-####-###?",
+            "https://orcid.org/####-####-####-###[0-9X]|orcid:####-####-####-###[0-9X]",
             "0000-0002-1825-0097",
+            False,
+        ),
+        (
+            "https://orcid.org/####-####-####-###[0-9X]",
+            "https://orcid.org/0000-0002-1825-009Y",
             False,
         ),
         ("####-##-##", "2026-11-28", True),
@@ -79,11 +107,19 @@ def test_pattern_to_regex():
     assert pattern_to_regex("#@?*") == "(?:[0-9][a-zA-Z]..*)"
     assert pattern_to_regex("a|b") == "(?:a|b)"
     assert pattern_to_regex(r"\#") == r"(?:\#)"
+    assert pattern_to_regex("[!0-9X]") == "(?:[^0-9X])"
+    assert pattern_to_regex("[a-]") == r"(?:[a\-])"
 
 
 def test_invalid_pattern():
-    """Test that a trailing backslash is an error."""
+    """Test invalid patterns."""
     with pytest.raises(PatternError):
         pattern_to_regex("abc\\")
     with pytest.raises(PatternError):
         match_pattern("abc\\", "abc")
+    with pytest.raises(PatternError, match="unclosed"):
+        pattern_to_regex("[abc")
+    with pytest.raises(PatternError, match="unclosed"):
+        pattern_to_regex("[]")
+    with pytest.raises(PatternError, match="invalid set"):
+        pattern_to_regex("[z-a]")

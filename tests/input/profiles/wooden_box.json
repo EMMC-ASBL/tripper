@@ -63,7 +63,7 @@
     {
       "header": "orcid",
       "mapsTo": "dcterms:identifier",
-      "pattern": "####-####-####-###?",
+      "pattern": "####-####-####-###[0-9X]",
       "iri": "https://orcid.org/{}"
     },
     {
