@@ -2,6 +2,8 @@
 
 import pytest
 
+pytest.importorskip("pyld")  # needed by tripper.datadoc
+
 from tripper.datadoc.errors import PatternError
 from tripper.datadoc.pattern import match_pattern, pattern_to_regex
 

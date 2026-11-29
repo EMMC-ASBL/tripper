@@ -5,6 +5,9 @@ import json
 import sys
 
 import pytest
+
+pytest.importorskip("pyld")  # needed by tripper.datadoc
+
 from dataset_paths import indir
 
 from tripper.datadoc.errors import (
