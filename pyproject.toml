@@ -46,6 +46,9 @@ datadoc = [
     "PyYaml>=3.0.0,<6.0.4",
     "requests>=2.0.0,<3.4.1",
     "sparqlwrapper>=2.0.0,<2.0.1",
+    # tablestack requires Python 3.11.  On Python 3.10, TableDoc can't
+    # read or write tables
+    "tablestack>=0.2.1,<0.3.0; python_version>='3.11'",
     "openpyxl ~= 3.0"
 ]
 backends = [

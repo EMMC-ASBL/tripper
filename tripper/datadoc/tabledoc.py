@@ -1,7 +1,14 @@
-"""Basic interface for tabular documentation of datasets."""
+"""Basic interface for tabular documentation of datasets.
+
+Reading and writing tables is delegated to [tablestack].
+
+References:
+[tablestack]: https://github.com/MaterialsCommons/tablestack
+"""
 
 import csv
 import re
+import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -12,11 +19,14 @@ from tripper.datadoc.errors import InvalidKeywordError
 from tripper.datadoc.keywords import get_keywords
 from tripper.datadoc.utils import addnested, stripnested
 from tripper.literal import Literal
-from tripper.utils import AttrDict, openfile
+from tripper.utils import AttrDict
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Iterable, Sequence
-    from typing import Optional, Protocol, Union
+    from types import ModuleType
+    from typing import BinaryIO, Optional, Protocol, TextIO, Union
+
+    from tablestack import Table
 
     from tripper.datadoc.context import ContextType
     from tripper.datadoc.keywords import KeywordsType
@@ -258,8 +268,90 @@ class TableDoc:
         )
 
     @staticmethod
+    def fromtable(
+        table: "Table",
+        type: "Optional[str]" = None,
+        keywords: "Optional[KeywordsType]" = None,
+        context: "Optional[ContextType]" = None,
+        prefixes: "Optional[dict]" = None,
+        strip: bool = True,
+        strict: bool = False,
+        redefine: str = "raise",
+        baseiri: "Optional[str]" = None,
+    ) -> "TableDoc":
+        """Create new TableDoc instance from a tablestack Table.
+
+        Arguments:
+            table: A [tablestack] Table instance.  Its headers should follow
+                the syntax described in [Documenting as table].
+            type: Type of data to save (applies to all rows).
+            keywords: Keywords object with additional keywords definitions.
+            context: Additional user-defined context.
+            prefixes: Dict with prefixes in addition to those included in the
+                JSON-LD context.
+            strip: Whether to strip leading and trailing whitespaces from
+                cells.
+            strict: Whether to raise an `InvalidKeywordError` exception if
+                the table contains an unknown keyword.
+            redefine: How to handle redefinition of existing keywords.
+                See the `redefine` argument of TableDoc.
+            baseiri: If given, it will be used as a base iri to
+                resolve relative IRIs.
+
+        Returns:
+            New TableDoc instance.
+
+        References:
+        [tablestack]: https://github.com/MaterialsCommons/tablestack
+        [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
+        """
+        return TableDoc(
+            headers=table.headers,
+            data=table.rows,
+            type=type,
+            keywords=keywords,
+            context=context,
+            prefixes=prefixes,
+            strip=strip,
+            strict=strict,
+            redefine=redefine,
+            baseiri=baseiri,
+        )
+
+    def astable(
+        self, prefixes: "Optional[dict]" = None, name: "Optional[str]" = None
+    ) -> "Table":
+        """Return the table as a tablestack Table.
+
+        The returned Table can be written to any format supported by
+        [tablestack], e.g. `td.astable().write("table.xlsx")`.
+
+        Arguments:
+            prefixes: Prefixes used to compact the headers.
+            name: Name of the returned table (e.g. the Excel sheet name).
+
+        Returns:
+            A [tablestack] Table instance.
+
+        References:
+        [tablestack]: https://github.com/MaterialsCommons/tablestack
+        """
+        Table = _import_tablestack().Table
+
+        # TODO: use self.context and compact to shortnames
+        headers = list(self.headers)
+        if prefixes:
+            for i, h in enumerate(headers):
+                for prefix, ns in prefixes.items():
+                    if h.startswith(str(ns)):
+                        headers[i] = f"{prefix}:{h[len(str(ns)) :]}"
+                        break
+
+        return Table(name=name, headers=headers, rows=self.data)
+
+    @staticmethod
     def parse_csv(
-        csvfile: "Union[Iterable[str], Path, str]",
+        csvfile: "Union[Path, str, TextIO, BinaryIO, Iterable[str]]",
         type: "Optional[str]" = None,
         keywords: "Optional[KeywordsType]" = None,
         context: "Optional[ContextType]" = None,
@@ -271,10 +363,11 @@ class TableDoc:
         baseiri: "Optional[str]" = None,
         **kwargs,
     ) -> "TableDoc":
-        """Parse a csv file using the standard library csv module.
+        """Parse a CSV file.
 
         Arguments:
-            csvfile: Name of CSV file to parse or an iterable of strings.
+            csvfile: Name or URL of CSV file to parse, a text or binary
+                stream or an iterable of lines.
             type: Type of data to save (applies to all rows).  Should
                 either be one of the pre-defined names: "Dataset",
                 "Distribution", "AccessService", "Parser" and "Generator"
@@ -292,7 +385,9 @@ class TableDoc:
                 encode as "ISO-8859" (which was commonly used in the 1990th).
             dialect: A subclass of csv.Dialect, or the name of the dialect,
                 specifying how the `csvfile` is formatted.  For more details,
-                see [Dialects and Formatting Parameters].
+                see [Dialects and Formatting Parameters].  If neither
+                `dialect` nor `kwargs` are given, the dialect is detected
+                from the beginning of the file.
             strict: Whether to raise an `InvalidKeywordError` exception if `d`
                 contains an unknown key.
             redefine: Determine how to handle redefinition of existing
@@ -319,33 +414,22 @@ class TableDoc:
         References:
         [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters
         """
+        Table = _import_tablestack().Table
 
-        def read(f, dialect):
-            """Return csv reader from file-like object `f`."""
-            if dialect is None and not kwargs:
-                sample = f.read(1024)
-                try:
-                    dialect = csv.Sniffer().sniff(sample, delimiters=",;\t ")
-                except csv.Error:
-                    # The build-in sniffer not always work well with
-                    # non-numerical csv files. Try our simple sniffer
-                    dialect = csvsniff(sample)
-                finally:
-                    f.seek(0)
-            reader = csv.reader(f, dialect=dialect, **kwargs)
-            headers = next(reader)
-            data = list(reader)
-            return headers, data
+        if dialect is not None:
+            kwargs["dialect"] = dialect
+        table = Table.read(
+            csvfile,
+            format="csv",
+            # Only sniff the dialect if no formatting parameters are given
+            sniff_dialect=not kwargs,
+            infer_types=False,
+            encoding=encoding,
+            **kwargs,
+        )
 
-        if isinstance(csvfile, (str, Path)):
-            with openfile(csvfile, mode="rt", encoding=encoding) as f:
-                headers, data = read(f, dialect)
-        else:
-            headers, data = read(csvfile, dialect)
-
-        return TableDoc(
-            headers=headers,
-            data=data,
+        return TableDoc.fromtable(
+            table,
             type=type,
             keywords=keywords,
             context=context,
@@ -363,7 +447,7 @@ class TableDoc:
         prefixes: "Optional[dict]" = None,
         **kwargs,
     ) -> None:
-        """Write the table to a csv file using the standard library csv module.
+        """Write the table to a CSV file.
 
         Arguments:
             csvfile: File-like object or name of CSV file to write.
@@ -379,36 +463,21 @@ class TableDoc:
         References:
         [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters
         """
-
-        def write(f):
-            writer = csv.writer(f, dialect=dialect, **kwargs)
-
-            # TODO: use self.context and compact to shortnames
-            if prefixes:
-                headers = []
-                for h in self.headers:
-                    for prefix, ns in prefixes.items():
-                        if h.startswith(str(ns)):
-                            headers.append(f"{prefix}:{h[len(str(ns)) :]}")
-                            break
-                    else:
-                        headers.append(h)
-                writer.writerow(headers)
-            else:
-                writer.writerow(self.headers)
-
-            for row in self.data:
-                writer.writerow(row)
-
+        table = self.astable(prefixes=prefixes)
         if isinstance(csvfile, (str, Path)):
-            with open(csvfile, mode="w", encoding=encoding) as f:
-                write(f)
+            table.write(
+                csvfile,
+                format="csv",
+                encoding=encoding,
+                dialect=dialect,
+                **kwargs,
+            )
         else:
-            write(csvfile)
+            csvfile.write(table.write(format="csv", dialect=dialect, **kwargs))
 
     @staticmethod
     def parse_excel(
-        excelfile: "Union[Path, str]",
+        excelfile: "Union[Path, str, BinaryIO]",
         sheet: "Union[str, int]" = 0,
         cellrange: "Optional[str]" = None,
         type: "Optional[str]" = None,
@@ -420,13 +489,16 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
     ) -> "TableDoc":
-        """Parse a csv file using the standard library csv module.
+        """Parse an Excel file.
 
         Arguments:
-            excelfile: Name of Excel file to parse.
+            excelfile: Name or URL of Excel file to parse, or a binary
+                stream.
             sheet: Sheet name or number to load.
             cellrange: Cell range to load. Examples: "A1:C4", "A:C", "1:4".
-                The default is to read all cells.
+                The first row of the range is used as headers.  The default
+                is to read until the first empty row.  In both cases,
+                reading stops at the first empty header.
             type: Type of data to save (applies to all rows).  Should
                 either be one of the pre-defined names: "Dataset",
                 "Distribution", "AccessService", "Parser" and "Generator"
@@ -454,35 +526,21 @@ class TableDoc:
             New TableDoc instance.
 
         """
-        from openpyxl import load_workbook
+        Table = _import_tablestack().Table
 
-        wb = load_workbook(
+        table = Table.read(
             excelfile,
-            read_only=True,
-            keep_vba=False,
-            data_only=True,
-            keep_links=False,
-            rich_text=False,
+            format="xlsx",
+            sheet=sheet,
+            infer_types=False,
+            cellrange=cellrange,
+            # Without a cell range, the table ends at the first empty row
+            stop_at_empty_row=cellrange is None,
+            stop_at_empty_header=True,
         )
-        # Get worksheet
-        ws = wb[wb.sheetnames[sheet] if isinstance(sheet, int) else sheet]
 
-        # Get cell range
-        if cellrange:
-            cr = ws[cellrange]
-        else:
-            # Find first non-empty rows and columns
-            nrows = next((i for i, r in enumerate(ws.values) if not r[0]), 0)
-            ncols = next(
-                (i for i, v in enumerate(next(ws.values)) if not v), 0
-            )
-            cr = ws.iter_rows(max_row=nrows, max_col=ncols)
-
-        table = [[cell.value for cell in row] for row in cr]
-
-        return TableDoc(
-            headers=table[0],
-            data=table[1:],
+        return TableDoc.fromtable(
+            table,
             type=type,
             keywords=keywords,
             context=context,
@@ -521,68 +579,39 @@ class TableDoc:
         return new
 
 
-def csvsniff(sample):
+def _import_tablestack() -> "ModuleType":
+    """Import and return the tablestack module.
+
+    It is imported lazily, since it requires Python 3.11 or newer.
+    """
+    try:
+        import tablestack
+    except ImportError as exc:
+        raise ImportError(
+            "Reading and writing tables requires tablestack (and Python "
+            "3.11 or newer).  Install it with `pip install tablestack`."
+        ) from exc
+    return tablestack
+
+
+def csvsniff(sample: str) -> "type[csv.Dialect]":
     """Custom csv sniffer.
 
-    Analyse csv sample and returns a csv.Dialect instance.
+    Analyse csv sample and returns a csv.Dialect subclass.
+
+    Deprecated:
+        Use `tablestack.readers.csv_reader.csvsniff()` instead.
     """
-    # Determine line terminator
-    if "\r\n" in sample:
-        linesep = "\r\n"
-    else:
-        counts = {s: sample.count(s) for s in "\n\r"}
-        linesep = max(counts, key=lambda k: counts[k])
+    warnings.warn(
+        "tripper.datadoc.tabledoc.csvsniff() is deprecated.  Use "
+        "tablestack.readers.csv_reader.csvsniff() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    _import_tablestack()
+    from tablestack.readers.csv_reader import csvsniff as _csvsniff
 
-    lines = sample.split(linesep)
-    del lines[-1]  # skip last line since it might be truncated
-    if not lines:
-        raise csv.Error(
-            "too long csv header. No line terminator within sample"
-        )
-    headers = lines[0]
-
-    # Possible delimiters and quote chars to check
-    delims = [d for d in ",;\t :" if headers.count(d)]
-    quotes = [q for q in "\"'" if sample.count(q)]
-    if not quotes:
-        quotes = ['"']
-
-    # For each (quote, delim)-pair, count the number of tokens per line
-    # Only pairs for which all lines has the same number of tokens are added
-    # to ntokens
-    ntokens = {}  # map (quote, delim) to number of tokens per line
-    for q in quotes:
-        for d in delims:
-            ntok = []
-            for ln in lines:
-                # Remove quoted tokens
-                ln = re.sub(f"(^{q}[^{q}]*{q}{d})|({d}{q}[^{q}]*{q}$)", d, ln)
-                ln = re.sub(f"{d}{q}[^{q}]*{q}{d}", d * 2, ln)
-                ntok.append(len(ln.split(d)))
-
-            if ntok and max(ntok) == min(ntok):
-                ntokens[(q, d)] = ntok[0]
-
-    # From ntokens, select (quote, delim) pair that results in the highest
-    # number of tokens per line
-    if not ntokens:
-        raise csv.Error("not able to determine delimiter")
-    quote, delim = max(ntokens, key=lambda k: ntokens[k])
-
-    class dialect(csv.Dialect):
-        """Custom dialect."""
-
-        _name = "sniffed"
-        delimiter = delim
-        doublequote = True  # quote chars inside quotes are duplicated
-        # escapechar = "\\"  # unused
-        lineterminator = linesep
-        quotechar = quote
-        quoting = csv.QUOTE_MINIMAL
-        skipinitialspace = False  # don't ignore spaces before a delimiter
-        strict = False  # be permissive on malformed csv input
-
-    return dialect
+    return _csvsniff(sample)
 
 
 class Column:

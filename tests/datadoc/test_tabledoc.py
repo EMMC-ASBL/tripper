@@ -138,6 +138,7 @@ def test_datetime_column():
 
 def test_csv():
     """Test parsing a csv file."""
+    pytest.importorskip("tablestack")
     import io
 
     from dataset_paths import indir, outdir
@@ -319,6 +320,7 @@ def test_csv():
 
 def test_csv_duplicated_columns():
     """Test CSV with duplicated columns."""
+    pytest.importorskip("tablestack")
     pytest.importorskip("rdflib")
 
     from dataset_paths import indir, outdir
@@ -354,6 +356,7 @@ def test_csv_duplicated_columns():
 
 def test_parse_excel():
     """Test parse_excel() method."""
+    pytest.importorskip("tablestack")
     pytest.importorskip("openpyxl")
 
     from dataset_paths import indir
@@ -378,6 +381,26 @@ def test_parse_excel():
     }
     assert d2["@id"] == "pm:TEM_BF"
     assert d3["@id"] == "pm:TEM_HAADF"
+
+    # Cell ranges
+    td = TableDoc.parse_excel(indir / "tem.xlsx", cellrange="A1:C3")
+    assert td.headers == ["@id", "@type[?sep=,]", "description"]
+    assert [row[0] for row in td.data] == ["pm:TEM_BF_lowmag", "pm:TEM_BF"]
+
+    td = TableDoc.parse_excel(indir / "tem.xlsx", cellrange="A:B")
+    assert td.headers == ["@id", "@type[?sep=,]"]
+    assert len(td.data) == 3
+
+    # Full rows, empty columns to the right of the table are skipped
+    td = TableDoc.parse_excel(indir / "tem.xlsx", cellrange="1:2")
+    assert td.headers[0] == "@id"
+    assert td.headers[-1] == "distribution[1].format"
+    assert [row[0] for row in td.data] == ["pm:TEM_BF_lowmag"]
+
+    # Parse from a binary stream
+    with open(indir / "tem.xlsx", "rb") as f:
+        td = TableDoc.parse_excel(f)
+    assert len(td.data) == 3
 
 
 def test_unique_header():
@@ -410,18 +433,23 @@ def test_unique_header():
 def test_csvsniff():
     """Test csvsniff()."""
     pytest.importorskip("yaml")
+    pytest.importorskip("tablestack")
     from tripper.datadoc.tabledoc import csvsniff
 
     lines = [
         "A,B,C,D",
         "a,'b,bb','c1;c2;c3;c4',d",
     ]
-    dialect = csvsniff("\r\n".join(lines))
+
+    # Deprecated, delegates to tablestack
+    with pytest.warns(DeprecationWarning):
+        dialect = csvsniff("\r\n".join(lines))
     assert dialect.delimiter == ","
     assert dialect.lineterminator == "\r\n"
     assert dialect.quotechar == "'"
 
-    dialect = csvsniff("\n".join(lines))
+    with pytest.warns(DeprecationWarning):
+        dialect = csvsniff("\n".join(lines))
     assert dialect.delimiter == ","
     assert dialect.lineterminator == "\n"
     assert dialect.quotechar == "'"
@@ -429,6 +457,7 @@ def test_csvsniff():
 
 def test_csv_keywords():
     """Test load CSV with custom keywords file."""
+    pytest.importorskip("tablestack")
     from dataset_paths import indir
 
     pytest.importorskip("rdflib")
@@ -556,6 +585,7 @@ def test_extra_header_iri():
 
 def test_unknown_header_csv(tmp_path):
     """Test that parsing a csv file with an unknown header raises."""
+    pytest.importorskip("tablestack")
 
     from tripper.datadoc import TableDoc
     from tripper.datadoc.errors import InvalidKeywordError
@@ -564,3 +594,68 @@ def test_unknown_header_csv(tmp_path):
     csvfile.write_text("@id,unknown\nid1,value1\n")
     with pytest.raises(InvalidKeywordError, match="Unknown keyword/IRI"):
         TableDoc.parse_csv(csvfile).asdicts()
+
+
+def test_fromtable():
+    """Test fromtable() method."""
+    tablestack = pytest.importorskip("tablestack")
+
+    from tripper.datadoc import TableDoc
+
+    table = tablestack.Table(
+        name="datasets",
+        headers=["@id", "title"],
+        rows=[["ex:d1", "First"], ["ex:d2", "Second"]],
+    )
+    td = TableDoc.fromtable(table, prefixes={"ex": "http://example.com/"})
+    assert td.headers == ["@id", "title"]
+    assert td.data == [["ex:d1", "First"], ["ex:d2", "Second"]]
+
+
+def test_astable():
+    """Test astable() method."""
+    pytest.importorskip("tablestack")
+
+    from tripper.datadoc import TableDoc
+
+    td = TableDoc(
+        headers=["@id", "http://purl.org/dc/terms/title"],
+        data=[["ex:d1", "First"]],
+    )
+
+    # Headers are kept as is without prefixes
+    table = td.astable(name="datasets")
+    assert table.name == "datasets"
+    assert table.headers == ["@id", "http://purl.org/dc/terms/title"]
+    assert table.rows == [["ex:d1", "First"]]
+
+    # Headers are compacted with prefixes
+    table = td.astable(prefixes={"dcterms": "http://purl.org/dc/terms/"})
+    assert table.headers == ["@id", "dcterms:title"]
+
+
+def test_parse_csv_sources():
+    """Test parse_csv() from a file URL, streams and a list of lines."""
+    import io
+
+    pytest.importorskip("tablestack")
+    pytest.importorskip("rdflib")
+    from dataset_paths import indir
+
+    from tripper.datadoc import TableDoc
+
+    csvfile = indir / "tem.csv"
+    content = csvfile.read_text()
+    expected = TableDoc.parse_csv(csvfile)
+
+    # All sources give the same headers and data as the file
+    sources = [
+        csvfile.as_uri(),
+        io.StringIO(content),
+        io.BytesIO(content.encode()),
+        content.splitlines(),
+    ]
+    for source in sources:
+        td = TableDoc.parse_csv(source)
+        assert td.headers == expected.headers
+        assert td.data == expected.data
