@@ -305,6 +305,8 @@ def test_load_table():
 
 def test_save_table():
     """Test save_table() method."""
+    pytest.importorskip("tablestack")
+
     import csv
 
     from dataset_paths import outdir
