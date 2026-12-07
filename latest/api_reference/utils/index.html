@@ -3440,13 +3440,7 @@ it make no sense to set <code>length</code> larger than 32 bytes.</p>
 <span class="sd">    ]</span>
 
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">version_info</span> <span class="o">&lt;</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">):</span>
-        <span class="c1"># Fallback for Python &lt; 3.10</span>
-        <span class="n">eps</span> <span class="o">=</span> <span class="n">entry_points</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="p">())</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="c1"># New entry_point interface from Python 3.10+</span>
-        <span class="n">eps</span> <span class="o">=</span> <span class="n">entry_points</span><span class="p">(</span><span class="n">group</span><span class="o">=</span><span class="n">group</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">eps</span>
+    <span class="k">return</span> <span class="n">entry_points</span><span class="p">(</span><span class="n">group</span><span class="o">=</span><span class="n">group</span><span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
