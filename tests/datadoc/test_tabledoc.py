@@ -3,6 +3,7 @@
 import pytest
 
 pytest.importorskip("pyld")
+pytest.importorskip("tablestack")
 
 
 def test_asdicts():
