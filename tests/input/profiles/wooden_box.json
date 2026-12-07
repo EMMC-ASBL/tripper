@@ -1,0 +1,77 @@
+{
+  "about": {
+    "iri": "https://example.com/profiles/wooden_box",
+    "title": "Wooden box profile",
+    "version": "0.1.0",
+    "description": "Example profile from issue #606."
+  },
+  "prefixes": {
+    "kb": "https://example.com/kb/",
+    "onto": "https://example.com/onto#",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "emmo": "https://w3id.org/emmo#",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "avail": "http://data.europa.eu/r5r/availability/"
+  },
+  "headers": [
+    {
+      "header": "@id",
+      "conformance": "mandatory",
+      "description": "IRI of the documented resource."
+    },
+    {
+      "header": "@type",
+      "conformance": "recommended",
+      "description": "Class of the documented resource."
+    },
+    {
+      "header": "keyword",
+      "mapsTo": "dcat:keyword",
+      "datatype": "@en",
+      "sep": ";",
+      "description": "A keyword or tag describing a resource."
+    },
+    {
+      "header": "length",
+      "mapsTo": "emmo:hasProperty",
+      "range": "emmo:Length",
+      "datatype": "xsd:double",
+      "conformance": "mandatory",
+      "unit": "m",
+      "description": "Extent of a spatial dimension.",
+      "usageNote": "Measured length in metre."
+    },
+    {
+      "header": "creator",
+      "mapsTo": "dcterms:creator",
+      "range": "foaf:Agent",
+      "description": "An entity responsible for making the resource."
+    },
+    {
+      "header": "name",
+      "mapsTo": "foaf:name",
+      "datatype": "xsd:string"
+    },
+    {
+      "header": "creator.name",
+      "mapsTo": "foaf:name",
+      "datatype": "xsd:string",
+      "conformance": "mandatory"
+    },
+    {
+      "header": "orcid",
+      "mapsTo": "dcterms:identifier",
+      "pattern": "####-####-####-###[0-9X]",
+      "iri": "https://orcid.org/{}"
+    },
+    {
+      "header": "availability",
+      "mapsTo": "dcat:availability",
+      "range": "skos:Concept",
+      "choices": ["avail:STABLE", "avail:EXPERIMENTAL"],
+      "default": "avail:STABLE"
+    }
+  ]
+}

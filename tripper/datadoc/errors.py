@@ -54,6 +54,22 @@ class InconsistentKeywordError(DatadocValueError):
     """Inconsistent keyword."""
 
 
+class ProfileError(TripperError):
+    """Invalid profile."""
+
+
+class PatternError(ProfileError, ValueError):
+    """Invalid pattern."""
+
+
+class ValidationError(TripperError):
+    """A cell value or header in a documentation table is invalid."""
+
+
+class NoSuchHeaderError(ValidationError, KeyError):
+    """The header is not described in the profile."""
+
+
 # ==========
 # Warnings
 # ==========
@@ -67,6 +83,18 @@ class IRIExistsWarning(TripperWarning):
 
 class RedefineKeywordWarning(TripperWarning):
     """Redefine an existing keyword (by mapping it to a new IRI)."""
+
+
+class ValidationWarning(TripperWarning):
+    """A cell value in a documentation table violates a recommendation."""
+
+
+class UnitWarning(TripperWarning):
+    """Units cannot be resolved or checked."""
+
+
+class ProfileWarning(TripperWarning):
+    """Issue when loading a profile, e.g. falling back to a cached copy."""
 
 
 class SkipRedefineKeywordWarning(TripperWarning):
