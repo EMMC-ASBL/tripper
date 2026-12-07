@@ -1,7 +1,5 @@
 """Test the tripper.units module."""
 
-import sys
-
 import pytest
 
 pytest.importorskip("pint")
@@ -249,7 +247,6 @@ def test_units():
     units.write_pint_units(outdir / "units-emmo.txt")
 
 
-@pytest.mark.skipif(sys.version_info < (3, 9), reason="pint needs Python 3.9")
 def test_unit_registry():
     """Test tripper.units.UnitRegistry."""
 
@@ -412,7 +409,6 @@ def test_unit_registry():
     assert get_ureg(nocreate=False) == ureg
 
 
-@pytest.mark.skipif(sys.version_info < (3, 9), reason="pint needs Python 3.9")
 def test_get_quantity():
     """Test ureg.get_quantity() method."""
     from tripper.units import get_ureg
