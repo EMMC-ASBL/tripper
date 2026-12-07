@@ -2242,7 +2242,11 @@ Tripper allows multiple columns with the same keyword in the header.
 Nested fields may be specified as dot-separated keywords.
 Ex: <code>distribution.downloadURL</code>.</p>
 <p>A header that is not defined in the context raises an <code>InvalidKeywordError</code>.
-The exception is headers that are real IRIs, which are accepted even if they are not defined in the context.
+The exception is headers that are real IRIs, which are accepted even if they are not defined in the context.</p>
+<p>Tables are read and written with <a href="https://github.com/MaterialsCommons/tablestack">tablestack</a>, which requires Python 3.11 or newer.
+CSV and Excel files can be parsed with <code>TableDoc.parse_csv()</code> and <code>TableDoc.parse_excel()</code>.
+To convert between a TableDoc and a tablestack <code>Table</code>, use <code>TableDoc.fromtable()</code> and <code>TableDoc.astable()</code>.
+The latter makes it possible to write the table to any format supported by tablestack, e.g. <code>td.astable().write("datasets.xlsx")</code>.
 This includes full IRIs (e.g. <code>http://example.com/myproperty</code>) and prefixed names whose prefix is known to the context (e.g. <code>dcterms:myproperty</code>, or <code>ex:prop</code> if <code>ex</code> is provided with the <code>prefixes</code> argument).
 A prefixed name with an unknown prefix raises an <code>InvalidKeywordError</code>.</p>
 <p>The header keyword(s) may be followed by an optional square bracket with the following syntax (inspired by URL options):</p>

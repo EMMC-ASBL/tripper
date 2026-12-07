@@ -1636,10 +1636,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tripper.datadoc.tabledoc.TableDoc.astable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        astable()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tripper.datadoc.tabledoc.TableDoc.fromdicts" class="md-nav__link">
     <span class="md-ellipsis">
       
         fromdicts()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tripper.datadoc.tabledoc.TableDoc.fromtable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fromtable()
       
     </span>
   </a>
@@ -2143,10 +2165,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tripper.datadoc.tabledoc.TableDoc.astable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        astable()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tripper.datadoc.tabledoc.TableDoc.fromdicts" class="md-nav__link">
     <span class="md-ellipsis">
       
         fromdicts()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tripper.datadoc.tabledoc.TableDoc.fromtable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fromtable()
       
     </span>
   </a>
@@ -2250,6 +2294,8 @@
     <div class="doc doc-contents first">
 
       <p>Basic interface for tabular documentation of datasets.</p>
+<p>Reading and writing tables is delegated to <a href="https://github.com/MaterialsCommons/tablestack">tablestack</a>.</p>
+<p>References:</p>
 
 
 
@@ -2958,8 +3004,90 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
         <span class="p">)</span>
 
     <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fromtable</span><span class="p">(</span>
+        <span class="n">table</span><span class="p">:</span> <span class="s2">"Table"</span><span class="p">,</span>
+        <span class="nb">type</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">keywords</span><span class="p">:</span> <span class="s2">"Optional[KeywordsType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">context</span><span class="p">:</span> <span class="s2">"Optional[ContextType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">strip</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
+        <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Create new TableDoc instance from a tablestack Table.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            table: A [tablestack] Table instance.  Its headers should follow</span>
+<span class="sd">                the syntax described in [Documenting as table].</span>
+<span class="sd">            type: Type of data to save (applies to all rows).</span>
+<span class="sd">            keywords: Keywords object with additional keywords definitions.</span>
+<span class="sd">            context: Additional user-defined context.</span>
+<span class="sd">            prefixes: Dict with prefixes in addition to those included in the</span>
+<span class="sd">                JSON-LD context.</span>
+<span class="sd">            strip: Whether to strip leading and trailing whitespaces from</span>
+<span class="sd">                cells.</span>
+<span class="sd">            strict: Whether to raise an `InvalidKeywordError` exception if</span>
+<span class="sd">                the table contains an unknown keyword.</span>
+<span class="sd">            redefine: How to handle redefinition of existing keywords.</span>
+<span class="sd">                See the `redefine` argument of TableDoc.</span>
+<span class="sd">            baseiri: If given, it will be used as a base iri to</span>
+<span class="sd">                resolve relative IRIs.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            New TableDoc instance.</span>
+
+<span class="sd">        References:</span>
+<span class="sd">        [tablestack]: https://github.com/MaterialsCommons/tablestack</span>
+<span class="sd">        [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
+            <span class="n">headers</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span>
+            <span class="n">data</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span>
+            <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
+            <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">,</span>
+            <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
+            <span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">,</span>
+            <span class="n">strip</span><span class="o">=</span><span class="n">strip</span><span class="p">,</span>
+            <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">,</span>
+            <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
+            <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">astable</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Table"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the table as a tablestack Table.</span>
+
+<span class="sd">        The returned Table can be written to any format supported by</span>
+<span class="sd">        [tablestack], e.g. `td.astable().write("table.xlsx")`.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            prefixes: Prefixes used to compact the headers.</span>
+<span class="sd">            name: Name of the returned table (e.g. the Excel sheet name).</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            A [tablestack] Table instance.</span>
+
+<span class="sd">        References:</span>
+<span class="sd">        [tablestack]: https://github.com/MaterialsCommons/tablestack</span>
+<span class="sd">        """</span>
+        <span class="n">Table</span> <span class="o">=</span> <span class="n">_import_tablestack</span><span class="p">()</span><span class="o">.</span><span class="n">Table</span>
+
+        <span class="c1"># TODO: use self.context and compact to shortnames</span>
+        <span class="n">headers</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">prefixes</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">headers</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="n">h</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">)):</span>
+                        <span class="n">headers</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">h</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">))</span><span class="w"> </span><span class="p">:]</span><span class="si">}</span><span class="s2">"</span>
+                        <span class="k">break</span>
+
+        <span class="k">return</span> <span class="n">Table</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">parse_csv</span><span class="p">(</span>
-        <span class="n">csvfile</span><span class="p">:</span> <span class="s2">"Union[Iterable[str], Path, str]"</span><span class="p">,</span>
+        <span class="n">csvfile</span><span class="p">:</span> <span class="s2">"Union[Path, str, TextIO, BinaryIO, Iterable[str]]"</span><span class="p">,</span>
         <span class="nb">type</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">keywords</span><span class="p">:</span> <span class="s2">"Optional[KeywordsType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">context</span><span class="p">:</span> <span class="s2">"Optional[ContextType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2971,10 +3099,11 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
         <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Parse a csv file using the standard library csv module.</span>
+<span class="w">        </span><span class="sd">"""Parse a CSV file.</span>
 
 <span class="sd">        Arguments:</span>
-<span class="sd">            csvfile: Name of CSV file to parse or an iterable of strings.</span>
+<span class="sd">            csvfile: Name or URL of CSV file to parse, a text or binary</span>
+<span class="sd">                stream or an iterable of lines.</span>
 <span class="sd">            type: Type of data to save (applies to all rows).  Should</span>
 <span class="sd">                either be one of the pre-defined names: "Dataset",</span>
 <span class="sd">                "Distribution", "AccessService", "Parser" and "Generator"</span>
@@ -2992,7 +3121,9 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <span class="sd">                encode as "ISO-8859" (which was commonly used in the 1990th).</span>
 <span class="sd">            dialect: A subclass of csv.Dialect, or the name of the dialect,</span>
 <span class="sd">                specifying how the `csvfile` is formatted.  For more details,</span>
-<span class="sd">                see [Dialects and Formatting Parameters].</span>
+<span class="sd">                see [Dialects and Formatting Parameters].  If neither</span>
+<span class="sd">                `dialect` nor `kwargs` are given, the dialect is detected</span>
+<span class="sd">                from the beginning of the file.</span>
 <span class="sd">            strict: Whether to raise an `InvalidKeywordError` exception if `d`</span>
 <span class="sd">                contains an unknown key.</span>
 <span class="sd">            redefine: Determine how to handle redefinition of existing</span>
@@ -3019,33 +3150,22 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <span class="sd">        References:</span>
 <span class="sd">        [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters</span>
 <span class="sd">        """</span>
+        <span class="n">Table</span> <span class="o">=</span> <span class="n">_import_tablestack</span><span class="p">()</span><span class="o">.</span><span class="n">Table</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="p">):</span>
-<span class="w">            </span><span class="sd">"""Return csv reader from file-like object `f`."""</span>
-            <span class="k">if</span> <span class="n">dialect</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">kwargs</span><span class="p">:</span>
-                <span class="n">sample</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1024</span><span class="p">)</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="n">dialect</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">Sniffer</span><span class="p">()</span><span class="o">.</span><span class="n">sniff</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">delimiters</span><span class="o">=</span><span class="s2">",;</span><span class="se">\t</span><span class="s2"> "</span><span class="p">)</span>
-                <span class="k">except</span> <span class="n">csv</span><span class="o">.</span><span class="n">Error</span><span class="p">:</span>
-                    <span class="c1"># The build-in sniffer not always work well with</span>
-                    <span class="c1"># non-numerical csv files. Try our simple sniffer</span>
-                    <span class="n">dialect</span> <span class="o">=</span> <span class="n">csvsniff</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
-                <span class="k">finally</span><span class="p">:</span>
-                    <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-            <span class="n">reader</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">reader</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-            <span class="n">headers</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-            <span class="n">data</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">headers</span><span class="p">,</span> <span class="n">data</span>
+        <span class="k">if</span> <span class="n">dialect</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">kwargs</span><span class="p">[</span><span class="s2">"dialect"</span><span class="p">]</span> <span class="o">=</span> <span class="n">dialect</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span>
+            <span class="n">csvfile</span><span class="p">,</span>
+            <span class="nb">format</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span>
+            <span class="c1"># Only sniff the dialect if no formatting parameters are given</span>
+            <span class="n">sniff_dialect</span><span class="o">=</span><span class="ow">not</span> <span class="n">kwargs</span><span class="p">,</span>
+            <span class="n">infer_types</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+        <span class="p">)</span>
 
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">)):</span>
-            <span class="k">with</span> <span class="n">openfile</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"rt"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-                <span class="n">headers</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">headers</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
-            <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span>
-            <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+        <span class="k">return</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">fromtable</span><span class="p">(</span>
+            <span class="n">table</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
             <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">,</span>
             <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
@@ -3063,7 +3183,7 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
         <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Write the table to a csv file using the standard library csv module.</span>
+<span class="w">        </span><span class="sd">"""Write the table to a CSV file.</span>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            csvfile: File-like object or name of CSV file to write.</span>
@@ -3079,36 +3199,21 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <span class="sd">        References:</span>
 <span class="sd">        [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters</span>
 <span class="sd">        """</span>
-
-        <span class="k">def</span><span class="w"> </span><span class="nf">write</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
-            <span class="n">writer</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">writer</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-
-            <span class="c1"># TODO: use self.context and compact to shortnames</span>
-            <span class="k">if</span> <span class="n">prefixes</span><span class="p">:</span>
-                <span class="n">headers</span> <span class="o">=</span> <span class="p">[]</span>
-                <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">:</span>
-                    <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                        <span class="k">if</span> <span class="n">h</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">)):</span>
-                            <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">h</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">))</span><span class="w"> </span><span class="p">:]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                            <span class="k">break</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
-                <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
-
-            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
-                <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-
+        <span class="n">table</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">astable</span><span class="p">(</span><span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">)):</span>
-            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-                <span class="n">write</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+            <span class="n">table</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+                <span class="n">csvfile</span><span class="p">,</span>
+                <span class="nb">format</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span>
+                <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">,</span>
+                <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span>
+                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">write</span><span class="p">(</span><span class="n">csvfile</span><span class="p">)</span>
+            <span class="n">csvfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="nb">format</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span>
 
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">parse_excel</span><span class="p">(</span>
-        <span class="n">excelfile</span><span class="p">:</span> <span class="s2">"Union[Path, str]"</span><span class="p">,</span>
+        <span class="n">excelfile</span><span class="p">:</span> <span class="s2">"Union[Path, str, BinaryIO]"</span><span class="p">,</span>
         <span class="n">sheet</span><span class="p">:</span> <span class="s2">"Union[str, int]"</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">cellrange</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="nb">type</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3120,13 +3225,16 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
         <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Parse a csv file using the standard library csv module.</span>
+<span class="w">        </span><span class="sd">"""Parse an Excel file.</span>
 
 <span class="sd">        Arguments:</span>
-<span class="sd">            excelfile: Name of Excel file to parse.</span>
+<span class="sd">            excelfile: Name or URL of Excel file to parse, or a binary</span>
+<span class="sd">                stream.</span>
 <span class="sd">            sheet: Sheet name or number to load.</span>
 <span class="sd">            cellrange: Cell range to load. Examples: "A1:C4", "A:C", "1:4".</span>
-<span class="sd">                The default is to read all cells.</span>
+<span class="sd">                The first row of the range is used as headers.  The default</span>
+<span class="sd">                is to read until the first empty row.  In both cases,</span>
+<span class="sd">                reading stops at the first empty header.</span>
 <span class="sd">            type: Type of data to save (applies to all rows).  Should</span>
 <span class="sd">                either be one of the pre-defined names: "Dataset",</span>
 <span class="sd">                "Distribution", "AccessService", "Parser" and "Generator"</span>
@@ -3154,35 +3262,21 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <span class="sd">            New TableDoc instance.</span>
 
 <span class="sd">        """</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_workbook</span>
+        <span class="n">Table</span> <span class="o">=</span> <span class="n">_import_tablestack</span><span class="p">()</span><span class="o">.</span><span class="n">Table</span>
 
-        <span class="n">wb</span> <span class="o">=</span> <span class="n">load_workbook</span><span class="p">(</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span>
             <span class="n">excelfile</span><span class="p">,</span>
-            <span class="n">read_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">keep_vba</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">data_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-            <span class="n">keep_links</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">rich_text</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="nb">format</span><span class="o">=</span><span class="s2">"xlsx"</span><span class="p">,</span>
+            <span class="n">sheet</span><span class="o">=</span><span class="n">sheet</span><span class="p">,</span>
+            <span class="n">infer_types</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">cellrange</span><span class="o">=</span><span class="n">cellrange</span><span class="p">,</span>
+            <span class="c1"># Without a cell range, the table ends at the first empty row</span>
+            <span class="n">stop_at_empty_row</span><span class="o">=</span><span class="n">cellrange</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">stop_at_empty_header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="c1"># Get worksheet</span>
-        <span class="n">ws</span> <span class="o">=</span> <span class="n">wb</span><span class="p">[</span><span class="n">wb</span><span class="o">.</span><span class="n">sheetnames</span><span class="p">[</span><span class="n">sheet</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sheet</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="k">else</span> <span class="n">sheet</span><span class="p">]</span>
 
-        <span class="c1"># Get cell range</span>
-        <span class="k">if</span> <span class="n">cellrange</span><span class="p">:</span>
-            <span class="n">cr</span> <span class="o">=</span> <span class="n">ws</span><span class="p">[</span><span class="n">cellrange</span><span class="p">]</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># Find first non-empty rows and columns</span>
-            <span class="n">nrows</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ws</span><span class="o">.</span><span class="n">values</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="mi">0</span><span class="p">)</span>
-            <span class="n">ncols</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
-                <span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">ws</span><span class="o">.</span><span class="n">values</span><span class="p">))</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">v</span><span class="p">),</span> <span class="mi">0</span>
-            <span class="p">)</span>
-            <span class="n">cr</span> <span class="o">=</span> <span class="n">ws</span><span class="o">.</span><span class="n">iter_rows</span><span class="p">(</span><span class="n">max_row</span><span class="o">=</span><span class="n">nrows</span><span class="p">,</span> <span class="n">max_col</span><span class="o">=</span><span class="n">ncols</span><span class="p">)</span>
-
-        <span class="n">table</span> <span class="o">=</span> <span class="p">[[</span><span class="n">cell</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">row</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">cr</span><span class="p">]</span>
-
-        <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
-            <span class="n">headers</span><span class="o">=</span><span class="n">table</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-            <span class="n">data</span><span class="o">=</span><span class="n">table</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span>
+        <span class="k">return</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">fromtable</span><span class="p">(</span>
+            <span class="n">table</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
             <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">,</span>
             <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
@@ -3277,6 +3371,103 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
     <span class="p">)</span>
     <span class="n">dicts</span> <span class="o">=</span> <span class="n">ld</span><span class="p">[</span><span class="s2">"@graph"</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">dicts</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-method">
+
+
+
+<h3 id="tripper.datadoc.tabledoc.TableDoc.astable" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">astable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+
+<a href="#tripper.datadoc.tabledoc.TableDoc.astable" class="headerlink" title="Permanent link">&para;</a></h3>
+
+    <div class="doc doc-contents ">
+
+      <p>Return the table as a tablestack Table.</p>
+<p>The returned Table can be written to any format supported by
+[tablestack], e.g. <code>td.astable().write("table.xlsx")</code>.</p>
+
+<p><strong>Parameters:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>prefixes</code></td>
+        <td><code>Optional[dict]</code></td>
+        <td><p>Prefixes used to compact the headers.</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
+        <td><code>name</code></td>
+        <td><code>Optional[str]</code></td>
+        <td><p>Name of the returned table (e.g. the Excel sheet name).</p></td>
+        <td><code>None</code></td>
+      </tr>
+  </tbody>
+</table>
+<p><strong>Returns:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>Table</code></td>
+      <td><p>A [tablestack] Table instance.</p></td>
+    </tr>
+  </tbody>
+</table>      <p>References:</p>
+
+        <details class="quote">
+          <summary>Source code in <code>tripper/datadoc/tabledoc.py</code></summary>
+          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">astable</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span> <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Table"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the table as a tablestack Table.</span>
+
+<span class="sd">    The returned Table can be written to any format supported by</span>
+<span class="sd">    [tablestack], e.g. `td.astable().write("table.xlsx")`.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        prefixes: Prefixes used to compact the headers.</span>
+<span class="sd">        name: Name of the returned table (e.g. the Excel sheet name).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A [tablestack] Table instance.</span>
+
+<span class="sd">    References:</span>
+<span class="sd">    [tablestack]: https://github.com/MaterialsCommons/tablestack</span>
+<span class="sd">    """</span>
+    <span class="n">Table</span> <span class="o">=</span> <span class="n">_import_tablestack</span><span class="p">()</span><span class="o">.</span><span class="n">Table</span>
+
+    <span class="c1"># TODO: use self.context and compact to shortnames</span>
+    <span class="n">headers</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">prefixes</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">headers</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="n">h</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">)):</span>
+                    <span class="n">headers</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">h</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">))</span><span class="w"> </span><span class="p">:]</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="k">break</span>
+
+    <span class="k">return</span> <span class="n">Table</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
@@ -3490,6 +3681,172 @@ from cells.</p></td>
 
 
 
+<h3 id="tripper.datadoc.tabledoc.TableDoc.fromtable" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">fromtable</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strip</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+  <span class="doc doc-properties">
+      <small class="doc doc-property doc-property-staticmethod"><code>staticmethod</code></small>
+  </span>
+
+<a href="#tripper.datadoc.tabledoc.TableDoc.fromtable" class="headerlink" title="Permanent link">&para;</a></h3>
+
+    <div class="doc doc-contents ">
+
+      <p>Create new TableDoc instance from a tablestack Table.</p>
+
+<p><strong>Parameters:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>table</code></td>
+        <td><code>Table</code></td>
+        <td><p>A [tablestack] Table instance.  Its headers should follow
+the syntax described in [Documenting as table].</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>type</code></td>
+        <td><code>Optional[str]</code></td>
+        <td><p>Type of data to save (applies to all rows).</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
+        <td><code>keywords</code></td>
+        <td><code>Optional[KeywordsType]</code></td>
+        <td><p>Keywords object with additional keywords definitions.</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
+        <td><code>context</code></td>
+        <td><code>Optional[ContextType]</code></td>
+        <td><p>Additional user-defined context.</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
+        <td><code>prefixes</code></td>
+        <td><code>Optional[dict]</code></td>
+        <td><p>Dict with prefixes in addition to those included in the
+JSON-LD context.</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
+        <td><code>strip</code></td>
+        <td><code>bool</code></td>
+        <td><p>Whether to strip leading and trailing whitespaces from
+cells.</p></td>
+        <td><code>True</code></td>
+      </tr>
+      <tr>
+        <td><code>strict</code></td>
+        <td><code>bool</code></td>
+        <td><p>Whether to raise an <code>InvalidKeywordError</code> exception if
+the table contains an unknown keyword.</p></td>
+        <td><code>False</code></td>
+      </tr>
+      <tr>
+        <td><code>redefine</code></td>
+        <td><code>str</code></td>
+        <td><p>How to handle redefinition of existing keywords.
+See the <code>redefine</code> argument of TableDoc.</p></td>
+        <td><code>&#39;raise&#39;</code></td>
+      </tr>
+      <tr>
+        <td><code>baseiri</code></td>
+        <td><code>Optional[str]</code></td>
+        <td><p>If given, it will be used as a base iri to
+resolve relative IRIs.</p></td>
+        <td><code>None</code></td>
+      </tr>
+  </tbody>
+</table>
+<p><strong>Returns:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>TableDoc</code></td>
+      <td><p>New TableDoc instance.</p></td>
+    </tr>
+  </tbody>
+</table>      <p>References:</p>
+
+        <details class="quote">
+          <summary>Source code in <code>tripper/datadoc/tabledoc.py</code></summary>
+          <div class="language-python highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fromtable</span><span class="p">(</span>
+    <span class="n">table</span><span class="p">:</span> <span class="s2">"Table"</span><span class="p">,</span>
+    <span class="nb">type</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">keywords</span><span class="p">:</span> <span class="s2">"Optional[KeywordsType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">context</span><span class="p">:</span> <span class="s2">"Optional[ContextType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">strip</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
+    <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Create new TableDoc instance from a tablestack Table.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        table: A [tablestack] Table instance.  Its headers should follow</span>
+<span class="sd">            the syntax described in [Documenting as table].</span>
+<span class="sd">        type: Type of data to save (applies to all rows).</span>
+<span class="sd">        keywords: Keywords object with additional keywords definitions.</span>
+<span class="sd">        context: Additional user-defined context.</span>
+<span class="sd">        prefixes: Dict with prefixes in addition to those included in the</span>
+<span class="sd">            JSON-LD context.</span>
+<span class="sd">        strip: Whether to strip leading and trailing whitespaces from</span>
+<span class="sd">            cells.</span>
+<span class="sd">        strict: Whether to raise an `InvalidKeywordError` exception if</span>
+<span class="sd">            the table contains an unknown keyword.</span>
+<span class="sd">        redefine: How to handle redefinition of existing keywords.</span>
+<span class="sd">            See the `redefine` argument of TableDoc.</span>
+<span class="sd">        baseiri: If given, it will be used as a base iri to</span>
+<span class="sd">            resolve relative IRIs.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        New TableDoc instance.</span>
+
+<span class="sd">    References:</span>
+<span class="sd">    [tablestack]: https://github.com/MaterialsCommons/tablestack</span>
+<span class="sd">    [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
+        <span class="n">headers</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span>
+        <span class="n">data</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span>
+        <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
+        <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">,</span>
+        <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
+        <span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">,</span>
+        <span class="n">strip</span><span class="o">=</span><span class="n">strip</span><span class="p">,</span>
+        <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">,</span>
+        <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
+        <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-method">
+
+
+
 <h3 id="tripper.datadoc.tabledoc.TableDoc.parse_csv" class="doc doc-heading">
 <code class="highlight language-python"><span class="n">parse_csv</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
 
@@ -3501,7 +3858,7 @@ from cells.</p></td>
 
     <div class="doc doc-contents ">
 
-      <p>Parse a csv file using the standard library csv module.</p>
+      <p>Parse a CSV file.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -3516,8 +3873,9 @@ from cells.</p></td>
   <tbody>
       <tr>
         <td><code>csvfile</code></td>
-        <td><code>Union[Iterable[str], Path, str]</code></td>
-        <td><p>Name of CSV file to parse or an iterable of strings.</p></td>
+        <td><code>Union[Path, str, TextIO, BinaryIO, Iterable[str]]</code></td>
+        <td><p>Name or URL of CSV file to parse, a text or binary
+stream or an iterable of lines.</p></td>
         <td><em>required</em></td>
       </tr>
       <tr>
@@ -3565,7 +3923,9 @@ encode as "ISO-8859" (which was commonly used in the 1990th).</p></td>
         <td><code>Optional[Union[csv.Dialect, str]]</code></td>
         <td><p>A subclass of csv.Dialect, or the name of the dialect,
 specifying how the <code>csvfile</code> is formatted.  For more details,
-see [Dialects and Formatting Parameters].</p></td>
+see [Dialects and Formatting Parameters].  If neither
+<code>dialect</code> nor <code>kwargs</code> are given, the dialect is detected
+from the beginning of the file.</p></td>
         <td><code>None</code></td>
       </tr>
       <tr>
@@ -3630,7 +3990,7 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
           <summary>Source code in <code>tripper/datadoc/tabledoc.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_csv</span><span class="p">(</span>
-    <span class="n">csvfile</span><span class="p">:</span> <span class="s2">"Union[Iterable[str], Path, str]"</span><span class="p">,</span>
+    <span class="n">csvfile</span><span class="p">:</span> <span class="s2">"Union[Path, str, TextIO, BinaryIO, Iterable[str]]"</span><span class="p">,</span>
     <span class="nb">type</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">keywords</span><span class="p">:</span> <span class="s2">"Optional[KeywordsType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">context</span><span class="p">:</span> <span class="s2">"Optional[ContextType]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3642,10 +4002,11 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
     <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Parse a csv file using the standard library csv module.</span>
+<span class="w">    </span><span class="sd">"""Parse a CSV file.</span>
 
 <span class="sd">    Arguments:</span>
-<span class="sd">        csvfile: Name of CSV file to parse or an iterable of strings.</span>
+<span class="sd">        csvfile: Name or URL of CSV file to parse, a text or binary</span>
+<span class="sd">            stream or an iterable of lines.</span>
 <span class="sd">        type: Type of data to save (applies to all rows).  Should</span>
 <span class="sd">            either be one of the pre-defined names: "Dataset",</span>
 <span class="sd">            "Distribution", "AccessService", "Parser" and "Generator"</span>
@@ -3663,7 +4024,9 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
 <span class="sd">            encode as "ISO-8859" (which was commonly used in the 1990th).</span>
 <span class="sd">        dialect: A subclass of csv.Dialect, or the name of the dialect,</span>
 <span class="sd">            specifying how the `csvfile` is formatted.  For more details,</span>
-<span class="sd">            see [Dialects and Formatting Parameters].</span>
+<span class="sd">            see [Dialects and Formatting Parameters].  If neither</span>
+<span class="sd">            `dialect` nor `kwargs` are given, the dialect is detected</span>
+<span class="sd">            from the beginning of the file.</span>
 <span class="sd">        strict: Whether to raise an `InvalidKeywordError` exception if `d`</span>
 <span class="sd">            contains an unknown key.</span>
 <span class="sd">        redefine: Determine how to handle redefinition of existing</span>
@@ -3690,33 +4053,22 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
 <span class="sd">    References:</span>
 <span class="sd">    [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters</span>
 <span class="sd">    """</span>
+    <span class="n">Table</span> <span class="o">=</span> <span class="n">_import_tablestack</span><span class="p">()</span><span class="o">.</span><span class="n">Table</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Return csv reader from file-like object `f`."""</span>
-        <span class="k">if</span> <span class="n">dialect</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">kwargs</span><span class="p">:</span>
-            <span class="n">sample</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1024</span><span class="p">)</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="n">dialect</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">Sniffer</span><span class="p">()</span><span class="o">.</span><span class="n">sniff</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">delimiters</span><span class="o">=</span><span class="s2">",;</span><span class="se">\t</span><span class="s2"> "</span><span class="p">)</span>
-            <span class="k">except</span> <span class="n">csv</span><span class="o">.</span><span class="n">Error</span><span class="p">:</span>
-                <span class="c1"># The build-in sniffer not always work well with</span>
-                <span class="c1"># non-numerical csv files. Try our simple sniffer</span>
-                <span class="n">dialect</span> <span class="o">=</span> <span class="n">csvsniff</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
-            <span class="k">finally</span><span class="p">:</span>
-                <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">reader</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">reader</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="n">headers</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">headers</span><span class="p">,</span> <span class="n">data</span>
+    <span class="k">if</span> <span class="n">dialect</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">"dialect"</span><span class="p">]</span> <span class="o">=</span> <span class="n">dialect</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span>
+        <span class="n">csvfile</span><span class="p">,</span>
+        <span class="nb">format</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span>
+        <span class="c1"># Only sniff the dialect if no formatting parameters are given</span>
+        <span class="n">sniff_dialect</span><span class="o">=</span><span class="ow">not</span> <span class="n">kwargs</span><span class="p">,</span>
+        <span class="n">infer_types</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+    <span class="p">)</span>
 
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">)):</span>
-        <span class="k">with</span> <span class="n">openfile</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"rt"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-            <span class="n">headers</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">headers</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">read</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="n">dialect</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
-        <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span>
-        <span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+    <span class="k">return</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">fromtable</span><span class="p">(</span>
+        <span class="n">table</span><span class="p">,</span>
         <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
         <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">,</span>
         <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
@@ -3748,7 +4100,7 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
 
     <div class="doc doc-contents ">
 
-      <p>Parse a csv file using the standard library csv module.</p>
+      <p>Parse an Excel file.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -3763,8 +4115,9 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
   <tbody>
       <tr>
         <td><code>excelfile</code></td>
-        <td><code>Union[Path, str]</code></td>
-        <td><p>Name of Excel file to parse.</p></td>
+        <td><code>Union[Path, str, BinaryIO]</code></td>
+        <td><p>Name or URL of Excel file to parse, or a binary
+stream.</p></td>
         <td><em>required</em></td>
       </tr>
       <tr>
@@ -3777,7 +4130,9 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
         <td><code>cellrange</code></td>
         <td><code>Optional[str]</code></td>
         <td><p>Cell range to load. Examples: "A1:C4", "A:C", "1:4".
-The default is to read all cells.</p></td>
+The first row of the range is used as headers.  The default
+is to read until the first empty row.  In both cases,
+reading stops at the first empty header.</p></td>
         <td><code>None</code></td>
       </tr>
       <tr>
@@ -3863,7 +4218,7 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
           <summary>Source code in <code>tripper/datadoc/tabledoc.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_excel</span><span class="p">(</span>
-    <span class="n">excelfile</span><span class="p">:</span> <span class="s2">"Union[Path, str]"</span><span class="p">,</span>
+    <span class="n">excelfile</span><span class="p">:</span> <span class="s2">"Union[Path, str, BinaryIO]"</span><span class="p">,</span>
     <span class="n">sheet</span><span class="p">:</span> <span class="s2">"Union[str, int]"</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="n">cellrange</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="nb">type</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -3875,13 +4230,16 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
     <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
     <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Parse a csv file using the standard library csv module.</span>
+<span class="w">    </span><span class="sd">"""Parse an Excel file.</span>
 
 <span class="sd">    Arguments:</span>
-<span class="sd">        excelfile: Name of Excel file to parse.</span>
+<span class="sd">        excelfile: Name or URL of Excel file to parse, or a binary</span>
+<span class="sd">            stream.</span>
 <span class="sd">        sheet: Sheet name or number to load.</span>
 <span class="sd">        cellrange: Cell range to load. Examples: "A1:C4", "A:C", "1:4".</span>
-<span class="sd">            The default is to read all cells.</span>
+<span class="sd">            The first row of the range is used as headers.  The default</span>
+<span class="sd">            is to read until the first empty row.  In both cases,</span>
+<span class="sd">            reading stops at the first empty header.</span>
 <span class="sd">        type: Type of data to save (applies to all rows).  Should</span>
 <span class="sd">            either be one of the pre-defined names: "Dataset",</span>
 <span class="sd">            "Distribution", "AccessService", "Parser" and "Generator"</span>
@@ -3909,35 +4267,21 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <span class="sd">        New TableDoc instance.</span>
 
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_workbook</span>
+    <span class="n">Table</span> <span class="o">=</span> <span class="n">_import_tablestack</span><span class="p">()</span><span class="o">.</span><span class="n">Table</span>
 
-    <span class="n">wb</span> <span class="o">=</span> <span class="n">load_workbook</span><span class="p">(</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">Table</span><span class="o">.</span><span class="n">read</span><span class="p">(</span>
         <span class="n">excelfile</span><span class="p">,</span>
-        <span class="n">read_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">keep_vba</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-        <span class="n">data_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">keep_links</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-        <span class="n">rich_text</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="nb">format</span><span class="o">=</span><span class="s2">"xlsx"</span><span class="p">,</span>
+        <span class="n">sheet</span><span class="o">=</span><span class="n">sheet</span><span class="p">,</span>
+        <span class="n">infer_types</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">cellrange</span><span class="o">=</span><span class="n">cellrange</span><span class="p">,</span>
+        <span class="c1"># Without a cell range, the table ends at the first empty row</span>
+        <span class="n">stop_at_empty_row</span><span class="o">=</span><span class="n">cellrange</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">stop_at_empty_header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="c1"># Get worksheet</span>
-    <span class="n">ws</span> <span class="o">=</span> <span class="n">wb</span><span class="p">[</span><span class="n">wb</span><span class="o">.</span><span class="n">sheetnames</span><span class="p">[</span><span class="n">sheet</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sheet</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="k">else</span> <span class="n">sheet</span><span class="p">]</span>
 
-    <span class="c1"># Get cell range</span>
-    <span class="k">if</span> <span class="n">cellrange</span><span class="p">:</span>
-        <span class="n">cr</span> <span class="o">=</span> <span class="n">ws</span><span class="p">[</span><span class="n">cellrange</span><span class="p">]</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="c1"># Find first non-empty rows and columns</span>
-        <span class="n">nrows</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ws</span><span class="o">.</span><span class="n">values</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="mi">0</span><span class="p">)</span>
-        <span class="n">ncols</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
-            <span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">ws</span><span class="o">.</span><span class="n">values</span><span class="p">))</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">v</span><span class="p">),</span> <span class="mi">0</span>
-        <span class="p">)</span>
-        <span class="n">cr</span> <span class="o">=</span> <span class="n">ws</span><span class="o">.</span><span class="n">iter_rows</span><span class="p">(</span><span class="n">max_row</span><span class="o">=</span><span class="n">nrows</span><span class="p">,</span> <span class="n">max_col</span><span class="o">=</span><span class="n">ncols</span><span class="p">)</span>
-
-    <span class="n">table</span> <span class="o">=</span> <span class="p">[[</span><span class="n">cell</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">row</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">cr</span><span class="p">]</span>
-
-    <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
-        <span class="n">headers</span><span class="o">=</span><span class="n">table</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-        <span class="n">data</span><span class="o">=</span><span class="n">table</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span>
+    <span class="k">return</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">fromtable</span><span class="p">(</span>
+        <span class="n">table</span><span class="p">,</span>
         <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
         <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">,</span>
         <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
@@ -4111,7 +4455,7 @@ to make them unique.</p>
 
     <div class="doc doc-contents ">
 
-      <p>Write the table to a csv file using the standard library csv module.</p>
+      <p>Write the table to a CSV file.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -4171,7 +4515,7 @@ formatting parameters.  For more details, see
     <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Write the table to a csv file using the standard library csv module.</span>
+<span class="w">    </span><span class="sd">"""Write the table to a CSV file.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        csvfile: File-like object or name of CSV file to write.</span>
@@ -4187,32 +4531,17 @@ formatting parameters.  For more details, see
 <span class="sd">    References:</span>
 <span class="sd">    [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters</span>
 <span class="sd">    """</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">write</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
-        <span class="n">writer</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">writer</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-
-        <span class="c1"># TODO: use self.context and compact to shortnames</span>
-        <span class="k">if</span> <span class="n">prefixes</span><span class="p">:</span>
-            <span class="n">headers</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">:</span>
-                <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                    <span class="k">if</span> <span class="n">h</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">)):</span>
-                        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">h</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">))</span><span class="w"> </span><span class="p">:]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                        <span class="k">break</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
-            <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
-
-        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
-            <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-
+    <span class="n">table</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">astable</span><span class="p">(</span><span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">)):</span>
-        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-            <span class="n">write</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="n">table</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+            <span class="n">csvfile</span><span class="p">,</span>
+            <span class="nb">format</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span>
+            <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">,</span>
+            <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+        <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">write</span><span class="p">(</span><span class="n">csvfile</span><span class="p">)</span>
+        <span class="n">csvfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="nb">format</span><span class="o">=</span><span class="s2">"csv"</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="n">dialect</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span>
 </code></pre></div>
         </details>
     </div>
@@ -4245,72 +4574,32 @@ formatting parameters.  For more details, see
     <div class="doc doc-contents ">
 
       <p>Custom csv sniffer.</p>
-<p>Analyse csv sample and returns a csv.Dialect instance.</p>
+<p>Analyse csv sample and returns a csv.Dialect subclass.</p>
+<div class="admonition deprecated">
+<p class="admonition-title">Deprecated</p>
+<p>Use <code>tablestack.readers.csv_reader.csvsniff()</code> instead.</p>
+</div>
 
         <details class="quote">
           <summary>Source code in <code>tripper/datadoc/tabledoc.py</code></summary>
-          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">csvsniff</span><span class="p">(</span><span class="n">sample</span><span class="p">):</span>
+          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">csvsniff</span><span class="p">(</span><span class="n">sample</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"type[csv.Dialect]"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Custom csv sniffer.</span>
 
-<span class="sd">    Analyse csv sample and returns a csv.Dialect instance.</span>
+<span class="sd">    Analyse csv sample and returns a csv.Dialect subclass.</span>
+
+<span class="sd">    Deprecated:</span>
+<span class="sd">        Use `tablestack.readers.csv_reader.csvsniff()` instead.</span>
 <span class="sd">    """</span>
-    <span class="c1"># Determine line terminator</span>
-    <span class="k">if</span> <span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">sample</span><span class="p">:</span>
-        <span class="n">linesep</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="n">s</span><span class="p">:</span> <span class="n">sample</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="s2">"</span><span class="se">\n\r</span><span class="s2">"</span><span class="p">}</span>
-        <span class="n">linesep</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">"tripper.datadoc.tabledoc.csvsniff() is deprecated.  Use "</span>
+        <span class="s2">"tablestack.readers.csv_reader.csvsniff() instead."</span><span class="p">,</span>
+        <span class="ne">DeprecationWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">_import_tablestack</span><span class="p">()</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">tablestack.readers.csv_reader</span><span class="w"> </span><span class="kn">import</span> <span class="n">csvsniff</span> <span class="k">as</span> <span class="n">_csvsniff</span>
 
-    <span class="n">lines</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">linesep</span><span class="p">)</span>
-    <span class="k">del</span> <span class="n">lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>  <span class="c1"># skip last line since it might be truncated</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">lines</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="n">csv</span><span class="o">.</span><span class="n">Error</span><span class="p">(</span>
-            <span class="s2">"too long csv header. No line terminator within sample"</span>
-        <span class="p">)</span>
-    <span class="n">headers</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-
-    <span class="c1"># Possible delimiters and quote chars to check</span>
-    <span class="n">delims</span> <span class="o">=</span> <span class="p">[</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="s2">",;</span><span class="se">\t</span><span class="s2"> :"</span> <span class="k">if</span> <span class="n">headers</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">d</span><span class="p">)]</span>
-    <span class="n">quotes</span> <span class="o">=</span> <span class="p">[</span><span class="n">q</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="s2">"</span><span class="se">\"</span><span class="s2">'"</span> <span class="k">if</span> <span class="n">sample</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">q</span><span class="p">)]</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">quotes</span><span class="p">:</span>
-        <span class="n">quotes</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'"'</span><span class="p">]</span>
-
-    <span class="c1"># For each (quote, delim)-pair, count the number of tokens per line</span>
-    <span class="c1"># Only pairs for which all lines has the same number of tokens are added</span>
-    <span class="c1"># to ntokens</span>
-    <span class="n">ntokens</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># map (quote, delim) to number of tokens per line</span>
-    <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">quotes</span><span class="p">:</span>
-        <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">delims</span><span class="p">:</span>
-            <span class="n">ntok</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="k">for</span> <span class="n">ln</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
-                <span class="c1"># Remove quoted tokens</span>
-                <span class="n">ln</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(^</span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s2">[^</span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s2">]*</span><span class="si">{</span><span class="n">q</span><span class="si">}{</span><span class="n">d</span><span class="si">}</span><span class="s2">)|(</span><span class="si">{</span><span class="n">d</span><span class="si">}{</span><span class="n">q</span><span class="si">}</span><span class="s2">[^</span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s2">]*</span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s2">$)"</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">ln</span><span class="p">)</span>
-                <span class="n">ln</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">d</span><span class="si">}{</span><span class="n">q</span><span class="si">}</span><span class="s2">[^</span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s2">]*</span><span class="si">{</span><span class="n">q</span><span class="si">}{</span><span class="n">d</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">d</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="n">ln</span><span class="p">)</span>
-                <span class="n">ntok</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ln</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">d</span><span class="p">)))</span>
-
-            <span class="k">if</span> <span class="n">ntok</span> <span class="ow">and</span> <span class="nb">max</span><span class="p">(</span><span class="n">ntok</span><span class="p">)</span> <span class="o">==</span> <span class="nb">min</span><span class="p">(</span><span class="n">ntok</span><span class="p">):</span>
-                <span class="n">ntokens</span><span class="p">[(</span><span class="n">q</span><span class="p">,</span> <span class="n">d</span><span class="p">)]</span> <span class="o">=</span> <span class="n">ntok</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-
-    <span class="c1"># From ntokens, select (quote, delim) pair that results in the highest</span>
-    <span class="c1"># number of tokens per line</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">ntokens</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="n">csv</span><span class="o">.</span><span class="n">Error</span><span class="p">(</span><span class="s2">"not able to determine delimiter"</span><span class="p">)</span>
-    <span class="n">quote</span><span class="p">,</span> <span class="n">delim</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">ntokens</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="n">ntokens</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
-
-    <span class="k">class</span><span class="w"> </span><span class="nc">dialect</span><span class="p">(</span><span class="n">csv</span><span class="o">.</span><span class="n">Dialect</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Custom dialect."""</span>
-
-        <span class="n">_name</span> <span class="o">=</span> <span class="s2">"sniffed"</span>
-        <span class="n">delimiter</span> <span class="o">=</span> <span class="n">delim</span>
-        <span class="n">doublequote</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># quote chars inside quotes are duplicated</span>
-        <span class="c1"># escapechar = "\\"  # unused</span>
-        <span class="n">lineterminator</span> <span class="o">=</span> <span class="n">linesep</span>
-        <span class="n">quotechar</span> <span class="o">=</span> <span class="n">quote</span>
-        <span class="n">quoting</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">QUOTE_MINIMAL</span>
-        <span class="n">skipinitialspace</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># don't ignore spaces before a delimiter</span>
-        <span class="n">strict</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># be permissive on malformed csv input</span>
-
-    <span class="k">return</span> <span class="n">dialect</span>
+    <span class="k">return</span> <span class="n">_csvsniff</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
