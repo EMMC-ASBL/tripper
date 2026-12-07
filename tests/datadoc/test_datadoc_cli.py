@@ -82,6 +82,8 @@ def test_delete_regex():
 
 def test_add():
     """Test `datadoc add` with Fuseki."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import indir, outdir
 
     cmd = [
@@ -119,6 +121,8 @@ def test_add():
 
 def test_find():
     """Test `datadoc find` with Fuseki."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import indir
 
     cmd = [
@@ -144,6 +148,8 @@ def test_find():
 
 def test_find_json():
     """Test `datadoc find` with Fuseki."""
+    pytest.importorskip("tablestack")
+
     import json
 
     from dataset_paths import indir
@@ -165,6 +171,8 @@ def test_find_json():
 
 def test_find_turtle():
     """Test `datadoc find` with Fuseki."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import indir
 
     cmd = [
@@ -181,6 +189,8 @@ def test_find_turtle():
 
 def test_find_csv():
     """Test `datadoc find` with Fuseki."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import indir
 
     cmd = [
@@ -201,6 +211,8 @@ def test_find_csv():
 
 def test_fetch():
     """Test `datadoc fetch` with Fuseki."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import indir, outdir
 
     pytest.importorskip("dlite")
