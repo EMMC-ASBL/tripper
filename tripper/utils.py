@@ -7,7 +7,6 @@ import io
 import random
 import re
 import string
-import sys
 import tempfile
 import urllib.parse
 import warnings
@@ -968,13 +967,7 @@ def get_entry_points(group: str):
     ]
 
     """
-    if sys.version_info < (3, 10):
-        # Fallback for Python < 3.10
-        eps = entry_points().get(group, ())
-    else:
-        # New entry_point interface from Python 3.10+
-        eps = entry_points(group=group)
-    return eps
+    return entry_points(group=group)
 
 
 def check_service_availability(
