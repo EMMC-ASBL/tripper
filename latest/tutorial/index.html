@@ -2358,9 +2358,9 @@ The example below shows how to write and execute a SPARQL query with Tripper tha
 Note:
 1. EMMO classes and properties are written as <code>{EMMO.LengthUnit}</code>, which would expand to <code>https://w3id.org/emmo#EMMO_b3600e73_3e05_479d_9714_c041c3acf5cc</code>.
 2. The curly brackets after the <code>WHERE</code> clause have to be written <code>{{</code>, <code>}}</code> because the query is an f-string.</p>
-<div class="language-python highlight"><pre><span></span><code><span class="c1"># Load pre-inferred EMMO</span>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Load EMMO 1.1.0</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">ts</span> <span class="o">=</span> <span class="n">Triplestore</span><span class="p">(</span><span class="s2">"rdflib"</span><span class="p">,</span> <span class="n">base_iri</span><span class="o">=</span><span class="s2">"https://w3id.org/emmo#"</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">ts</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"https://w3id.org/emmo#inferred"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">ts</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="s2">"https://w3id.org/emmo/1.1.0"</span><span class="p">)</span>
 
 <span class="c1"># Bind "emmo" prefix to base_iri</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">EMMO</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"emmo"</span><span class="p">,</span> <span class="n">label_annotations</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -2373,11 +2373,8 @@ Note:
 <span class="s2">...</span>
 <span class="s2">... SELECT ?unit ?symbol</span>
 <span class="s2">... WHERE </span><span class="se">{{</span>
-<span class="s2">...   ?unit rdfs:subClassOf &lt;</span><span class="si">{</span><span class="n">EMMO</span><span class="o">.</span><span class="n">LengthUnit</span><span class="si">}</span><span class="s2">&gt; .</span>
-<span class="s2">...   ?unit rdfs:subClassOf ?r .</span>
-<span class="s2">...   ?r rdf:type owl:Restriction .</span>
-<span class="s2">...   ?r owl:onProperty &lt;</span><span class="si">{</span><span class="n">EMMO</span><span class="o">.</span><span class="n">unitSymbolValue</span><span class="si">}</span><span class="s2">&gt; .</span>
-<span class="s2">...   ?r owl:hasValue ?symbol .</span>
+<span class="s2">...   ?unit rdf:type &lt;</span><span class="si">{</span><span class="n">EMMO</span><span class="o">.</span><span class="n">LengthUnit</span><span class="si">}</span><span class="s2">&gt; .</span>
+<span class="s2">...   ?unit &lt;</span><span class="si">{</span><span class="n">EMMO</span><span class="o">.</span><span class="n">unitSymbolValue</span><span class="si">}</span><span class="s2">&gt; ?symbol .</span>
 <span class="s2">... </span><span class="se">}}</span>
 <span class="s2">... """</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">r</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>

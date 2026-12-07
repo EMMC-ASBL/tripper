@@ -2220,6 +2220,16 @@ Defaults to <code>iri</code>.</p></td>
         <td><code>None</code></td>
       </tr>
       <tr>
+        <td><code>cachename</code></td>
+        <td><code>Optional[str]</code></td>
+        <td><p>Name of the cache file (without extension) for the
+label lookup.  Defaults to a name derived from <code>iri</code>.  Give
+different names to namespaces with the same IRI, but with
+labels looked up in different triplestores, e.g. different
+versions of an ontology.</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
         <td><code>cachemode</code></td>
         <td><code>int</code></td>
         <td><p>Deprecated. Use <code>reload</code> instead (with <code>cachemode=NO_CACHE</code>
@@ -2257,6 +2267,11 @@ corresponding to <code>reload=True</code>).</p></td>
 <span class="sd">            Can be either a Triplestore object or an URL to load from.</span>
 <span class="sd">            Defaults to `iri`.</span>
 <span class="sd">        format: Format to use when loading from a triplestore.</span>
+<span class="sd">        cachename: Name of the cache file (without extension) for the</span>
+<span class="sd">            label lookup.  Defaults to a name derived from `iri`.  Give</span>
+<span class="sd">            different names to namespaces with the same IRI, but with</span>
+<span class="sd">            labels looked up in different triplestores, e.g. different</span>
+<span class="sd">            versions of an ontology.</span>
 <span class="sd">        cachemode: Deprecated. Use `reload` instead (with `cachemode=NO_CACHE`</span>
 <span class="sd">            corresponding to `reload=True`).</span>
 <span class="sd">        triplestore_url: Deprecated. Use the `triplestore` argument instead.</span>
@@ -2271,6 +2286,7 @@ corresponding to <code>reload=True</code>).</p></td>
         <span class="s2">"_reload"</span><span class="p">,</span>  <span class="c1"># Whether to reload</span>
         <span class="s2">"_triplestore"</span><span class="p">,</span>  <span class="c1"># Triplestore for label lookup and checking</span>
         <span class="s2">"_format"</span><span class="p">,</span>  <span class="c1"># Format to use when loading from a triplestore</span>
+        <span class="s2">"_cachename"</span><span class="p">,</span>  <span class="c1"># Name of cache file</span>
     <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -2283,6 +2299,7 @@ corresponding to <code>reload=True</code>).</p></td>
         <span class="nb">format</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">cachemode</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
         <span class="n">triplestore_url</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">cachename</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="k">if</span> <span class="n">cachemode</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
@@ -2323,6 +2340,7 @@ corresponding to <code>reload=True</code>).</p></td>
         <span class="bp">self</span><span class="o">.</span><span class="n">_reload</span> <span class="o">=</span> <span class="n">reload</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_triplestore</span> <span class="o">=</span> <span class="n">triplestore</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_format</span> <span class="o">=</span> <span class="nb">format</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cachename</span> <span class="o">=</span> <span class="n">cachename</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_iris</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triplestore</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">reload</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Update the internal cache from `triplestore`.</span>
@@ -2392,6 +2410,8 @@ corresponding to <code>reload=True</code>).</p></td>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_cachefile</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return path to cache file for this namespace."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cachename</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">get_cachedir</span><span class="p">()</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_cachename</span><span class="si">}</span><span class="s2">.cache"</span>
         <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_iri</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"#/"</span><span class="p">)</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">hashno</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">shake_128</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_iri</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">get_cachedir</span><span class="p">()</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">hashno</span><span class="si">}</span><span class="s2">.cache"</span>

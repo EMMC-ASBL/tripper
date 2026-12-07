@@ -780,6 +780,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#emmo-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EMMO versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#setting-up-custom-unit-registry" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2067,6 +2078,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#emmo-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EMMO versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#setting-up-custom-unit-registry" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2324,18 +2346,38 @@ will be an individual of the class <code>emmo:Speed</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="n">ts</span><span class="o">.</span><span class="n">serialize</span><span class="p">())</span>
 <span class="nd">@prefix</span> <span class="p">:</span> <span class="o">&lt;</span><span class="n">http</span><span class="p">:</span><span class="o">//</span><span class="n">example</span><span class="o">.</span><span class="n">com</span><span class="c1">#&gt; .</span>
 <span class="nd">@prefix</span> <span class="n">emmo</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">w3id</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="n">emmo</span><span class="c1">#&gt; .</span>
+<span class="nd">@prefix</span> <span class="n">xsd</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">http</span><span class="p">:</span><span class="o">//</span><span class="n">www</span><span class="o">.</span><span class="n">w3</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="mi">2001</span><span class="o">/</span><span class="n">XMLSchema</span><span class="c1">#&gt; .</span>
 <span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
 <span class="p">:</span><span class="n">MeanSpeed</span> <span class="n">a</span> <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_81369540_1b0e_471b_9bae_6801af22800e</span> <span class="p">;</span>
-    <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_42806efc_581b_4ff8_81b0_b4d62153458b</span> <span class="s2">"5.0 km/h"</span><span class="o">^^</span><span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_799c067b_083f_4365_9452_1f1433b03676</span> <span class="o">.</span>
+    <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_8ef3cd6d_ae58_4a8d_9fc0_ad8f49015cd0</span> <span class="p">[</span> <span class="n">a</span> <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa</span> <span class="p">;</span>
+            <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_faf79f53_749d_40b2_807c_d34244c192f4</span> <span class="mf">1.388889e+00</span> <span class="p">]</span> <span class="p">;</span>
+    <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569</span> <span class="n">emmo</span><span class="p">:</span><span class="n">MetrePerSecond</span> <span class="o">.</span>
 <span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
 <span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>By default <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.save_quantity">ureg.save_quantity()</a> saves the quantity as an individual using the <code>emmo:SIQuantityDatatype</code> datatype.
-But, the <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.save_quantity">ureg.save_quantity()</a> method has also options for saving the quantity as a class (argument <code>tbox=True</code>) or to represent the quantity using the <code>emmo:hasNumericalPart</code> and <code>emmo:hasReferencePart</code> properties (argument <code>si_datatype=False</code>).</p>
+<p>By default <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.save_quantity">ureg.save_quantity()</a> saves the quantity as an individual with a numerical part (<code>emmo:hasNumericalPart</code> and <code>emmo:numberValue</code>) and a unit (<code>emmo:hasMeasurementUnit</code>).
+The value is converted to a unit in the ontology with <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.Quantity.to_ontology_units">to_ontology_units()</a>.
+With <code>tbox=True</code>, the quantity is instead saved as a class.</p>
+<p>With EMMO 1.0.3 and earlier (see <a href="#emmo-versions">EMMO versions</a>), the quantity is by default saved using the <code>emmo:SIQuantityDatatype</code> datatype, which was removed in EMMO 1.0.4.</p>
 <p>Loading a quantity from the triplestore can be with <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.load_quantity">ureg.load_quantity()</a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">q</span> <span class="o">=</span> <span class="n">ureg</span><span class="o">.</span><span class="n">load_quantity</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">iri</span><span class="o">=</span><span class="n">NS</span><span class="o">.</span><span class="n">MeanSpeed</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">q</span>
+<span class="o">&lt;</span><span class="n">Quantity</span><span class="p">(</span><span class="mf">1.38888889</span><span class="p">,</span> <span class="s1">'MetrePerSecond'</span><span class="p">)</span><span class="o">&gt;</span>
+
+<span class="o">&gt;&gt;&gt;</span> <span class="n">q</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"km/h"</span><span class="p">)</span>
 <span class="o">&lt;</span><span class="n">Quantity</span><span class="p">(</span><span class="mf">5.0</span><span class="p">,</span> <span class="s1">'KiloMetre / Hour'</span><span class="p">)</span><span class="o">&gt;</span>
+</code></pre></div>
+<h2 id="emmo-versions">EMMO versions<a class="headerlink" href="#emmo-versions" title="Permanent link">&para;</a></h2>
+<p>By default, units are loaded from EMMO 1.1.0.
+Use the <code>emmo_version</code> option to load units from another version of EMMO:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">ureg_old</span> <span class="o">=</span> <span class="n">UnitRegistry</span><span class="p">(</span><span class="n">emmo_version</span><span class="o">=</span><span class="s2">"1.0.0"</span><span class="p">)</span>  <span class="c1"># doctest: +SKIP</span>
+</code></pre></div>
+<p>EMMO 1.0.4 changed units from classes to individuals and renamed some properties, like <code>emmo:hasNumberValue</code> to <code>emmo:numberValue</code>.
+Tripper supports both representations.
+Since the IRIs of some annotation properties also changed, use the <code>EMMO</code> namespace from <a href="../../api_reference/units/units/">tripper.units</a> to look up names in the same version of EMMO as the default unit registry:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">EMMO</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">EMMO</span><span class="o">.</span><span class="n">ucumCode</span>
+<span class="s1">'https://w3id.org/emmo#ucumCode'</span>
 </code></pre></div>
 <h2 id="setting-up-custom-unit-registry">Setting up custom unit registry<a class="headerlink" href="#setting-up-custom-unit-registry" title="Permanent link">&para;</a></h2>
 <p>You can extend the default set of units by creating a domain or application ontology with additional custom units.
