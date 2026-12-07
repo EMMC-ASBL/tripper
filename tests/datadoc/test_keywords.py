@@ -137,6 +137,8 @@ def test_copy():
 
 def test_add():
     """Test add() method."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import indir, ontodir
 
     from tripper.datadoc import get_keywords
@@ -248,6 +250,8 @@ def test_load_yaml():
 
 def test_save_yaml():
     """Test save_yaml() method."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import outdir
 
     from tripper.datadoc import get_keywords
@@ -258,6 +262,8 @@ def test_save_yaml():
 
 def test_load_table():
     """Test load_table() method."""
+    pytest.importorskip("tablestack")
+
     from dataset_paths import indir
 
     from tripper.datadoc import get_keywords
@@ -299,6 +305,8 @@ def test_load_table():
 
 def test_save_table():
     """Test save_table() method."""
+    pytest.importorskip("tablestack")
+
     import csv
 
     from dataset_paths import outdir

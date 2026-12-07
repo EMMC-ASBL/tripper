@@ -180,6 +180,11 @@ Ex: `distribution.downloadURL`.
 
 A header that is not defined in the context raises an `InvalidKeywordError`.
 The exception is headers that are real IRIs, which are accepted even if they are not defined in the context.
+
+Tables are read and written with [tablestack], which requires Python 3.11 or newer.
+CSV and Excel files can be parsed with `TableDoc.parse_csv()` and `TableDoc.parse_excel()`.
+To convert between a TableDoc and a tablestack `Table`, use `TableDoc.fromtable()` and `TableDoc.astable()`.
+The latter makes it possible to write the table to any format supported by tablestack, e.g. `td.astable().write("datasets.xlsx")`.
 This includes full IRIs (e.g. `http://example.com/myproperty`) and prefixed names whose prefix is known to the context (e.g. `dcterms:myproperty`, or `ex:prop` if `ex` is provided with the `prefixes` argument).
 A prefixed name with an unknown prefix raises an `InvalidKeywordError`.
 
@@ -336,6 +341,7 @@ The below example shows how to save all datasets listed in the CSV file [semdata
 [save_datadoc()]:
 ../api_reference/datadoc/dataset.md/#tripper.datadoc.dataset.save_datadoc
 [TableDoc]: ../api_reference/datadoc/tabledoc.md/#tripper.datadoc.tabledoc.TableDoc
+[tablestack]: https://github.com/MaterialsCommons/tablestack
 [Multi-table workflows]: customisation.md#multi-table-workflows
 [semdata.yaml]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.yaml
 [semdata.csv]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.csv
