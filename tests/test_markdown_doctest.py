@@ -1,6 +1,5 @@
 """Run doctest on all markdown files in the docs/ folder."""
 
-import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +16,12 @@ skipfiles = {"CHANGELOG.md", "LICENSE.md"}
 
 # Markdown files with doctests that need a running Fuseki service
 fuseki_files = {"session.md"}
+
+# Markdown files (relative to docs/) with doctests that need tablestack,
+# which requires Python 3.11 or newer
+tablestack_files = {
+    "datadoc/documenting-a-resource.md",
+}
 
 # Markdown files (relative to docs/) with doctests that need internet access
 network_files = {
@@ -46,7 +51,6 @@ def _marks(relpath: str) -> list:
     return marks
 
 
-@pytest.mark.skipif(sys.version_info < (3, 9), reason="pint needs Python 3.9")
 @pytest.mark.parametrize(
     "relpath",
     [pytest.param(f, id=f, marks=_marks(f)) for f in markdown_files],
@@ -58,6 +62,9 @@ def test_markdown_doctest(relpath):
     from tripper.testutils import service_responds
 
     path = docsdir / relpath
+
+    if relpath in tablestack_files:
+        pytest.importorskip("tablestack")
 
     if path.name in fuseki_files and not service_responds(
         "http://localhost:3030"
