@@ -479,8 +479,7 @@ def test_column_sep():
     assert s1["@id"] == "kb:s1"
     assert s1["@type"] == ["kb:T1", "kb:T2"]
     assert s1["dcterms:title"] == "A title, with a comma"
-    assert s1["dcat:keyword"] == ["kw1", "kw2"
-]
+    assert s1["dcat:keyword"] == ["kw1", "kw2"]
 
 def test_unknown_header():
     """Test that unknown non-IRI headers raise InvalidKeywordError."""
