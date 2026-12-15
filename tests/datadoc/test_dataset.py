@@ -1515,3 +1515,76 @@ def test_deprecated():
     with pytest.warns(DeprecationWarning):
         iris = search_iris(ts, criterias={"creator.name": "John Doe"})
     assert iris == [EX.exdata]
+
+
+def test_store_quantity():
+    """Test storing documentation with pint quantities as values."""
+    pytest.importorskip("pint")
+    pytest.importorskip("rdflib")
+
+    from tripper import RDF, Triplestore
+    from tripper.datadoc import store, told
+    from tripper.datadoc.errors import InvalidDatadocError
+    from tripper.datadoc.keywords import Keywords
+    from tripper.units import EMMO, get_ureg
+    from tripper.units.units import HAS_NUMERICAL_PART
+
+    ureg = get_ureg()
+    kw = Keywords()
+    kw.add(
+        {
+            "prefixes": {
+                "ex": "http://example.com/",
+                "emmo": "https://w3id.org/emmo#",
+            },
+            "resources": {
+                "Dataset": {
+                    "iri": "dcat:Dataset",
+                    "keywords": {
+                        "torque": {"iri": "ex:torque", "range": EMMO.Torque},
+                        "length": {"iri": "ex:length", "range": "owl:Thing"},
+                        "duration": {
+                            "iri": "ex:duration",
+                            "datatype": "xsd:double",
+                        },
+                    },
+                }
+            },
+        }
+    )
+
+    # The type of the quantity is taken from the keyword range if given
+    d = told({"@id": "ex:d", "torque": ureg.Quantity("3 J")}, keywords=kw)
+    assert d["torque"]["@type"] == EMMO.Torque
+
+    with pytest.raises(InvalidDatadocError, match="Datatype property"):
+        told({"@id": "ex:d", "duration": ureg.Quantity("3 s")}, keywords=kw)
+
+    ts = Triplestore("rdflib")
+    EX = ts.bind("ex", "http://example.com/")
+    store(
+        ts,
+        {
+            "@id": "ex:d",
+            "@type": "Dataset",
+            "torque": ureg.Quantity("3 J"),
+            "length": [ureg.Quantity("2 m"), ureg.Quantity("3 m")],
+        },
+        keywords=kw,
+    )
+    torque = ts.value(EX.d, EX.torque)
+    assert ts.has(torque, RDF.type, EMMO.Torque)
+    assert ureg.load_quantity(ts, torque) == ureg.Quantity("3 J")
+    lengths = list(ts.objects(EX.d, EX.length))
+    assert all(ts.has(iri, RDF.type, EMMO.Length) for iri in lengths)
+    assert sorted(ureg.load_quantity(ts, iri).m for iri in lengths) == [2, 3]
+
+    store(
+        ts,
+        {"@id": "ex:d2", "length": ureg.Quantity("4 m")},
+        keywords=kw,
+        emmo_version="1.0.3",
+    )
+    length = ts.value(EX.d2, EX.length)
+    assert ts.has(length, HAS_NUMERICAL_PART)
+    assert ureg.load_quantity(ts, length) == ureg.Quantity("4 m")

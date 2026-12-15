@@ -248,36 +248,6 @@ Access by "emmoIRI", "qudtIRI", "omIRI", "iupacIRI" or "iso80000Ref" is also pos
 ```
 
 
-### Quantities as literals
-Quantities are also understood by the [Literal] constructor
-
-```python
->>> from tripper import Literal
->>> literal = Literal(pressure)
->>> literal
-Literal('101325 Pa', datatype='https://w3id.org/emmo#EMMO_799c067b_083f_4365_9452_1f1433b03676')
-
-# Check the label of the datatype
->>> from tripper import EMMO
->>> EMMO._get_labels(literal.datatype)
-['SIQuantityDatatype']
-
-```
-
-which uses the `emmo:SIQuantityDatatype` datatype.
-The [Literal.value] property and [Literal.n3()] method can be used to convert back to a quantity or represent it in N3 notation:
-
-```python
->>> literal = Literal(pressure)
->>> literal.value
-<Quantity(101325, 'Pascal')>
-
->>> literal.n3()
-'"101325 Pa"^^<https://w3id.org/emmo#EMMO_799c067b_083f_4365_9452_1f1433b03676>'
-
-```
-
-
 ### Accessing quantities in a triplestore
 Lets do a small calculation using the quantities constructed above:
 
@@ -313,19 +283,22 @@ The content of the triplestore is now
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 <BLANKLINE>
 :MeanSpeed a emmo:EMMO_81369540_1b0e_471b_9bae_6801af22800e ;
-    emmo:EMMO_8ef3cd6d_ae58_4a8d_9fc0_ad8f49015cd0 [ a emmo:EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa ;
-            emmo:EMMO_faf79f53_749d_40b2_807c_d34244c192f4 1.388889e+00 ] ;
+    emmo:EMMO_b6292331_94af_4f00_976b_ea55960c2f1c 1.388889e+00 ;
     emmo:EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569 emmo:MetrePerSecond .
 <BLANKLINE>
 <BLANKLINE>
 
 ```
 
-By default [ureg.save_quantity()] saves the quantity as an individual with a numerical part (`emmo:hasNumericalPart` and `emmo:numberValue`) and a unit (`emmo:hasMeasurementUnit`).
+By default [ureg.save_quantity()] saves the quantity as an individual with a value (`emmo:dataValue`) and a unit (`emmo:hasMeasurementUnit`).
 The value is converted to a unit in the ontology with [to_ontology_units()].
+If the `type` argument is not given, the type is the EMMO quantity class corresponding to the unit (like `emmo:Length` for metres), with `emmo:PhysicalQuantity` as fallback.
 With `tbox=True`, the quantity is instead saved as a class.
 
-With EMMO 1.0.3 and earlier (see [EMMO versions]), the quantity is by default saved using the `emmo:SIQuantityDatatype` datatype, which was removed in EMMO 1.0.4.
+The `emmo_version` argument selects the version of EMMO that the representation should be valid for.
+It can be `"registry"` (the EMMO version of the unit registry, which is the default), `"triplestore"` (the EMMO version loaded into the triplestore) or an explicit version, like `"1.0.3"`.
+With EMMO 1.0.3 and earlier (see [EMMO versions]), the value is by default saved with the nested structure (`emmo:hasNumericalPart` relating the quantity to an `emmo:Numerical` with an `emmo:numberValue`) and the unit with `emmo:hasReferencePart`.
+The nested structure can also be selected explicitly with `nested=True`.
 
 Loading a quantity from the triplestore can be with [ureg.load_quantity()]:
 
@@ -339,6 +312,43 @@ Loading a quantity from the triplestore can be with [ureg.load_quantity()]:
 <Quantity(5.0, 'KiloMetre / Hour')>
 
 ```
+
+
+### Quantities as objects in triples
+Pint quantities cannot be represented as literals.
+Instead, a quantity used as the object of a triple is converted to a blank node representing an individual of the corresponding EMMO quantity class:
+
+```python
+>>> ts2 = Triplestore(backend="rdflib")
+>>> EX = ts2.bind("ex", "http://example.com/")
+>>> _ = ts2.bind("emmo", "https://w3id.org/emmo#")
+>>> ts2.add((EX.experiment, EX.pressure, pressure))
+>>> print(ts2.serialize())
+@prefix emmo: <https://w3id.org/emmo#> .
+@prefix ex: <http://example.com/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+<BLANKLINE>
+ex:experiment ex:pressure [ a emmo:EMMO_50a44256_9dc5_434b_bad4_74a4d9a29989 ;
+            emmo:EMMO_b6292331_94af_4f00_976b_ea55960c2f1c 101325 ;
+            emmo:EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569 emmo:Pascal ] .
+<BLANKLINE>
+<BLANKLINE>
+
+```
+
+The blank node is an individual of `emmo:Pressure`, with `emmo:dataValue` and `emmo:hasMeasurementUnit`.
+The `emmo_version` argument of [Triplestore.add_triples()] works as for [ureg.save_quantity()].
+
+The quantity can be loaded back with [ureg.load_quantity()]:
+
+```python
+>>> ureg.load_quantity(ts2, ts2.value(EX.experiment, EX.pressure))
+<Quantity(101325.0, 'Pascal')>
+
+```
+
+Quantities may also be used as values in [data documentation].
+If the keyword has a class as range, the blank node will be an individual of that class.
 
 
 EMMO versions
@@ -382,8 +392,8 @@ After creating it, you can call the [set_as_default()] method.
 
 
 ```python
->>> ureg.set_as_default()  # doctest: +ELLIPSIS
-<tripper.units.units.UnitRegistry object at 0x...>
+# Returns the previous default unit registry (or None)
+>>> previous = ureg.set_as_default()
 
 ```
 
@@ -437,9 +447,8 @@ For manual deletion of the cache files, the cache directory can be found using t
 [info]:
 ../api_reference/units/units.md#tripper.units.units.UnitRegistry.Unit.info
 
-[Literal]: ../api_reference/literal.md#tripper.literal.Literal
-[Literal.value]: ../api_reference/literal.md#tripper.literal.Literal.value
-[Literal.n3()]: ../api_reference/literal.md#tripper.literal.Literal.n3
+[Triplestore.add_triples()]: ../api_reference/triplestore.md#tripper.triplestore.Triplestore.add_triples
+[data documentation]: ../datadoc/introduction.md
 
 [Pint]: https://pint.readthedocs.io/en/
 [EMMO]: https://github.com/emmo-repo/EMMO
