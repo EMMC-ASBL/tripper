@@ -88,6 +88,7 @@ plugins:
 nav:
   - Home: index.md
   - Tutorial: tutorial.md
+  - Profile tutorial: profile-tutorial.md
   - Backend discovery: backend_discovery.md
   - Tools:
     - datadoc: tools/datadoc.md
@@ -96,6 +97,7 @@ nav:
     - Documenting a resource: datadoc/documenting-a-resource.md
     - Documenting abstract resources: datadoc/classdoc.md
     - Searching for and fetching resources: datadoc/fetching-resources-from-a-triplestore.md
+    - Profiles: datadoc/profiles.md
     - Customisation: datadoc/customisation.md
     - Predefined prefixes: datadoc/prefixes.md
     - Predefined keywords: datadoc/keywords.md

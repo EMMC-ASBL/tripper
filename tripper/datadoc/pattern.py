@@ -12,19 +12,25 @@ whole value must match the pattern.  The following characters are special:
   character *not* in the set.  To include `]` in the set, put it
   first, e.g. `[]x]`.  Other special characters are literal inside
   a set.
-- `|` separates alternative patterns
+- `(...)` groups part of a pattern, typically to give alternatives for
+  that part, e.g. `*.(csv|xlsx)`.  Groups may be nested.  An empty
+  alternative makes the group optional, e.g. `(+|)##`.
+- `|` separates alternatives.  Inside parentheses it applies to the
+  group, otherwise to the whole value.
 
 All other characters match themselves.  Put a backslash in front of a
-special character to match it literally (e.g. `\\#`).  Matching is
-case-sensitive and spaces are significant.
+special character to match it literally (e.g. `\\#` or `\\(`).  Matching
+is case-sensitive and spaces are significant.
 
 Example:
 
 ```python
 >>> match_pattern("####-##-##", "2026-11-28")
 True
->>> match_pattern("*.csv|*.xlsx", "data.json")
+>>> match_pattern("*.(csv|xlsx)", "data.json")
 False
+>>> match_pattern("(+|)##", "+42")
+True
 >>> match_pattern("####-####-####-###[0-9X]", "0000-0002-1825-009X")
 True
 
@@ -60,7 +66,8 @@ def pattern_to_regex(pattern: str) -> str:
 
     Raises:
         PatternError: If `pattern` ends with an unescaped backslash,
-            has an unclosed `[` or an invalid range in a set.
+            has an unclosed `[`, an invalid range in a set or unbalanced
+            parentheses.
 
     Example:
 
@@ -71,6 +78,7 @@ def pattern_to_regex(pattern: str) -> str:
     ```
     """
     parts = []
+    depth = 0  # nesting level of groups
     i, n = 0, len(pattern)
     while i < n:
         c = pattern[i]
@@ -84,9 +92,21 @@ def pattern_to_regex(pattern: str) -> str:
         elif c == "[":
             regex, i = _parse_set(pattern, i)
             parts.append(regex)
+        elif c == "(":
+            parts.append("(?:")
+            depth += 1
+            i += 1
+        elif c == ")":
+            if not depth:
+                raise PatternError(f"unmatched ')' in pattern: {pattern!r}")
+            parts.append(")")
+            depth -= 1
+            i += 1
         else:
             parts.append(_SPECIAL.get(c, re.escape(c)))
             i += 1
+    if depth:
+        raise PatternError(f"unclosed '(' in pattern: {pattern!r}")
     return f"(?:{''.join(parts)})"
 
 

@@ -1,11 +1,14 @@
 {
   "about": {
-    "iri": "https://example.com/profiles/wooden_box",
+    "iri": "ex:wooden_box",
+    "versionIri": "ex:wooden_box/0.2.0",
     "title": "Wooden box profile",
-    "version": "0.1.0",
-    "description": "Example profile from issue #606."
+    "version": "0.2.0",
+    "description": "Example profile from issue #606.",
+    "emmoVersion": "registry"
   },
   "prefixes": {
+    "ex": "https://example.com/profiles/",
     "kb": "https://example.com/kb/",
     "onto": "https://example.com/onto#",
     "dcat": "http://www.w3.org/ns/dcat#",
@@ -18,60 +21,60 @@
   "headers": [
     {
       "header": "@id",
-      "conformance": "mandatory",
-      "description": "IRI of the documented resource."
+      "description": "IRI of the documented resource.",
+      "conformance": "mandatory"
     },
     {
       "header": "@type",
-      "conformance": "recommended",
-      "description": "Class of the documented resource."
+      "description": "Class of the documented resource.",
+      "conformance": "recommended"
     },
     {
       "header": "keyword",
+      "description": "A keyword or tag describing a resource.",
       "mapsTo": "dcat:keyword",
-      "datatype": "@en",
-      "sep": ";",
-      "description": "A keyword or tag describing a resource."
+      "range": "@en",
+      "sep": ";"
     },
     {
       "header": "length",
+      "description": "Extent of a spatial dimension.",
+      "usageNote": "Measured length in metre.",
       "mapsTo": "emmo:hasProperty",
       "range": "emmo:Length",
-      "datatype": "xsd:double",
       "conformance": "mandatory",
-      "unit": "m",
-      "description": "Extent of a spatial dimension.",
-      "usageNote": "Measured length in metre."
+      "unit": "m"
     },
     {
       "header": "creator",
+      "description": "An entity responsible for making the resource.",
       "mapsTo": "dcterms:creator",
-      "range": "foaf:Agent",
-      "description": "An entity responsible for making the resource."
+      "range": "foaf:Agent"
     },
     {
       "header": "name",
       "mapsTo": "foaf:name",
-      "datatype": "xsd:string"
+      "range": "xsd:string"
     },
     {
       "header": "creator.name",
       "mapsTo": "foaf:name",
-      "datatype": "xsd:string",
+      "range": "xsd:string",
       "conformance": "mandatory"
     },
     {
       "header": "orcid",
       "mapsTo": "dcterms:identifier",
-      "pattern": "####-####-####-###[0-9X]",
+      "pattern": "https://orcid.org/####-####-####-###[0-9X]",
       "iri": "https://orcid.org/{}"
     },
     {
       "header": "availability",
       "mapsTo": "dcat:availability",
       "range": "skos:Concept",
-      "choices": ["avail:STABLE", "avail:EXPERIMENTAL"],
-      "default": "avail:STABLE"
+      "maxCount": 1,
+      "default": "avail:STABLE",
+      "choices": ["avail:STABLE", "avail:EXPERIMENTAL"]
     }
   ]
 }

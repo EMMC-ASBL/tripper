@@ -20,7 +20,7 @@ import re
 import warnings
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, NamedTuple, Optional, Union
 
 from tripper.datadoc.errors import (
     NoSuchHeaderError,
@@ -65,27 +65,18 @@ DIMENSIONLESS = ("1", "-")
 #: Headers that are predefined and need not be described in a profile.
 PREDEFINED_HEADERS = ("@id", "@type")
 
-NUMERIC_DATATYPES = {
-    XSD[name]
-    for name in (
-        "decimal",
-        "double",
-        "float",
-        "integer",
-        "int",
-        "long",
-        "short",
-        "byte",
-        "nonNegativeInteger",
-        "nonPositiveInteger",
-        "positiveInteger",
-        "negativeInteger",
-        "unsignedLong",
-        "unsignedInt",
-        "unsignedShort",
-        "unsignedByte",
-    )
+#: Datatypes outside the XSD namespace that are recognised in `range`
+#: without an ontology lookup.
+RDF_DATATYPES = {
+    str(RDFS.Literal),
+    str(RDF.langString),
+    str(RDF.HTML),
+    str(RDF.JSON),
+    str(RDF.XMLLiteral),
 }
+
+#: Special values of `emmoVersion` in *about*.
+EMMO_VERSION_SOURCES = ("registry", "triplestore")
 
 # URI schemes that look like prefixes, but are not
 _URI_SCHEMES = {"urn", "mailto", "tag", "data", "file"}
@@ -96,15 +87,18 @@ _STRIPPED_FIELDS = {
     "header",
     "mapsTo",
     "range",
-    "datatype",
     "propertyType",
     "restrictionType",
     "conformance",
     "unit",
+    "maxCount",
     "iri",
 }
 
 _EMMO_NAMESPACE = "https://w3id.org/emmo"
+_RESTRICTION_TYPE_RE = re.compile(r"(some|only|value|\d+|(min|max) +\d+)")
+_LANGUAGE_RE = re.compile(r"@[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*")
+_VERSION_RE = re.compile(r"\d+(\.\d+)+([.+-][0-9A-Za-z.+-]*)?")
 
 
 @dataclass
@@ -116,38 +110,88 @@ class Header:
     """
 
     header: str
+    description: Optional[str] = None
+    usageNote: Optional[str] = None
+    example: Optional[str] = None
     mapsTo: Optional[str] = None
     range: Optional[str] = None
-    datatype: Optional[str] = None
     inverse: bool = False
     propertyType: Optional[str] = None
     restrictionType: str = "some"
     conformance: str = "optional"
     unit: Optional[str] = None
     sep: Optional[str] = None
+    maxCount: Optional[int] = None
     strip: bool = True
     pattern: Optional[str] = None
     regex: Optional[str] = None
     default: Optional[str] = None
     choices: Optional[list] = None
-    description: Optional[str] = None
-    usageNote: Optional[str] = None
-    example: Optional[str] = None
     iri: Optional[str] = None
 
     @property
     def property_type(self) -> str:
         """The property type: "object", "data" or "annotation".
 
-        If not given explicitly, it defaults to "object" for headers with
-        a unit (the value is a quantity node), "data" if `datatype` is
-        given and otherwise "object".
+        See `get_property_type()`.  Only the builtin prefixes are used
+        for expanding `range`.
+        """
+        return self.get_property_type()
+
+    def get_property_type(self, profile: "Optional[Profile]" = None) -> str:
+        """Return the property type: "object", "data" or "annotation".
+
+        If `propertyType` is not given, it defaults to "object" for
+        headers with a unit (the value is a quantity node), "data" if
+        `range` is a language tag or a known datatype and otherwise
+        "object".
+
+        Arguments:
+            profile: Profile used for expanding prefixes in `range`.
         """
         if self.propertyType:
             return self.propertyType
         if self.unit is not None:
             return "object"
-        return "data" if self.datatype else "object"
+        return "data" if self.has_datatype_range(profile) else "object"
+
+    def has_datatype_range(self, profile: "Optional[Profile]" = None) -> bool:
+        """Return whether `range` is a language tag or a known datatype.
+
+        Known datatypes are datatypes in the XSD namespace,
+        `rdfs:Literal` and the `rdf:` datatypes `rdf:langString`,
+        `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.  Other datatypes
+        cannot be recognised without an ontology lookup.
+        """
+        if not self.range:
+            return False
+        if self.range.startswith("@"):
+            return True
+        rng = _expand(self.range, profile)
+        return rng.startswith(str(XSD)) or rng in RDF_DATATYPES
+
+    def value_kind(self, profile: "Optional[Profile]" = None) -> str:
+        """Return what the values of this header are.
+
+        Returns:
+            One of:
+
+            - "iri": an IRI
+            - "lang": a literal with a language tag
+            - "literal": a (typed) literal
+            - "quantity": a numerical value with a unit
+        """
+        if self.header in PREDEFINED_HEADERS:
+            return "iri"
+        if self.unit is not None:
+            return "quantity"
+        if self.range and self.range.startswith("@"):
+            return "lang"
+        if self.has_datatype_range(profile):
+            return "literal"
+        if self.get_property_type(profile) == "data":
+            return "literal"
+        return "iri"
 
     @property
     def multivalued(self) -> bool:
@@ -203,7 +247,9 @@ class Header:
     ) -> "list[str]":
         """Return a list of messages for each check that `value` violates.
 
-        The checks are `pattern`, `regex` and `choices`.
+        The checks are `pattern`, `regex` and `choices`.  For IRI values,
+        `value` is expected to be expanded and the choices are expanded
+        before comparison.
         """
         messages = []
         if self.pattern is not None and not match_pattern(self.pattern, value):
@@ -213,8 +259,11 @@ class Header:
                 f"does not match regular expression '{self.regex}'"
             )
         if self.choices is not None:
-            choices = {_expand(c, profile) for c in self.choices}
-            if _expand(value, profile) not in choices:
+            if self.value_kind(profile) == "iri":
+                choices = {_expand(c, profile) for c in self.choices}
+            else:
+                choices = set(self.choices)
+            if value not in choices:
                 messages.append(
                     f"is not one of the choices: {'|'.join(self.choices)}"
                 )
@@ -230,12 +279,19 @@ class Header:
     ) -> list:
         """Process the value of a cell and return a list of values.
 
-        The fields are applied in the following order: split (`sep`) →
-        `strip` → `default` → checks (`pattern`, `regex`, `choices`) →
-        type conversion → unit/quantity construction.
+        The fields are applied in the following order:
+
+        1. For the whole cell: `strip` → `default` (if the cell is empty)
+           → conformance check (only whether there is a value).
+        2. The cell is split (`sep`).  For each value: `strip` → CURIE
+           expansion → IRI template → checks (`pattern`, `regex`,
+           `choices`) → type conversion → unit/quantity construction.
+           CURIE expansion and the IRI template only apply to IRI values.
+        3. The number of values is checked against `maxCount`.
 
         Arguments:
-            cell: The cell value.
+            cell: The cell value.  None means that the header is missing
+                from the documentation table.
             profile: The profile that this header belongs to.  Used for
                 prefix expansion and unit resolution.
             report: A report to add issues to.  If not given, errors are
@@ -249,7 +305,7 @@ class Header:
         Returns:
             A list of values.  The values are:
 
-            - `str` for IRIs (prefixed IRIs are not expanded)
+            - `str` for IRIs (CURIEs are expanded)
             - `Literal` for literals
             - `QuantityValue` for headers with a unit
 
@@ -260,22 +316,8 @@ class Header:
         rep = ValidationReport() if report is None else report
         loc = {"header": header or self.header, "row": row}
 
-        values = self._split(_to_str(cell))
-        if not values and self.default is not None:
-            values = self._split(self.default)
-        if not values:
-            if self.conformance == "mandatory":
-                rep.error("missing value for mandatory header", **loc)
-            elif self.conformance == "recommended":
-                rep.warning("missing value for recommended header", **loc)
-
         result = []
-        for value in values:
-            messages = self.violations(value, profile)
-            for msg in messages:
-                rep.error(f"value {msg}", value=value, **loc)
-            if messages:
-                continue
+        for value in self._values(cell, profile, rep, loc):
             try:
                 result.append(self._convert(value, profile, rep, loc))
             except (ValueError, TypeError) as exc:
@@ -285,12 +327,80 @@ class Header:
             rep.emit()
         return result
 
-    def _split(self, text: str) -> "list[str]":
-        """Split `text` with `sep` and strip.  Empty values are removed."""
+    def _values(
+        self,
+        cell: "Any",
+        profile: "Optional[Profile]",
+        report: "ValidationReport",
+        loc: dict,
+    ) -> "list[str]":
+        """Return a list of the values in `cell` that pass the checks.
+
+        This is the processing pipeline, except for the type conversion.
+        """
+        text = _to_str(cell)
+        if self.strip:
+            text = text.strip()
+        if not text and self.default is not None:
+            text = self.default.strip() if self.strip else self.default
+        if not text:
+            if self.conformance == "mandatory":
+                report.error("missing value for mandatory header", **loc)
+            elif self.conformance == "recommended":
+                report.warning("missing value for recommended header", **loc)
+            return []
+
         parts = text.split(self.sep) if self.sep else [text]
         if self.strip:
             parts = [p.strip() for p in parts]
-        return [p for p in parts if p]
+        parts = [p for p in parts if p]
+
+        is_iri = self.value_kind(profile) == "iri"
+        values = []
+        for part in parts:
+            value = part
+            if is_iri:
+                try:
+                    value = self._to_iri(part, profile)
+                except ValueError as exc:
+                    report.error(str(exc), value=part, **loc)
+                    continue
+            messages = self.violations(value, profile)
+            for msg in messages:
+                report.error(f"value {msg}", value=value, **loc)
+            if not messages:
+                values.append(value)
+
+        if self.maxCount is not None and len(parts) > self.maxCount:
+            report.error(
+                f"too many values ({len(parts)}), maxCount is {self.maxCount}",
+                value=text,
+                **loc,
+            )
+        return values
+
+    def _to_iri(self, value: str, profile: "Optional[Profile]") -> str:
+        """Return `value` as a full IRI.
+
+        Full IRIs are returned unchanged and CURIEs with a known prefix
+        are expanded.  Otherwise the IRI template is applied, if given.
+
+        Raises:
+            ValueError: If `value` is neither a full IRI nor a CURIE with
+                a known prefix, and there is no IRI template.
+        """
+        if _is_full_iri(value):
+            return value
+        if is_curie(value):
+            prefix = value.split(":", 1)[0]
+            prefixes = profile.get_prefixes() if profile else BUILTIN_PREFIXES
+            if prefix in prefixes:
+                return expand_iri(value, prefixes)
+            if not self.iri:
+                raise ValueError(f"undefined prefix '{prefix}'")
+        if self.iri:
+            return self.iri.replace("{}", value)
+        raise ValueError("value is neither an IRI nor a CURIE")
 
     def _convert(
         self,
@@ -300,34 +410,22 @@ class Header:
         loc: dict,
     ) -> "Any":
         """Convert a checked value to a str, Literal or QuantityValue."""
-        if self.unit is not None:
-            datatype = (
-                _expand(self.datatype, profile)
-                if self.datatype
-                else str(XSD.double)
-            )
-            literal = _literal(value, datatype=datatype)
-            unit = (
-                profile.resolve_unit(self.unit, report=report, **loc)
-                if profile
-                else self.unit
-            )
+        kind = self.value_kind(profile)
+        if kind == "quantity":
+            literal = _literal(value, datatype=str(XSD.double))
+            unit = str(self.unit)
+            if profile:
+                unit = profile.resolve_unit(unit, report=report, **loc)
             quantity = _expand(self.range, profile) if self.range else None
-            return QuantityValue(literal, unit, quantity)
-
-        if self.datatype:
-            if self.datatype.startswith("@"):
-                return Literal(value, lang=self.datatype[1:])
-            return _literal(value, datatype=_expand(self.datatype, profile))
-
-        if (
-            self.header in PREDEFINED_HEADERS
-            or self.property_type == "object"
-            or (self.property_type == "annotation" and self.range)
-        ):
-            return self.iri.replace("{}", value) if self.iri else value
-
-        return Literal(value)
+            return QuantityValue(literal, unit, quantity)  # type: ignore
+        if kind == "lang":
+            return Literal(value, lang=self.range[1:])  # type: ignore
+        if kind == "literal":
+            datatype = _expand(self.range, profile) if self.range else None
+            if datatype and datatype != str(RDFS.Literal):
+                return _literal(value, datatype=datatype)
+            return Literal(value)
+        return value
 
 
 @dataclass(frozen=True)
@@ -461,15 +559,37 @@ class Profile:
             self._rows[hdr.header] = row
         self._parse_errors = errors
         self.validate(check_units=False)
+        if self.lookup_enabled:
+            warnings.warn(
+                "lookup of vocabularies and ontologies is not implemented "
+                "yet. The `lookup` key in about is ignored.",
+                ProfileWarning,
+            )
 
     def __repr__(self) -> str:
         name = self.about.get("title") or self.about.get("iri") or ""
         return f"<Profile {name!r} with {len(self.headers)} headers>"
 
     @property
-    def dialect(self) -> "Optional[str]":
-        """The dialect selected in *about*."""
-        return self.about.get("dialect")
+    def emmo_version(self) -> str:
+        """The `emmoVersion` in *about*.
+
+        Either "registry", "triplestore" or an explicit EMMO version.
+        Defaults to "registry".
+        """
+        return _to_str(self.about.get("emmoVersion")).strip() or "registry"
+
+    @property
+    def lookup_enabled(self) -> bool:
+        """Whether lookup of vocabularies and ontologies is requested
+        with `lookup` in *about*."""
+        value = self.about.get("lookup")
+        if value is None or value == "":
+            return False
+        try:
+            return _parse_bool(value, ProfileError)
+        except ProfileError:
+            return False  # reported by validate()
 
     def get_prefixes(self) -> dict:
         """Return all known prefixes, including the builtin prefixes."""
@@ -494,6 +614,7 @@ class Profile:
             ProfileError: If the profile is invalid.  All errors are listed.
         """
         errors = list(self._parse_errors)
+        errors.extend(f"about: {msg}" for msg in self._check_about())
         for name, hdr in self.headers.items():
             where = f"headers row {self._rows[name]} ('{name}')"
             errors.extend(f"{where}: {msg}" for msg in self._check(hdr))
@@ -505,6 +626,31 @@ class Profile:
             raise ProfileError(
                 "Invalid profile:\n" + "\n".join(f"  - {e}" for e in errors)
             )
+
+    def _check_about(self) -> "list[str]":
+        """Return a list of error messages for *about*."""
+        errors = []
+        for key in ("iri", "versionIri"):
+            value = self.about.get(key)
+            if value:
+                prefix = self._unknown_prefix(_to_str(value).strip())
+                if prefix:
+                    errors.append(f"unknown prefix '{prefix}' in `{key}`")
+        version = self.emmo_version
+        if version not in EMMO_VERSION_SOURCES and not _VERSION_RE.fullmatch(
+            version
+        ):
+            errors.append(
+                f"invalid emmoVersion '{version}'. Should be one of: "
+                f"{', '.join(EMMO_VERSION_SOURCES)} or a version number"
+            )
+        value = self.about.get("lookup")
+        if value is not None and value != "":
+            try:
+                _parse_bool(value, ProfileError)
+            except ProfileError as exc:
+                errors.append(f"`lookup`: {exc}")
+        return errors
 
     def _check(self, hdr: Header) -> "list[str]":
         """Return a list of error messages for header `hdr`."""
@@ -522,34 +668,38 @@ class Profile:
                 f"invalid propertyType '{hdr.propertyType}'. Should be one "
                 f"of: {', '.join(PROPERTY_TYPES)}"
             )
-        if (
-            hdr.restrictionType not in RESTRICTION_TYPES
-            and not hdr.restrictionType.isdigit()
-        ):
+        if not _RESTRICTION_TYPE_RE.fullmatch(hdr.restrictionType):
             errors.append(
                 f"invalid restrictionType '{hdr.restrictionType}'. Should be "
-                f"one of: {', '.join(RESTRICTION_TYPES)} or a non-negative "
+                f"one of: {', '.join(RESTRICTION_TYPES)}, n, 'min n' or "
+                "'max n', where n is a non-negative integer"
+            )
+        if hdr.maxCount is not None and (
+            not isinstance(hdr.maxCount, int)
+            or isinstance(hdr.maxCount, bool)
+            or hdr.maxCount < 1
+        ):
+            errors.append(
+                f"invalid maxCount {hdr.maxCount!r}. Should be a positive "
                 "integer"
             )
 
-        for name in ("mapsTo", "range", "datatype", "unit"):
+        for name in ("mapsTo", "range", "unit"):
             value = getattr(hdr, name)
             if value and not value.startswith("@"):
                 prefix = self._unknown_prefix(value)
                 if prefix:
                     errors.append(f"unknown prefix '{prefix}' in `{name}`")
 
-        if hdr.datatype == "@":
-            errors.append("missing language code in `datatype`")
-        is_lang = bool(hdr.datatype and hdr.datatype.startswith("@"))
-        if (
-            hdr.unit is not None
-            and hdr.datatype
-            and (is_lang or self.expand(hdr.datatype) not in NUMERIC_DATATYPES)
-        ):
+        is_lang = bool(hdr.range and hdr.range.startswith("@"))
+        if is_lang and not _LANGUAGE_RE.fullmatch(hdr.range):  # type: ignore
+            errors.append(f"invalid language tag '{hdr.range}' in `range`")
+        is_datatype = hdr.has_datatype_range(self)
+        if hdr.unit is not None and is_datatype:
             errors.append(
-                f"unit '{hdr.unit}' given for non-numeric datatype "
-                f"'{hdr.datatype}'"
+                f"unit '{hdr.unit}' given together with "
+                f"{'language tag' if is_lang else 'datatype'} "
+                f"'{hdr.range}' as range"
             )
         if (
             hdr.range
@@ -557,8 +707,11 @@ class Profile:
             and hdr.propertyType == "data"
         ):
             errors.append("range=owl:Class is not allowed for data properties")
-        if hdr.datatype and hdr.unit is None and hdr.propertyType == "object":
-            errors.append("datatype is not allowed for object properties")
+        if is_datatype and hdr.unit is None and hdr.propertyType == "object":
+            errors.append(
+                f"{'language tag' if is_lang else 'datatype'} "
+                f"'{hdr.range}' as range is not allowed for object properties"
+            )
 
         if hdr.pattern is not None:
             try:
@@ -575,11 +728,13 @@ class Profile:
 
         # Check the default, unless the checks themselves are invalid
         if hdr.default is not None and not errors:
-            for value in hdr._split(hdr.default):
-                errors.extend(
-                    f"default {msg}"
-                    for msg in hdr.violations(value, profile=self)
-                )
+            report = ValidationReport()
+            hdr._values(hdr.default, self, report, {})
+            errors.extend(
+                f"default {issue.message}"
+                + (f" (value: {issue.value!r})" if issue.value else "")
+                for issue in report.errors
+            )
         return errors
 
     def _unknown_prefix(self, iri: str) -> "Optional[str]":
@@ -601,7 +756,13 @@ class Profile:
             try:
                 from tripper.units.units import Units
 
-                self._units = Units(include_prefixed=True)
+                version = self.emmo_version
+                self._units = Units(
+                    include_prefixed=True,
+                    emmo_version=(
+                        None if version in EMMO_VERSION_SOURCES else version
+                    ),
+                )
             except Exception as exc:  # noqa: BLE001
                 warnings.warn(
                     f"cannot load units, unit symbols are not resolved: {exc}",
@@ -698,20 +859,30 @@ class Profile:
     def lookup(self, header: str) -> Header:
         """Return the description of `header`.
 
-        Bracket options and indices are ignored.  For a nested header
-        like `distribution.title`, the most specific description is
-        returned, i.e. `distribution.title` is preferred over `title`.
+        Bracket options and labels are ignored.  For a nested header like
+        `distribution.title`, the most specific description is returned,
+        i.e. a path-qualified `distribution.title` row is preferred over a
+        `title` row.
+
+        A header that is not described in the profile, but is a full IRI
+        or a CURIE with a known prefix, maps to that IRI and produces
+        literals.
 
         Raises:
             NoSuchHeaderError: If `header` is not described in the profile.
         """
-        path, _ = parse_header(header)
+        path = parse_header(header).path
         for i in range(len(path)):
             name = ".".join(path[i:])
             if name in self.headers:
                 return self.headers[name]
-        if path[-1] in PREDEFINED_HEADERS:
-            return Header(path[-1])
+        name = path[-1]
+        if name in PREDEFINED_HEADERS:
+            return Header(name)
+        if _is_full_iri(name) or (
+            is_curie(name) and name.split(":", 1)[0] in self.get_prefixes()
+        ):
+            return Header(name, mapsTo=self.expand(name), propertyType="data")
         raise NoSuchHeaderError(
             f"header '{header}' is not described in the profile"
         )
@@ -723,7 +894,7 @@ class Profile:
             NoSuchHeaderError: If `header` is not described in the profile.
             ValidationError: If `header` has invalid bracket options.
         """
-        _, options = parse_header(header)
+        options = parse_header(header).options
         return self.lookup(header).with_options(options)
 
     def process(
@@ -870,7 +1041,7 @@ class Profile:
                     raise ProfileError(
                         f"about row {i + 2}: missing 'keyword' column"
                     )
-                about[_to_str(r["keyword"]).strip()] = r.get("value")
+                about[_to_str(r["keyword"]).strip()] = _to_str(r.get("value"))
 
         prefixes = {}
         if "prefixes" in wb.sheetnames:
@@ -922,57 +1093,78 @@ class Profile:
 # ----------------------------------------------------------------------
 # Help functions
 # ----------------------------------------------------------------------
-def parse_header(header: str) -> "tuple[list[str], dict]":
+class ParsedHeader(NamedTuple):
+    """A parsed header.  See `parse_header()`."""
+
+    path: "list[str]"
+    label: Optional[str]
+    options: dict
+
+
+def parse_header(header: str) -> ParsedHeader:
     """Parse a header in a documentation table.
 
     Arguments:
-        header: The header, e.g. "distribution[1].downloadURL" or
-            "keyword[sep=|]".
+        header: The header, e.g. "distribution.downloadURL",
+            "keyword[sep=|]" or "creator.name[a?conformance=mandatory]".
 
     Returns:
-        A `(path, options)` tuple, where `path` is a list of the names in
-        the header (without brackets) and `options` is a dict with the
-        bracket options of the last name.
+        A `(path, label, options)` named tuple, where `path` is a list of
+        the names in the header (split at dots), `label` is the label in
+        the bracket options (None if there is no label) and `options` is
+        a dict with the bracket options.
 
     Raises:
-        ValidationError: If a bracket option is malformed.
+        ValidationError: If the header or a bracket option is malformed.
 
     Example:
 
     ```python
-    >>> parse_header("creator[1].name")
-    (['creator', 'name'], {})
+    >>> parse_header("creator.name[a]")
+    ParsedHeader(path=['creator', 'name'], label='a', options={})
     >>> parse_header("keyword[sep=|]")
-    (['keyword'], {'sep': '|'})
+    ParsedHeader(path=['keyword'], label=None, options={'sep': '|'})
 
     ```
     """
-    header = header.strip()
-    if re.match(r"^[a-z][a-z0-9+.-]*://", header, re.I):
-        return [header], {}
-
-    fields_ = re.findall(r"([^.\[]+)(\[([^\]]*)\])?", header)
-    if not fields_:
+    stripped = header.strip()
+    # The regex always matches
+    base, spec = re.fullmatch(  # type: ignore[union-attr]
+        r"(.*?)(?:\[([^\]]*)\])?", stripped, re.DOTALL
+    ).groups()
+    if "[" in base or "]" in base:
+        raise ValidationError(
+            f"invalid header '{header}': brackets are only allowed at the "
+            "end of a header"
+        )
+    path = [base] if _is_full_iri(base) else base.split(".")
+    if not all(path):
         raise ValidationError(f"invalid header: '{header}'")
-    path = [f[0] for f in fields_]
 
-    # The bracket of the last name may contain "label?options".  If there
-    # is no "?", but an "=", the bracket contains only options.
-    spec = fields_[-1][2]
-    label, _, opts = spec.partition("?")
-    if not opts and "=" in label:
-        opts = label
+    # The brackets may contain "label?options".  Without a "?", the
+    # brackets contain options if they contain a "=", otherwise a label.
+    label: Optional[str] = None
+    opts = ""
+    if spec is not None:
+        if "?" in spec:
+            label, _, opts = spec.partition("?")
+        elif "=" in spec:
+            opts = spec
+        else:
+            label = spec
+    if "=" in (label or ""):
+        raise ValidationError(f"invalid label '{label}' in header '{header}'")
 
     options = {}
     if opts:
         for opt in opts.split("&"):
             key, sep, value = opt.partition("=")
-            if not sep or not key:
+            if not sep or not key.strip():
                 raise ValidationError(
                     f"invalid bracket option '{opt}' in header '{header}'"
                 )
             options[key.strip()] = value
-    return path, options
+    return ParsedHeader(path, label or None, options)
 
 
 def _parse_row(d: dict, row: int, errors: "list[str]") -> "Optional[Header]":
@@ -992,7 +1184,17 @@ def _parse_row(d: dict, row: int, errors: "list[str]") -> "Optional[Header]":
             continue
         if value is None or value == "":
             continue
-        if key in ("inverse", "strip"):
+        if key == "maxCount":
+            s = _to_str(value).strip()
+            if s.isdigit() and int(s) > 0:
+                kwargs[key] = int(s)
+            else:
+                errors.append(
+                    f"{where}: field 'maxCount': expected a positive "
+                    f"integer, got {value!r}"
+                )
+                ok = False
+        elif key in ("inverse", "strip"):
             try:
                 kwargs[key] = _parse_bool(value, ProfileError)
             except ProfileError as exc:
@@ -1059,8 +1261,18 @@ def _literal(value: str, datatype: str) -> Literal:
         ValueError: If `value` is not valid for `datatype`.
     """
     literal = Literal(value, datatype=datatype)
-    literal.value  # noqa: B018  # Literal validates lazily
+    if datatype.startswith(str(XSD)):
+        literal.value  # noqa: B018  # Literal validates lazily
     return literal
+
+
+def _is_full_iri(value: str) -> bool:
+    """Return whether `value` is a full IRI (not a CURIE)."""
+    return bool(
+        re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", value)
+        or value.split(":", 1)[0] in _URI_SCHEMES
+        or value.startswith("_:")
+    )
 
 
 def _expand(iri: str, profile: "Optional[Profile]") -> str:

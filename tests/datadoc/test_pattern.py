@@ -45,9 +45,26 @@ from tripper.datadoc.pattern import match_pattern, pattern_to_regex
         # Regex special characters are literal
         ("a.b", "a.b", True),
         ("a.b", "axb", False),
-        (r"(a)+\[b]", "(a)+[b]", True),
-        ("(a)+[b]", "(a)+b", True),
+        ("a+[b]", "a+b", True),
+        ("a+b", "aab", False),
+        (r"\(a\)+\[b]", "(a)+[b]", True),
         ("^$", "^$", True),
+        # Groups
+        ("(a)+[b]", "a+b", True),
+        ("(a)+[b]", "(a)+b", False),
+        ("*.(csv|xlsx)", "data.csv", True),
+        ("*.(csv|xlsx)", "data.xlsx", True),
+        ("*.(csv|xlsx)", "data.json", False),
+        ("*.(csv|xlsx)", "csv", False),
+        ("(+|)##", "+42", True),
+        ("(+|)##", "42", True),
+        ("(+|)##", "-42", False),
+        ("()a", "a", True),
+        ("a((b|c)d|e)", "abd", True),
+        ("a((b|c)d|e)", "ae", True),
+        ("a((b|c)d|e)", "ab", False),
+        ("[(]a[)]", "(a)", True),
+        ("[|]", "|", True),
         # Sets
         ("[abc]", "b", True),
         ("[abc]", "d", False),
@@ -71,18 +88,21 @@ from tripper.datadoc.pattern import match_pattern, pattern_to_regex
         (r"\[ab]", "[ab]", True),
         ("a]", "a]", True),
         # Examples from the issue
+        (r"*\@*.*", "me@example.com", True),
+        (r"*\@*.*", "example.com", False),
+        ("*.(csv|xlsx)", "table.xlsx", True),
         (
-            "https://orcid.org/####-####-####-###[0-9X]|orcid:####-####-####-###[0-9X]",
+            "(https://orcid.org/|orcid:)####-####-####-###[0-9X]",
             "https://orcid.org/0000-0002-1825-009X",
             True,
         ),
         (
-            "https://orcid.org/####-####-####-###[0-9X]|orcid:####-####-####-###[0-9X]",
+            "(https://orcid.org/|orcid:)####-####-####-###[0-9X]",
             "orcid:0000-0002-1825-0097",
             True,
         ),
         (
-            "https://orcid.org/####-####-####-###[0-9X]|orcid:####-####-####-###[0-9X]",
+            "(https://orcid.org/|orcid:)####-####-####-###[0-9X]",
             "0000-0002-1825-0097",
             False,
         ),
@@ -109,6 +129,8 @@ def test_pattern_to_regex():
     assert pattern_to_regex(r"\#") == r"(?:\#)"
     assert pattern_to_regex("[!0-9X]") == "(?:[^0-9X])"
     assert pattern_to_regex("[a-]") == r"(?:[a\-])"
+    assert pattern_to_regex("*.(a|b)") == r"(?:.*\.(?:a|b))"
+    assert pattern_to_regex(r"\(") == r"(?:\()"
 
 
 def test_invalid_pattern():
@@ -123,3 +145,11 @@ def test_invalid_pattern():
         pattern_to_regex("[]")
     with pytest.raises(PatternError, match="invalid set"):
         pattern_to_regex("[z-a]")
+    with pytest.raises(PatternError, match="unclosed '\\('"):
+        pattern_to_regex("(a|b")
+    with pytest.raises(PatternError, match="unclosed '\\('"):
+        pattern_to_regex("((a)")
+    with pytest.raises(PatternError, match="unmatched '\\)'"):
+        pattern_to_regex("a)")
+    with pytest.raises(PatternError, match="unmatched '\\)'"):
+        pattern_to_regex("(a))(")
