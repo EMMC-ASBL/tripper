@@ -32,7 +32,12 @@ def test_base_unit_expression():
 def test_load_emmo_quantity():
     """Test load_emmo_quantity()."""
     from tripper import OWL, RDF, RDFS, Literal, Triplestore
-    from tripper.units.units import UnitError, load_emmo_quantity
+    from tripper.literal import SIQuantityDatatype
+    from tripper.units.units import (
+        SI_QUANTITY_VALUE,
+        UnitError,
+        load_emmo_quantity,
+    )
 
     ts = Triplestore(backend="rdflib")
     EX = ts.bind("ex", "http://example.com/")
@@ -85,6 +90,13 @@ def test_load_emmo_quantity():
             ("_:height", EMMO.hasMeasurementUnit, EMMO.Metre),
             (EX.nounit, RDF.type, EMMO.Length),
             (EX.nounit, EMMO.dataValue, Literal(6.0)),
+            # Deprecated representation used by EMMO 1.0.3 and earlier
+            (EX.depth, RDF.type, EMMO.Length),
+            (
+                EX.depth,
+                SI_QUANTITY_VALUE,
+                Literal("7 mm", datatype=SIQuantityDatatype),
+            ),
         ]
     )
     assert load_emmo_quantity(ts, EX.Width) == (2, EMMO.MilliMetre)
@@ -99,6 +111,10 @@ def test_load_emmo_quantity():
 
     with pytest.raises(UnitError, match="cannot find value and unit"):
         load_emmo_quantity(ts, EX.nounit)
+
+    # With emmo:hasSIQuantityValue, the unit is returned as a symbol
+    with pytest.deprecated_call():
+        assert load_emmo_quantity(ts, EX.depth) == (7, "mm")
 
 
 def test_units():
@@ -270,9 +286,11 @@ def test_unit_registry():
         DATA_VALUE,
         HAS_NUMERICAL_PART,
         HAS_REFERENCE_PART,
+        SI_QUANTITY_VALUE,
         Dimension,
         MissingUnitError,
         NoDefaultUnitRegistryError,
+        UnitError,
     )
     from tripper.utils import en
 
@@ -409,6 +427,29 @@ def test_unit_registry():
     )
     assert ts_old.has(NS.Pressure, HAS_NUMERICAL_PART)
     assert ts_old.has(NS.Pressure, HAS_REFERENCE_PART, EMMO.Pascal)
+
+    # Deprecated emmo:SIQuantityDatatype
+    with pytest.deprecated_call():
+        ureg_old.save_quantity(
+            ts_old,
+            ureg_old.Quantity(2.2, "Pa"),
+            NS.Pressure2,
+            type=EMMO.Pressure,
+            si_datatype=True,
+        )
+    assert ts_old.has(NS.Pressure2, SI_QUANTITY_VALUE)
+    with pytest.deprecated_call():
+        pressure = ureg_old.load_quantity(ts_old, NS.Pressure2)
+    assert pressure == ureg_old.Quantity(2.2, "Pa")
+
+    # emmo:SIQuantityDatatype was removed in EMMO 1.0.4
+    with (
+        pytest.raises(UnitError, match="SIQuantityDatatype is not supported"),
+        pytest.deprecated_call(),
+    ):
+        ureg.save_quantity(
+            ts, ureg.Quantity(1.1, "Pa"), NS.Pressure, si_datatype=True
+        )
     pressure = ureg_old.load_quantity(ts_old, NS.Pressure)
     assert pressure == ureg_old.Quantity(1.1, "Pa")
 

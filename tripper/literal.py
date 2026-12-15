@@ -27,6 +27,18 @@ except ModuleNotFoundError:
 
 DAYS_PER_YEAR = 365.2422
 
+SIQuantityDatatype = (
+    "https://w3id.org/emmo#EMMO_799c067b_083f_4365_9452_1f1433b03676"
+)
+"""emmo:SIQuantityDatatype.  Deprecated, since it was removed in EMMO 1.0.4.
+"""
+
+_SI_QUANTITY_DEPRECATION = (
+    "emmo:SIQuantityDatatype is deprecated, since it was removed in EMMO "
+    "1.0.4.  Add pint quantities as objects with Triplestore.add_triples() "
+    "or save them with tripper.units.UnitRegistry.save_quantity() instead."
+)
+
 
 def parse_boolean(value) -> bool:
     """Return `value` converted to a Python bool.
@@ -172,6 +184,9 @@ class Literal(str):
         dict: (RDF.JSON,),
         None.__class__: (RDF.JSON,),
     }
+    if Quantity:
+        datatypes[Quantity] = (SIQuantityDatatype,)
+
     lang: "Union[str, None]"
     datatype: "Union[str, None]"
 
@@ -185,13 +200,6 @@ class Literal(str):
         lang: "Optional[str]" = None,
         datatype: "Optional[Union[str, type]]" = None,
     ):
-        if Quantity and isinstance(value, Quantity):
-            raise TypeError(
-                "pint quantities cannot be represented as literals. Add "
-                "them as objects with Triplestore.add_triples() or save them "
-                "with tripper.units.UnitRegistry.save_quantity()"
-            )
-
         string = super().__new__(cls, value)
         string.lang = None
         string.datatype = None
@@ -216,6 +224,15 @@ class Literal(str):
             string = super().__new__(cls, value)
             string.lang = None
             string.datatype = RDF.JSON
+        elif datatype == SIQuantityDatatype:
+            warnings.warn(
+                _SI_QUANTITY_DEPRECATION, DeprecationWarning, stacklevel=2
+            )
+            if Quantity and isinstance(value, Quantity):
+                value = f"{value:~P}"
+            string = super().__new__(cls, value)
+            string.lang = None
+            string.datatype = SIQuantityDatatype
         elif datatype:
             assert isinstance(datatype, str)  # noqa: S101
             # Create canonical representation of value for given datatype
@@ -289,6 +306,13 @@ class Literal(str):
             string = super().__new__(cls, json.dumps(value))
             string.lang = None
             string.datatype = RDF.JSON
+        elif Quantity and isinstance(value, Quantity):
+            warnings.warn(
+                _SI_QUANTITY_DEPRECATION, DeprecationWarning, stacklevel=2
+            )
+            string = super().__new__(cls, f"{value:~P}")
+            string.lang = None
+            string.datatype = SIQuantityDatatype
 
         # Some consistency checking
         if (
@@ -379,6 +403,21 @@ class Literal(str):
             value = parse_duration(self)
         elif self.datatype == RDF.JSON:
             value = json.loads(str(self))
+        elif self.datatype == SIQuantityDatatype:
+            warnings.warn(
+                _SI_QUANTITY_DEPRECATION, DeprecationWarning, stacklevel=2
+            )
+            if Quantity:
+                from tripper.units import get_ureg
+
+                ureg = get_ureg()
+                value = ureg.Quantity(self)
+            else:
+                warnings.warn(
+                    "pint is needed to convert emmo:SIQuantityDatatype to "
+                    "a quantity"
+                )
+                value = str(self)
         else:
             value = str(self)
 

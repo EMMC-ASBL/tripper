@@ -61,7 +61,7 @@ from tripper.datadoc.errors import (
 from tripper.datadoc.keywords import Keywords, get_keywords
 from tripper.datadoc.utils import add, asseq, get, getlabel, iriname
 from tripper.errors import NamespaceError
-from tripper.literal import Quantity
+from tripper.literal import Quantity, SIQuantityDatatype
 from tripper.utils import (
     AttrDict,
     as_python,
@@ -412,12 +412,17 @@ def _told(
         elif isinstance(v, (str, int, float, bool, None.__class__)):
             d[k] = v
         elif Quantity and isinstance(v, Quantity):
-            if k in keywords and "datatype" in keywords[k]:
+            datatype = keywords[k].get("datatype") if k in keywords else None
+            if datatype and context.expand(datatype) == SIQuantityDatatype:
+                # Deprecated. Literal() emits a DeprecationWarning
+                d[k] = str(Literal(v))
+            elif datatype:
                 raise InvalidDatadocError(
                     f"Datatype property '{k}' cannot have a pint quantity "
                     f"as value: {v!r}"
                 )
-            d[k] = quantity(v, torange(k))
+            else:
+                d[k] = quantity(v, torange(k))
         elif isinstance(v, LITERAL_TYPES):
             d[k] = str(Literal(v))
         elif isinstance(v, list):

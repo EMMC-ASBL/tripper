@@ -315,8 +315,7 @@ Loading a quantity from the triplestore can be with [ureg.load_quantity()]:
 
 
 ### Quantities as objects in triples
-Pint quantities cannot be represented as literals.
-Instead, a quantity used as the object of a triple is converted to a blank node representing an individual of the corresponding EMMO quantity class:
+A pint quantity used as the object of a triple is converted to a blank node representing an individual of the corresponding EMMO quantity class:
 
 ```python
 >>> ts2 = Triplestore(backend="rdflib")
@@ -349,6 +348,11 @@ The quantity can be loaded back with [ureg.load_quantity()]:
 
 Quantities may also be used as values in [data documentation].
 If the keyword has a class as range, the blank node will be an individual of that class.
+
+!!! note "Deprecated: quantities as literals"
+    Representing quantities as literals with the `emmo:SIQuantityDatatype` datatype (e.g. `Literal(pressure)`) and the `emmo:hasSIQuantityValue` property is deprecated, since they were removed in EMMO 1.0.4.
+    It still works, but emits a `DeprecationWarning`.
+    This also applies to the `si_datatype` argument of [ureg.save_quantity()].
 
 
 EMMO versions

@@ -1526,6 +1526,7 @@ def test_store_quantity():
     from tripper.datadoc import store, told
     from tripper.datadoc.errors import InvalidDatadocError
     from tripper.datadoc.keywords import Keywords
+    from tripper.literal import SIQuantityDatatype
     from tripper.units import EMMO, get_ureg
     from tripper.units.units import HAS_NUMERICAL_PART
 
@@ -1547,6 +1548,11 @@ def test_store_quantity():
                             "iri": "ex:duration",
                             "datatype": "xsd:double",
                         },
+                        "siValue": {
+                            "iri": "ex:siValue",
+                            "range": "rdfs:Literal",
+                            "datatype": SIQuantityDatatype,
+                        },
                     },
                 }
             },
@@ -1559,6 +1565,11 @@ def test_store_quantity():
 
     with pytest.raises(InvalidDatadocError, match="Datatype property"):
         told({"@id": "ex:d", "duration": ureg.Quantity("3 s")}, keywords=kw)
+
+    # Deprecated emmo:SIQuantityDatatype
+    with pytest.deprecated_call():
+        d = told({"@id": "ex:d", "siValue": ureg.Quantity("3 s")}, keywords=kw)
+    assert d["siValue"] == "3 s"
 
     ts = Triplestore("rdflib")
     EX = ts.bind("ex", "http://example.com/")

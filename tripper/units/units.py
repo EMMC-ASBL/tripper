@@ -76,6 +76,15 @@ NUMERICAL = EMMO_IRI + "EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa"
 PHYSICAL_QUANTITY = EMMO_IRI + "EMMO_02c0621e_a527_4790_8a0f_2bb51973c819"
 """emmo:PhysicalQuantity"""
 
+# Only defined in EMMO 1.0.3 and earlier
+SI_QUANTITY_VALUE = EMMO_IRI + "EMMO_42806efc_581b_4ff8_81b0_b4d62153458b"
+"""emmo:hasSIQuantityValue (removed in EMMO 1.0.4).  Deprecated."""
+
+_SI_DATATYPE_DEPRECATION = (
+    "emmo:SIQuantityDatatype and emmo:hasSIQuantityValue are deprecated, "
+    "since they were removed in EMMO 1.0.4."
+)
+
 # Cached module variables
 _unit_ts: "dict[str, Triplestore]" = {}  # Unit triplestores, by name
 _unit_ns: "dict[str, Namespace]" = {}  # Unit namespaces, by name
@@ -409,8 +418,13 @@ def load_emmo_quantity(ts: Triplestore, iri: str) -> "tuple[float, str]":
     `emmo:hasReferencePart` or `emmo:hasMetrologicalReference`.  The
     unit is returned as an IRI.
 
+    The deprecated `emmo:hasSIQuantityValue` (EMMO 1.0.3 and earlier),
+    with the value and unit as a literal, like "2 mm", is also supported.
+    In this case the unit is returned as a symbol.
+
     """
     valueprops = DATA_VALUE, NUMBER_VALUE
+    qval = None  # value of deprecated emmo:hasSIQuantityValue
     unitprops = (
         HAS_MEASUREMENT_UNIT,
         HAS_REFERENCE_PART,
@@ -434,6 +448,8 @@ def load_emmo_quantity(ts: Triplestore, iri: str) -> "tuple[float, str]":
             if num is not None:
                 value = ts.value(num, NUMBER_VALUE, any=True)
         unit = firstvalue(iri, unitprops)
+        if value is None or unit is None:
+            qval = ts.value(iri, SI_QUANTITY_VALUE, any=True)
     else:
 
         def pattern(prop: str, var: str) -> str:
@@ -468,6 +484,20 @@ def load_emmo_quantity(ts: Triplestore, iri: str) -> "tuple[float, str]":
             + union(pattern(p, "v") for p in unitprops)
             + " }"
         )
+        if value is None or unit is None:
+            qval = first(
+                f"SELECT ?v WHERE {{ {pattern(SI_QUANTITY_VALUE, 'v')} }}"
+            )
+
+    if (value is None or unit is None) and qval is not None:
+        warnings.warn(
+            _SI_DATATYPE_DEPRECATION, DeprecationWarning, stacklevel=2
+        )
+        m = re.match(
+            r"([+-]?[0-9]*\.?[0-9]*([eE][+-]?[0-9]+)?)[ *⋅]*(.*)?", str(qval)
+        )
+        if m:
+            value, _, unit = m.groups()
 
     if value is None or unit is None:
         raise UnitError(f"cannot find value and unit of quantity: {iri}")
@@ -614,12 +644,50 @@ def emmo_quantity_jsonld(
     return nodes["_:quantity"]
 
 
+def _si_datatype_triples(
+    q: "pint.Quantity",
+    iri: str,
+    type: "Optional[str]",
+    tbox: bool,
+    emmo_version: str,
+    ts: "Optional[Triplestore]",
+) -> "list[tuple]":
+    """Return triples representing quantity `q` with the deprecated
+    `emmo:hasSIQuantityValue` property."""
+    q2 = as_tripper_quantity(q)
+    version = resolve_emmo_version(emmo_version, ts=ts, ureg=q2._REGISTRY)
+    if _version_tuple(version) >= _version_tuple(
+        EMMO_INDIVIDUAL_UNITS_VERSION
+    ):
+        raise UnitError(
+            "emmo:SIQuantityDatatype is not supported by EMMO version "
+            f"{version}"
+        )
+    if not type:
+        type = emmo_quantity_type(q2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        literal = Literal(q)
+    if tbox:
+        r = bnode_iri("restriction")
+        return [
+            (iri, RDF.type, OWL.Class),
+            (iri, RDFS.subClassOf, type),
+            (iri, RDFS.subClassOf, r),
+            (r, RDF.type, OWL.Restriction),
+            (r, OWL.onProperty, SI_QUANTITY_VALUE),
+            (r, OWL.hasValue, literal),
+        ]
+    return [(iri, RDF.type, type), (iri, SI_QUANTITY_VALUE, literal)]
+
+
 def save_emmo_quantity(
     ts: Triplestore,
     q: "pint.Quantity",
     iri: str,
     type: "Optional[str]" = None,
     tbox: bool = False,
+    si_datatype: "Optional[bool]" = None,
     annotations: "Optional[dict]" = None,
     emmo_version: str = "registry",
     nested: "Optional[bool]" = None,
@@ -633,6 +701,9 @@ def save_emmo_quantity(
         type: IRI of the type or superclass (if `tbox` is true) of the
             quantity.  Defaults to `emmo_quantity_type(q)`.
         tbox: Whether to document the quantity in the tbox.
+        si_datatype: Deprecated.  Whether to represent the value using the
+            `emmo:SIQuantityDatatype` datatype.  This datatype was removed
+            in EMMO 1.0.4.
         annotations: Additional annotations describing the quantity.
             Use Literal() for literal annotations.
         emmo_version: Which EMMO version the representation should be
@@ -655,15 +726,25 @@ def save_emmo_quantity(
     if ts.has(iri):
         raise IRIExistsError(iri)
 
-    triples = emmo_quantity_triples(
-        q,
-        iri=iri,
-        type=type,
-        tbox=tbox,
-        emmo_version=emmo_version,
-        ts=ts,
-        nested=nested,
-    )
+    if si_datatype is not None:
+        warnings.warn(
+            "The `si_datatype` argument is deprecated. "
+            + _SI_DATATYPE_DEPRECATION,
+            DeprecationWarning,
+            stacklevel=2,
+        )
+    if si_datatype:
+        triples = _si_datatype_triples(q, iri, type, tbox, emmo_version, ts)
+    else:
+        triples = emmo_quantity_triples(
+            q,
+            iri=iri,
+            type=type,
+            tbox=tbox,
+            emmo_version=emmo_version,
+            ts=ts,
+            nested=nested,
+        )
     if annotations:
         for pred, obj in annotations.items():
             triples.append((iri, pred, obj))
@@ -1977,6 +2058,7 @@ class UnitRegistry(pint.UnitRegistry):
         iri: str,
         type: "Optional[str]" = None,
         tbox: bool = False,
+        si_datatype: "Optional[bool]" = None,
         annotations: "Optional[dict]" = None,
         emmo_version: str = "registry",
         nested: "Optional[bool]" = None,
@@ -1991,6 +2073,9 @@ class UnitRegistry(pint.UnitRegistry):
                 quantity.  Defaults to the EMMO quantity class
                 corresponding to the unit of `q`.
             tbox: Whether to document the quantity in the tbox.
+            si_datatype: Deprecated.  Whether to represent the value using
+                the `emmo:SIQuantityDatatype` datatype, which was removed in
+                EMMO 1.0.4.
             annotations: Additional annotations describing the quantity.
                 Use Literal() for literal annotations.
             emmo_version: Which EMMO version the representation should be
@@ -2012,6 +2097,7 @@ class UnitRegistry(pint.UnitRegistry):
             iri=iri,
             type=type,
             tbox=tbox,
+            si_datatype=si_datatype,
             annotations=annotations,
             emmo_version=emmo_version,
             nested=nested,

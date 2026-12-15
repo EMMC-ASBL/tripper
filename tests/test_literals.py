@@ -253,17 +253,39 @@ def test_json() -> None:
         literal = Literal("a", datatype=RDF.JSON)
 
 
-def test_quantity_not_literal() -> None:
-    """Test that pint quantities cannot be represented as literals."""
+def test_SIQuantityDatatype() -> None:
+    """Test deprecated emmo:SIQuantityDatatype."""
     pint = pytest.importorskip("pint")
     from tripper import Literal
+    from tripper.literal import SIQuantityDatatype
     from tripper.utils import parse_literal
 
-    with pytest.raises(TypeError, match="pint quantities cannot be"):
-        Literal(pint.Quantity("2 m"))
+    q = pint.Quantity("2 m")
+    with pytest.deprecated_call():
+        literal = Literal(q)
+    with pytest.deprecated_call():
+        assert literal.value == q
+    assert literal.lang is None
+    assert literal.datatype == SIQuantityDatatype
+    assert literal.n3() == f'"2 m"^^<{SIQuantityDatatype}>'
 
-    with pytest.raises(TypeError):
-        parse_literal(pint.Quantity("3.2 m/s²"))
+    with pytest.deprecated_call():
+        literal = Literal("2.5 N", datatype=SIQuantityDatatype)
+    with pytest.deprecated_call():
+        assert literal.value == pint.Quantity("2.5 newton")
+    assert literal.datatype == SIQuantityDatatype
+    assert literal.n3() == f'"2.5 N"^^<{SIQuantityDatatype}>'
+
+    with pytest.deprecated_call():
+        literal = parse_literal(f'"3.2 m/s²"^^<{SIQuantityDatatype}>')
+    with pytest.deprecated_call():
+        assert literal.value == pint.Quantity("3.2 m/s²")
+    assert literal.n3() == f'"3.2 m/s²"^^<{SIQuantityDatatype}>'
+
+    with pytest.deprecated_call():
+        literal = parse_literal(pint.Quantity("3.2 m/s²"))
+    assert literal.datatype == SIQuantityDatatype
+    assert literal.n3() == f'"3.2 m/s²"^^<{SIQuantityDatatype}>'
 
 
 def test_float_through_datatype() -> None:
