@@ -7,6 +7,7 @@ References:
 """
 
 import csv
+import io
 import re
 import warnings
 from pathlib import Path
@@ -14,9 +15,10 @@ from typing import TYPE_CHECKING
 
 from tripper import Triplestore
 from tripper.datadoc.context import get_context
-from tripper.datadoc.dataset import store, told
+from tripper.datadoc.dataset import infer_restriction_types, store, told
 from tripper.datadoc.errors import InvalidKeywordError
-from tripper.datadoc.keywords import get_keywords
+from tripper.datadoc.keywords import Keywords, get_keywords
+from tripper.datadoc.profile import PROFILE_SHEETS, Profile
 from tripper.datadoc.utils import addnested, stripnested
 from tripper.literal import Literal
 from tripper.utils import AttrDict
@@ -24,7 +26,7 @@ from tripper.utils import AttrDict
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Iterable, Sequence
     from types import ModuleType
-    from typing import BinaryIO, Optional, Protocol, TextIO, Union
+    from typing import Any, BinaryIO, Optional, Protocol, TextIO, Union
 
     from tablestack import Table
 
@@ -71,6 +73,12 @@ class TableDoc:
               - "raise": Raise an RedefineError (default).
         baseiri: If given, it will be used as a base iri to
             resolve relative IRIs. (I.e. Not valid URLs).
+        profile: A profile describing the headers.  May be a `Profile`
+            object, or a file path, URL or CURIE to load the profile
+            from (see `Profile.load()`).  If given, the default keywords
+            are not loaded and `context` is only used for headers that
+            are not described in the profile.  The profile takes
+            precedence over `context`.
     """
 
     def __init__(
@@ -86,26 +94,40 @@ class TableDoc:
         strict: bool = False,
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
+        profile: "Optional[Union[Profile, str, Path]]" = None,
     ) -> None:
-        if theme is None and keywords is None and context is None:
+        if profile is not None and not isinstance(profile, Profile):
+            profile = Profile.load(profile, prefixes=prefixes)
+        if (
+            theme is None
+            and keywords is None
+            and context is None
+            and profile is None
+        ):
             theme = "ddoc:datadoc"
 
         self.headers = list(headers)
         self.data = [list(row) for row in data]
         self.type = type
         self.theme = theme
-        self.keywords = get_keywords(
-            keywords=keywords,
-            theme=theme,
-            strict=strict,
-            redefine=redefine,
-        )
+        self.profile = profile
+        if profile is not None and keywords is None and theme is None:
+            self.keywords = Keywords(theme=None)
+        else:
+            self.keywords = get_keywords(
+                keywords=keywords,
+                theme=theme,
+                strict=strict,
+                redefine=redefine,
+            )
         self.context = get_context(
             context=context,
             keywords=self.keywords,
             default_theme=None,
             prefixes=prefixes,
         )
+        if profile is not None:
+            self.context.add_context(profile.get_context())
         self.strip = strip
         self.baseiri = baseiri
 
@@ -130,18 +152,62 @@ class TableDoc:
         for prefix, ns in self.context.get_prefixes().items():
             ts.bind(prefix, ns)
 
+        dicts = self.asdicts(ts=ts)
+        restrictions = None
+        if self.profile is not None:
+            # Use the restriction types of the profile, and infer the
+            # restriction types for other properties
+            restrictions = infer_restriction_types(dicts, self.context)
+            profile_restrictions = self.profile.get_restrictions().get("*")
+            if profile_restrictions:
+                for d in restrictions.values():
+                    for prop in d:
+                        if prop in profile_restrictions:
+                            d[prop] = profile_restrictions[prop]
+                restrictions["*"] = profile_restrictions
+
+        # Without a profile, keep the default theme of store()
+        kwargs: dict[str, Any] = (
+            {"theme": self.theme} if self.profile is not None else {}
+        )
         return store(
             ts,
-            self.asdicts(),
+            dicts,
             type=self.type,
             keywords=self.keywords,
             context=self.context,
             baseiri=self.baseiri,
             unknown_key=unknown_key,
+            restrictions=restrictions,
+            **kwargs,
         )
 
-    def asdicts(self) -> "list[dict]":
-        """Return the table as a list of dicts."""
+    def asdicts(self, ts: "Optional[Triplestore]" = None) -> "list[dict]":
+        """Return the table as a list of dicts.
+
+        Arguments:
+            ts: The triplestore that the documentation will be stored
+                to.  Only used with a profile with `emmoVersion` set to
+                "triplestore".
+
+        Raises:
+            ValidationError: If a profile is given and the table doesn't
+                validate against it.  All errors are listed.
+        """
+        if self.profile is not None:
+            results = self.profile.table_to_dicts(
+                self.headers, self.data, context=self.context, ts=ts
+            )
+            ld = told(
+                results,
+                type=self.type,
+                theme=self.theme,
+                keywords=self.keywords,
+                prefixes=self.context.get_prefixes(),
+                context=self.context,
+            )
+            return ld["@graph"]
+
         # Parse column headers. Follow the syntax defined in
         # https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
         columns = [
@@ -278,6 +344,7 @@ class TableDoc:
         strict: bool = False,
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
+        profile: "Optional[Union[Profile, str, Path]]" = None,
     ) -> "TableDoc":
         """Create new TableDoc instance from a tablestack Table.
 
@@ -297,6 +364,8 @@ class TableDoc:
                 See the `redefine` argument of TableDoc.
             baseiri: If given, it will be used as a base iri to
                 resolve relative IRIs.
+            profile: A profile describing the headers.  See the
+                `profile` argument of TableDoc.
 
         Returns:
             New TableDoc instance.
@@ -316,6 +385,7 @@ class TableDoc:
             strict=strict,
             redefine=redefine,
             baseiri=baseiri,
+            profile=profile,
         )
 
     def astable(
@@ -361,6 +431,7 @@ class TableDoc:
         strict: bool = False,
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
+        profile: "Optional[Union[Profile, str, Path]]" = None,
         **kwargs,
     ) -> "TableDoc":
         """Parse a CSV file.
@@ -399,6 +470,8 @@ class TableDoc:
                   - "raise": Raise an RedefineError (default).
             baseiri: If given, it will be used as a base iri to
                 resolve relative IRIs. (I.e. Not valid URLs).
+            profile: A profile describing the headers.  See the
+                `profile` argument of TableDoc.
             kwargs: Additional keyword arguments overriding individual
                 formatting parameters.  For more details, see
                 [Dialects and Formatting Parameters].
@@ -437,6 +510,7 @@ class TableDoc:
             strict=strict,
             redefine=redefine,
             baseiri=baseiri,
+            profile=profile,
         )
 
     def write_csv(
@@ -488,8 +562,14 @@ class TableDoc:
         strict: bool = False,
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
+        profile: "Optional[Union[Profile, str, Path]]" = None,
     ) -> "TableDoc":
         """Parse an Excel file.
+
+        If `profile` is not given and the workbook has a `headers` sheet,
+        the profile is read from the `about`, `prefixes` and `headers`
+        sheets of the workbook.  The default `sheet` is then the first
+        sheet that is not one of these.
 
         Arguments:
             excelfile: Name or URL of Excel file to parse, or a binary
@@ -521,12 +601,36 @@ class TableDoc:
                   - "raise": Raise an RedefineError (default).
             baseiri: If given, it will be used as a base iri to
                 resolve relative IRIs. (I.e. Not valid URLs).
+            profile: A profile describing the headers.  See the
+                `profile` argument of TableDoc.
 
         Returns:
             New TableDoc instance.
 
         """
         Table = _import_tablestack().Table
+
+        # Look for profile sheets in the workbook
+        if isinstance(excelfile, (str, Path)) and re.match(
+            r"^[a-z][a-z0-9+.-]*://", str(excelfile), re.I
+        ):
+            pass  # don't look for profile sheets in remote files
+        else:
+            if isinstance(excelfile, (str, Path)):
+                data = Path(excelfile).read_bytes()
+            else:
+                data = excelfile.read()
+            excelfile = io.BytesIO(data)
+            sheetnames = _sheetnames(data)
+            if profile is None and "headers" in sheetnames:
+                profile = Profile.from_excel(data)
+            if sheet == 0 and any(s in PROFILE_SHEETS for s in sheetnames):
+                others = [s for s in sheetnames if s not in PROFILE_SHEETS]
+                if not others:
+                    raise ValueError(
+                        "the workbook has no sheet with a documentation table"
+                    )
+                sheet = others[0]
 
         table = Table.read(
             excelfile,
@@ -549,6 +653,7 @@ class TableDoc:
             strict=strict,
             redefine=redefine,
             baseiri=baseiri,
+            profile=profile,
         )
 
     def unique_headers(self):
@@ -577,6 +682,17 @@ class TableDoc:
                 seen[head] = n
                 new.append(f"{head}[{n}].{tail}" if tail else f"{head}[{n}]")
         return new
+
+
+def _sheetnames(data: bytes) -> "list[str]":
+    """Return the sheet names of an Excel workbook with content `data`."""
+    from openpyxl import load_workbook
+
+    wb = load_workbook(io.BytesIO(data), read_only=True)
+    try:
+        return list(wb.sheetnames)
+    finally:
+        wb.close()
 
 
 def _import_tablestack() -> "ModuleType":

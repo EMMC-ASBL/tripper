@@ -616,7 +616,7 @@ def test_process_example(profile):
     assert length == QuantityValue(
         Literal("0.25", datatype=XSD.double),
         f"{EMMO}Metre",
-        f"{EMMO}Length",
+        f"{EMMO}EMMO_cd2cd0de",  # resolved from the label
     )
     assert length.value.value == 0.25
     assert profile.process("creator", "kb:me") == [f"{KB}me"]

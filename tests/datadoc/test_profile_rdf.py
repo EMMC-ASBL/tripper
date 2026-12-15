@@ -1,0 +1,719 @@
+"""Test RDF generation from documentation tables with a profile."""
+
+import pytest
+
+pytest.importorskip("pyld")  # needed by tripper.datadoc
+pytest.importorskip("pint")  # needed for quantities
+pytest.importorskip("rdflib")
+
+import rdflib
+from dataset_paths import indir
+
+from tripper import Triplestore
+from tripper.datadoc import TableDoc
+from tripper.datadoc.errors import ProfileError, ValidationError
+from tripper.datadoc.profile import Header, Profile, QuantityValue
+from tripper.literal import Literal
+from tripper.namespace import OWL, XSD
+
+PROFILE = indir / "profiles" / "wooden_box.json"
+EMMO = "https://w3id.org/emmo#"
+DATA_VALUE = f"{EMMO}EMMO_b6292331_94af_4f00_976b_ea55960c2f1c"
+HAS_MEASUREMENT_UNIT = f"{EMMO}EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569"
+HAS_NUMERICAL_PART = f"{EMMO}EMMO_8ef3cd6d_ae58_4a8d_9fc0_ad8f49015cd0"
+HAS_REFERENCE_PART = f"{EMMO}EMMO_eeb06032_dd4f_476e_9da6_aa24302b7588"
+NUMERICAL = f"{EMMO}EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa"
+NUMBER_VALUE = f"{EMMO}EMMO_faf79f53_749d_40b2_807c_d34244c192f4"
+HAS_PROPERTY = f"{EMMO}EMMO_e1097637_70d2_4895_973f_2396f04fa204"
+LENGTH = f"{EMMO}EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac"
+
+PREFIXES = """
+@prefix kb: <https://example.com/kb/> .
+@prefix onto: <https://example.com/onto#> .
+@prefix ex: <http://example.com/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix emmo: <https://w3id.org/emmo#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix avail: <http://data.europa.eu/r5r/availability/> .
+"""
+
+
+def graph(ts):
+    """Return the content of triplestore `ts` as a rdflib graph."""
+    return rdflib.Graph().parse(data=ts.serialize(), format="turtle")
+
+
+def assert_isomorphic(ts, turtle):
+    """Assert that the content of `ts` is isomorphic to `turtle`."""
+    from rdflib.compare import graph_diff, isomorphic, to_isomorphic
+
+    expected = rdflib.Graph().parse(data=PREFIXES + turtle, format="turtle")
+    got = graph(ts)
+    if not isomorphic(got, expected):
+        _, only_got, only_expected = graph_diff(
+            to_isomorphic(got), to_isomorphic(expected)
+        )
+        raise AssertionError(
+            "Graphs differ.\n\nOnly in result:\n"
+            + only_got.serialize(format="nt")
+            + "\nOnly in expected:\n"
+            + only_expected.serialize(format="nt")
+        )
+
+
+def save(profile, headers, rows, ts=None, **kwargs):
+    """Save a table with `profile` and return the triplestore."""
+    if ts is None:
+        ts = Triplestore("rdflib")
+    td = TableDoc(headers=headers, data=rows, profile=profile, **kwargs)
+    td.save(ts)
+    return ts
+
+
+# ----------------------------------------------------------------------
+# Context and restrictions
+# ----------------------------------------------------------------------
+def test_get_context():
+    """Test Profile.get_context()."""
+    p = Profile.load(PROFILE, units=False)
+    ctx = p.get_context()
+    assert ctx["dcat"] == "http://www.w3.org/ns/dcat#"
+    assert "@id" not in ctx
+    assert ctx["keyword"] == {
+        "@id": "http://www.w3.org/ns/dcat#keyword",
+        "@language": "en",
+    }
+    assert ctx["length"] == {"@id": f"{EMMO}hasProperty", "@type": "@id"}
+
+    # With units, EMMO labels are resolved
+    p = Profile.load(PROFILE)
+    assert p.get_context()["length"] == {"@id": HAS_PROPERTY, "@type": "@id"}
+    assert ctx["creator"] == {
+        "@id": "http://purl.org/dc/terms/creator",
+        "@type": "@id",
+    }
+    assert ctx["creator.name"] == {
+        "@id": "http://xmlns.com/foaf/0.1/name",
+        "@type": str(XSD.string),
+    }
+
+    p = Profile(
+        prefixes={"ex": "http://example.com/"},
+        headers=[
+            {"header": "a", "mapsTo": "ex:a", "inverse": True},
+            {"header": "b", "mapsTo": "ex:b", "propertyType": "data"},
+            {"header": "c", "mapsTo": "ex:c", "range": "rdfs:Literal"},
+            {"header": "d", "mapsTo": "ex:d", "range": "rdf:langString"},
+            {"header": "e"},  # no mapsTo
+        ],
+        units=False,
+    )
+    assert p.get_context() == {
+        "ex": "http://example.com/",
+        "a": {"@reverse": "http://example.com/a", "@type": "@id"},
+        "b": {"@id": "http://example.com/b"},
+        "c": {"@id": "http://example.com/c"},
+        "d": {"@id": "http://example.com/d"},
+    }
+
+
+def test_get_restrictions():
+    """Test Profile.get_restrictions()."""
+    p = Profile(
+        prefixes={"ex": "http://example.com/"},
+        headers=[
+            {"header": "a", "mapsTo": "ex:a", "range": "owl:Class"},
+            {
+                "header": "b",
+                "mapsTo": "ex:b",
+                "range": "owl:Class",
+                "restrictionType": "only",
+            },
+            {
+                "header": "c",
+                "mapsTo": "ex:c",
+                "range": "owl:Class",
+                "restrictionType": "3",
+            },
+            {
+                "header": "d",
+                "mapsTo": "ex:d",
+                "range": "owl:Class",
+                "restrictionType": "min  2",
+            },
+            {
+                "header": "e",
+                "mapsTo": "ex:e",
+                "range": "owl:Class",
+                "propertyType": "annotation",
+            },
+            {"header": "f", "mapsTo": "ex:f", "range": "ex:Thing"},
+        ],
+        units=False,
+    )
+    assert p.get_restrictions() == {
+        "*": {
+            "http://example.com/a": "some",
+            "http://example.com/b": "only",
+            "http://example.com/c": "exactly 3",
+            "http://example.com/d": "min 2",
+        }
+    }
+    assert Profile(units=False).get_restrictions() == {}
+
+
+# ----------------------------------------------------------------------
+# Quantities
+# ----------------------------------------------------------------------
+def test_quantity_node():
+    """Test Profile.quantity_node() for different EMMO versions."""
+    p = Profile(units=False)
+    qv = QuantityValue(
+        Literal("0.25", datatype=XSD.double), f"{EMMO}Metre", f"{EMMO}Length"
+    )
+    assert p.quantity_node(qv, "1.1.0") == {
+        "@type": f"{EMMO}Length",
+        DATA_VALUE: 0.25,
+        HAS_MEASUREMENT_UNIT: {"@id": f"{EMMO}Metre"},
+    }
+    assert p.quantity_node(qv, "1.0.3") == {
+        "@type": f"{EMMO}Length",
+        HAS_NUMERICAL_PART: {"@type": NUMERICAL, NUMBER_VALUE: 0.25},
+        HAS_REFERENCE_PART: {"@id": f"{EMMO}Metre"},
+    }
+    # Dimensionless, without range
+    qv = QuantityValue(Literal("2", datatype=XSD.double), "1")
+    assert p.quantity_node(qv, "1.1.0") == {
+        "@type": f"{EMMO}EMMO_02c0621e_a527_4790_8a0f_2bb51973c819",
+        DATA_VALUE: 2.0,
+    }
+
+
+def test_resolve_emmo_version():
+    """Test Profile.resolve_emmo_version()."""
+    assert Profile(about={"emmoVersion": "1.0.3"}).resolve_emmo_version() == (
+        "1.0.3"
+    )
+    p = Profile(about={"emmoVersion": "triplestore"})
+    with pytest.raises(ProfileError, match="no triplestore is given"):
+        p.resolve_emmo_version()
+    ts = Triplestore("rdflib")
+    ts.add(
+        (
+            "https://w3id.org/emmo",
+            OWL.versionIRI,
+            "https://w3id.org/emmo/1.0.2",
+        )
+    )
+    assert p.resolve_emmo_version(ts) == "1.0.2"
+
+
+# ----------------------------------------------------------------------
+# Documentation tables
+# ----------------------------------------------------------------------
+def test_wooden_box():
+    """Test the wooden box example from the issue, end to end."""
+    ts = save(
+        PROFILE,
+        ["@id", "@type", "keyword", "length", "creator"],
+        [
+            [
+                "kb:wooden_box",
+                "onto:WoodenItem",
+                "wood;deposit box",
+                "0.25",
+                "kb:me",
+            ]
+        ],
+    )
+    assert_isomorphic(
+        ts,
+        f"""
+        kb:wooden_box a onto:WoodenItem ;
+            dcat:keyword "wood"@en , "deposit box"@en ;
+            emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 [
+                a emmo:EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac ;
+                <{HAS_MEASUREMENT_UNIT}> emmo:Metre ;
+                <{DATA_VALUE}> "0.25"^^xsd:double
+            ] ;
+            dcterms:creator kb:me ;
+            dcat:availability avail:STABLE .
+        """,
+    )
+
+
+def test_bracket_options_and_iri_headers():
+    """Test bracket options, IRI headers and rows without type."""
+    ts = save(
+        PROFILE,
+        [
+            "@id",
+            "keyword[sep=|]",
+            "length[unit=mm]",
+            "dcterms:title",
+            "http://purl.org/dc/terms/description",
+        ],
+        [["kb:box", "a;b|c", "250", "Box", "A box."]],
+    )
+    assert_isomorphic(
+        ts,
+        f"""
+        kb:box a owl:NamedIndividual ;
+            dcat:keyword "a;b"@en , "c"@en ;
+            emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 [
+                a emmo:EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac ;
+                <{HAS_MEASUREMENT_UNIT}> emmo:MilliMetre ;
+                <{DATA_VALUE}> "250"^^xsd:double
+            ] ;
+            dcterms:title "Box" ;
+            dcterms:description "A box." ;
+            dcat:availability avail:STABLE .
+        """,
+    )
+
+
+def test_nested_headers():
+    """Test nested headers with labels and sep."""
+    profile = Profile.load(PROFILE)
+    ts = save(
+        profile,
+        [
+            "@id",
+            "length",
+            "creator.name[a]",
+            "creator.@id[a]",
+            "creator.name[b?sep=;]",
+            "creator",
+        ],
+        [
+            ["kb:box1", "1", "Ann", "kb:ann", "Bob;Robert", "kb:me"],
+            ["kb:box2", "2", "", "", "", ""],
+        ],
+    )
+    assert_isomorphic(
+        ts,
+        f"""
+        kb:box1 a owl:NamedIndividual ;
+            emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 [
+                a emmo:EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac ;
+                <{HAS_MEASUREMENT_UNIT}> emmo:Metre ;
+                <{DATA_VALUE}> "1"^^xsd:double
+            ] ;
+            dcterms:creator kb:ann, kb:me, [
+                a foaf:Agent ;
+                foaf:name "Bob"^^xsd:string, "Robert"^^xsd:string
+            ] ;
+            dcat:availability avail:STABLE .
+
+        kb:ann a foaf:Agent ;
+            foaf:name "Ann"^^xsd:string .
+
+        kb:box2 a owl:NamedIndividual ;
+            emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 [
+                a emmo:EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac ;
+                <{HAS_MEASUREMENT_UNIT}> emmo:Metre ;
+                <{DATA_VALUE}> "2"^^xsd:double
+            ] ;
+            dcat:availability avail:STABLE .
+        """,
+    )
+
+    # Conformance of a nested header only applies when its parent exists
+    with pytest.raises(
+        ValidationError,
+        match=r"row 2, header 'creator.name': missing value for mandatory",
+    ):
+        save(
+            profile,
+            ["@id", "length", "creator.name", "creator.@id"],
+            [["kb:box1", "1", "", "kb:ann"]],
+        )
+
+
+def test_inverse_and_annotation():
+    """Test inverse headers, annotation properties and restrictions."""
+    profile = Profile(
+        prefixes={
+            "kb": "https://example.com/kb/",
+            "ex": "http://example.com/",
+        },
+        headers=[
+            {"header": "madeBy", "mapsTo": "ex:makes", "inverse": True},
+            {
+                "header": "seeAlso",
+                "mapsTo": "rdfs:seeAlso",
+                "range": "owl:Class",
+                "propertyType": "annotation",
+            },
+            {"header": "comment", "mapsTo": "ex:comment", "range": "@en"},
+            {
+                "header": "material",
+                "mapsTo": "ex:material",
+                "range": "owl:Class",
+            },
+            {
+                "header": "part",
+                "mapsTo": "ex:part",
+                "range": "owl:Class",
+                "restrictionType": "only",
+            },
+            {
+                "header": "leg",
+                "mapsTo": "ex:leg",
+                "range": "owl:Class",
+                "restrictionType": "4",
+            },
+        ],
+    )
+    ts = save(
+        profile,
+        ["@id", "madeBy", "seeAlso", "comment", "material", "part", "leg"],
+        [
+            [
+                "kb:box",
+                "kb:factory",
+                "ex:Box",
+                "Nice",
+                "ex:Wood",
+                "ex:Lid",
+                "ex:Leg",
+            ]
+        ],
+    )
+    assert_isomorphic(
+        ts,
+        """
+        kb:factory ex:makes kb:box .
+        kb:box a owl:NamedIndividual ;
+            a [ a owl:Restriction ;
+                owl:onProperty ex:material ;
+                owl:someValuesFrom ex:Wood ] ;
+            a [ a owl:Restriction ;
+                owl:onProperty ex:part ;
+                owl:allValuesFrom ex:Lid ] ;
+            a [ a owl:Restriction ;
+                owl:onProperty ex:leg ;
+                owl:onClass ex:Leg ;
+                owl:qualifiedCardinality 4 ] ;
+            <http://www.w3.org/2000/01/rdf-schema#seeAlso> ex:Box ;
+            ex:comment "Nice"@en .
+        ex:Wood a owl:Class .
+        ex:Lid a owl:Class .
+        ex:Leg a owl:Class .
+        """,
+    )
+
+
+def test_emmo_versions():
+    """Test the EMMO version of the quantity nodes."""
+    profile = Profile.load(PROFILE)
+    profile.about["emmoVersion"] = "1.0.3"
+    ts = save(profile, ["@id", "length"], [["kb:box", "1"]])
+    assert_isomorphic(
+        ts,
+        f"""
+        kb:box a owl:NamedIndividual ;
+            emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 [
+                a emmo:EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac ;
+                <{HAS_REFERENCE_PART}> emmo:Metre ;
+                <{HAS_NUMERICAL_PART}> [
+                    a <{NUMERICAL}> ;
+                    <{NUMBER_VALUE}> "1"^^xsd:double
+                ]
+            ] ;
+            dcat:availability avail:STABLE .
+        """,
+    )
+
+    # EMMO version from the triplestore
+    profile.about["emmoVersion"] = "triplestore"
+    ts = Triplestore("rdflib")
+    with pytest.raises(Exception, match="does not contain EMMO"):
+        save(profile, ["@id", "length"], [["kb:box", "1"]], ts=ts)
+    ts.add(
+        (
+            "https://w3id.org/emmo",
+            OWL.versionIRI,
+            "https://w3id.org/emmo/1.0.0",
+        )
+    )
+    save(profile, ["@id", "length"], [["kb:box", "1"]], ts=ts)
+    g = graph(ts)
+    assert (None, rdflib.URIRef(HAS_NUMERICAL_PART), None) in g
+
+
+def test_context_only_headers():
+    """Test headers that are only defined in the user context."""
+    ts = save(
+        PROFILE,
+        ["@id", "length", "label", "seeAlso[sep=;]"],
+        [["kb:box", "1", "Box", "kb:a;kb:b"]],
+        context={
+            "label": "http://www.w3.org/2000/01/rdf-schema#label",
+            "seeAlso": {
+                "@id": "http://www.w3.org/2000/01/rdf-schema#seeAlso",
+                "@type": "@id",
+            },
+        },
+    )
+    g = graph(ts)
+    box = rdflib.URIRef("https://example.com/kb/box")
+    assert (box, rdflib.RDFS.label, rdflib.Literal("Box")) in g
+    assert (
+        box,
+        rdflib.RDFS.seeAlso,
+        rdflib.URIRef("https://example.com/kb/b"),
+    ) in g
+
+
+def test_table_errors():
+    """Test that all errors in a table are reported together."""
+    profile = Profile.load(PROFILE)
+    with pytest.raises(ValidationError) as excinfo:
+        profile.table_to_dicts(
+            [
+                "@id",
+                "length",
+                "length[unit=mm]",
+                "title",
+                "foo.name",
+                "orcid",
+                "keyword[sep=;][a]",
+            ],
+            [
+                ["kb:box1", "", "", "x", "y", "0000", "a"],
+                ["", "1", "", "", "", "", ""],
+                ["kb:box3", "abc", "2", "", "", "", ""],
+                ["", "", "", "", "", "", ""],  # empty rows are ignored
+            ],
+        )
+    msg = str(excinfo.value)
+    expected = [
+        "header 'title': header is not described in the profile",
+        "header 'foo.name': 'foo' is not described in the profile",
+        "header 'keyword[sep=;][a]': invalid header",
+        "row 2, header 'orcid': value does not match pattern",
+        "row 2, header 'length': missing value for mandatory header",
+        "row 3, header '@id': missing value for mandatory header",
+        "row 4, header 'length': invalid value",
+    ]
+    for e in expected:
+        assert e in msg
+    assert len(msg.splitlines()) == len(expected)
+
+    # Missing @id when @id isn't mandatory
+    p = Profile(
+        prefixes={"kb": "https://example.com/kb/"},
+        headers=[
+            {"header": "a", "mapsTo": "rdfs:label", "propertyType": "data"}
+        ],
+    )
+    with pytest.raises(ValidationError, match="row 2: missing value for @id"):
+        p.table_to_dicts(["a"], [["x"]])
+    with pytest.raises(ValidationError, match="several values for @id"):
+        p.table_to_dicts(["@id[sep=;]"], [["kb:a;kb:b"]])
+
+    # Header without mapsTo
+    p = Profile(
+        headers=[
+            {"header": "a", "default": "x", "propertyType": "data"},
+            Header("b", propertyType="data"),
+        ]
+    )
+    with pytest.raises(ValidationError) as excinfo:
+        p.table_to_dicts(["@id", "b"], [["http://example.com/x", "y"]])
+    assert "header 'b': header has no mapsTo" in str(excinfo.value)
+    assert "header 'a': header has no mapsTo" in str(excinfo.value)
+
+
+def test_missing_headers():
+    """Test defaults and conformance of headers missing in the table."""
+    profile = Profile.load(PROFILE)
+    [d] = profile.table_to_dicts(["@id", "length"], [["kb:box", "1"]])
+    assert d["availability"] == "http://data.europa.eu/r5r/availability/STABLE"
+    with pytest.raises(ValidationError, match="'length': missing value"):
+        profile.table_to_dicts(["@id"], [["kb:box"]])
+
+
+def test_parse_excel_with_profile(tmp_path):
+    """Test that profile sheets in the workbook are picked up."""
+    pytest.importorskip("tablestack")
+    openpyxl = pytest.importorskip("openpyxl")
+
+    path = tmp_path / "boxes.xlsx"
+    Profile.load(PROFILE, units=False).save(path)
+    wb = openpyxl.load_workbook(path)
+    ws = wb.create_sheet("boxes")
+    ws.append(["@id", "@type", "keyword", "length", "creator"])
+    ws.append(["kb:box", "onto:WoodenItem", "wood", 0.5, "kb:me"])
+    wb.save(path)
+
+    td = TableDoc.parse_excel(path)
+    assert td.profile is not None
+    assert td.profile.about["title"] == "Wooden box profile"
+    ts = Triplestore("rdflib")
+    td.save(ts)
+    g = graph(ts)
+    box = rdflib.URIRef("https://example.com/kb/box")
+    assert (
+        box,
+        rdflib.URIRef("http://www.w3.org/ns/dcat#keyword"),
+        rdflib.Literal("wood", lang="en"),
+    ) in g
+
+    # Binary stream and explicit profile
+    with open(path, "rb") as f:
+        td = TableDoc.parse_excel(f, profile=PROFILE)
+    assert td.headers[0] == "@id"
+
+    # A workbook with only profile sheets
+    path2 = tmp_path / "profile.xlsx"
+    Profile.load(PROFILE, units=False).save(path2)
+    with pytest.raises(ValueError, match="no sheet with a documentation"):
+        TableDoc.parse_excel(path2)
+
+
+def test_tabledoc_without_profile():
+    """Test that TableDoc without a profile is unchanged."""
+    td = TableDoc(
+        headers=["@id", "title"],
+        data=[["http://example.com/a", "A"]],
+        prefixes={"ex": "http://example.com/"},
+    )
+    assert td.profile is None
+    ts = Triplestore("rdflib")
+    td.save(ts)
+    assert (
+        rdflib.URIRef("http://example.com/a"),
+        rdflib.DCTERMS.title,
+        None,
+    ) in graph(ts)
+
+
+def test_table_details():
+    """Test special cases in table_to_dicts()."""
+    from tripper.datadoc.profile import ValidationReport
+
+    profile = Profile(
+        prefixes={
+            "kb": "https://example.com/kb/",
+            "ex": "http://example.com/",
+            "emmo": EMMO,
+        },
+        headers=[
+            {"header": "mass", "mapsTo": "ex:mass", "unit": "kg"},
+            {
+                "header": "weight",
+                "mapsTo": "ex:weight",
+                "range": "emmo:Mass",
+                "unit": "kg",
+            },
+            {
+                "header": "tag",
+                "mapsTo": "ex:tag",
+                "propertyType": "data",
+                "conformance": "recommended",
+            },
+            {
+                "header": "kind",
+                "mapsTo": "ex:kind",
+                "range": "owl:Class",
+                "default": "ex:Box",
+            },
+            {"header": "noMap"},
+        ],
+    )
+    report = ValidationReport()
+    dicts = profile.table_to_dicts(
+        [
+            "@id",
+            "mass",
+            "mass[unit=xyzzy]",
+            "weight[unit=m]",
+            "mass[regex=x]",
+            "agent.name",
+            "noMap.tag",
+        ],
+        [["kb:a", "2", "3", "4", "", "Ann", ""]],
+        context={
+            "agent": {"@id": "http://example.com/agent", "@type": "@id"},
+            "name": "http://example.com/name",
+        },
+        report=report,
+    )
+    messages = str(report)
+    assert "header 'mass[unit=xyzzy]': unknown unit: xyzzy" in messages
+    assert "header 'mass[regex=x]': 'regex' is not allowed" in messages
+    assert "header 'weight[unit=m]': the dimension of unit 'm' does not" in (
+        messages
+    )
+    assert "header 'noMap.tag': 'noMap' has no mapsTo" in messages
+    assert "warning: row 2, header 'tag': missing value for recommended" in (
+        messages
+    )
+    [d] = dicts
+    # The quantity type is inferred from the unit
+    assert (
+        d["mass"]["@type"]
+        == f"{EMMO}EMMO_ed4af7ae_63a2_497e_bb88_2309619ea405"
+    )
+    assert d["kind"] == {"@id": "http://example.com/Box", "@type": "owl:Class"}
+    assert d["agent"] == {"name": "Ann"}
+
+
+def test_from_excel(tmp_path):
+    """Test Profile.from_excel()."""
+    pytest.importorskip("openpyxl")
+    path = tmp_path / "profile.xlsx"
+    Profile.load(PROFILE, units=False).save(path)
+    expected = Profile.load(PROFILE, units=False).asdict()
+    assert Profile.from_excel(path, units=False).asdict() == expected
+    assert Profile.from_excel(path.read_bytes(), units=False).asdict() == (
+        expected
+    )
+    with open(path, "rb") as f:
+        assert Profile.from_excel(f, units=False).asdict() == expected
+
+
+def test_resolve_iri():
+    """Test resolving EMMO labels."""
+    p = Profile(prefixes={"emmo": EMMO, "ex": "http://example.com/"})
+    assert p.resolve_iri("emmo:hasProperty") == HAS_PROPERTY
+    assert p.resolve_iri(f"{EMMO}Length") == LENGTH
+    assert p.resolve_iri(LENGTH) == LENGTH
+    assert p.resolve_iri("emmo:NoSuchTerm") == f"{EMMO}NoSuchTerm"
+    assert p.resolve_iri("ex:a") == "http://example.com/a"
+    assert p.resolve_quantity("emmo:Length") == LENGTH
+    assert p.resolve_quantity("emmo:hasProperty") == HAS_PROPERTY
+
+    # Without units, EMMO labels are only expanded
+    p2 = Profile(prefixes={"emmo": EMMO}, units=False)
+    assert p2.resolve_iri("emmo:hasProperty") == f"{EMMO}hasProperty"
+
+    # Unknown EMMO labels are reported by validate()
+    p3 = Profile(
+        prefixes={"emmo": EMMO},
+        headers=[
+            {"header": "a", "mapsTo": "emmo:hasPropertyX"},
+            {"header": "b", "mapsTo": "emmo:hasProperty", "range": "emmo:Foo"},
+        ],
+    )
+    with pytest.raises(ProfileError) as excinfo:
+        p3.validate()
+    msg = str(excinfo.value)
+    assert "('a'): unknown EMMO term in `mapsTo`: emmo:hasPropertyX" in msg
+    assert "('b'): unknown EMMO term in `range`: emmo:Foo" in msg
+
+    # EMMO labels in cell values are resolved
+    p4 = Profile(
+        prefixes={"emmo": EMMO, "kb": "https://example.com/kb/"},
+        headers=[{"header": "@type", "default": "emmo:Length"}],
+    )
+    mass = f"{EMMO}EMMO_ed4af7ae_63a2_497e_bb88_2309619ea405"
+    [d] = p4.table_to_dicts(["@id", "@type[1]"], [["kb:a", "emmo:Mass"]])
+    assert d["@type"] == mass
+    [d] = p4.table_to_dicts(["@id"], [["kb:a"]])  # default
+    assert d["@type"] == LENGTH

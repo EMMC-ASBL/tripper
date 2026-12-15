@@ -9,8 +9,8 @@ For a hands-on introduction, see the [profile tutorial].
 !!! note "Work in progress"
 
     Profiles are being implemented in phases (see [issue #606]).
-    The current version supports creating, loading, saving and validating profiles, and checking cell values against them.
-    Generation of RDF, documentation, Excel templates, SHACL, JSON-LD contexts and R2RML mappings will follow.
+    The current version supports creating, loading, saving and validating profiles, checking documentation tables against them and generating RDF from documentation tables.
+    Generation of documentation, Excel templates, SHACL and R2RML mappings will follow.
     Profiles will replace the keywords module and the selection of mappings with *theme*.
 
 
@@ -165,6 +165,44 @@ Hence, a column with the template `https://orcid.org/{}` may contain both `0000-
 Boolean fields only accept "true" or "false" (not case sensitive).
 
 
+Generating RDF
+--------------
+A documentation table is converted to RDF by passing the profile to [TableDoc]:
+
+```python
+td = TableDoc.parse_excel("boxes.xlsx", profile="wooden_box.json")
+td.save(ts)
+```
+
+If the workbook has the sheets `about`, `prefixes` and `headers`, the profile is read from them and `profile` can be left out.
+
+The conversion goes via JSON-LD:
+
+1. The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per header.
+   The term name is the `header` field.
+2. Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
+   All cells are processed and checked as described above, and all problems in the table are reported together.
+3. The dicts are stored with [store()], with restrictions from [Profile.get_restrictions()].
+
+Some details:
+
+- **Quantities**: A header with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
+  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *about*.
+- **EMMO labels**: EMMO terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`.
+  They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
+  [Profile.validate()] reports EMMO labels that cannot be resolved.
+- **Nested resources**: The range of the parent header gives the type of a nested resource.
+  A nested resource is only created if at least one of its cells is filled.
+- **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
+- **Classes as values**: For object properties with `range=owl:Class`, the resource is related to the class with an OWL restriction of type `restrictionType`.
+  For annotation properties, the class is referred to directly.
+- **Conformance** is checked per resource, so a mandatory header is satisfied if any of its columns (e.g. `length` and `length[unit=mm]`) has a value.
+  Headers in the profile that are missing in the table are checked as well, and their `default` is used.
+- **User context**: A JSON-LD context may be given with the `context` argument of TableDoc.
+  Headers that are not described in the profile are then accepted if they are defined in the context.
+  The profile takes precedence over the context.
+
+
 Patterns
 --------
 A pattern is a simple alternative to a regular expression.
@@ -224,4 +262,10 @@ Publishing profiles
 
 
 [profile tutorial]: ../profile-tutorial.md
+[TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
+[store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
+[Profile.validate()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
+[Profile.get_context()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_context
+[Profile.get_restrictions()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_restrictions
+[Profile.table_to_dicts()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.table_to_dicts
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606

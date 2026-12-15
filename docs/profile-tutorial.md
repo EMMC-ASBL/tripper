@@ -8,8 +8,8 @@ The concepts behind profiles are explained in the [user guide for profiles].
 !!! note "Work in progress"
 
     Profiles are being implemented in phases (see [issue #606]).
-    Steps 1-6 below work with the current version of tripper.
-    Step 7 shows how profiles are expected to be used once the RDF generation and the command-line tools are in place.
+    Steps 1-7 below work with the current version of tripper.
+    Step 8 shows how profiles are expected to be used once the command-line tools are in place.
 
 
 Step 1: Start with your documentation table
@@ -36,6 +36,9 @@ kb:wooden_box a onto:WoodenItem ;
     ] ;
     dcterms:creator kb:me .
 ```
+
+Here EMMO terms are written with their labels for readability.
+In the produced RDF, tripper uses their real IRIs, e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204` for `emmo:hasProperty`.
 
 To get there, tripper needs to know what each header means.
 This is what a profile describes.
@@ -227,9 +230,12 @@ Literal('0.25', datatype='http://www.w3.org/2001/XMLSchema#double')
 'https://w3id.org/emmo#Metre'
 
 >>> length.quantity
-'https://w3id.org/emmo#Length'
+'https://w3id.org/emmo#EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac'
 
 ```
+
+Note that the quantity class `emmo:Length` is resolved to its real IRI in EMMO.
+This is done for all EMMO terms referred to by their labels.
 
 A header in the documentation table may override some fields with *bracket options*.
 For example, `keyword[sep=|]` uses `|` as separator and `length[unit=mm]` gives the length in millimetre:
@@ -271,7 +277,7 @@ Headers can be made stricter with the fields `pattern`, `regex`, `choices` and `
 For example, the following header only accepts ISO dates:
 
 ```python
->>> profile = Profile(
+>>> dates = Profile(
 ...     prefixes={"dcterms": "http://purl.org/dc/terms/"},
 ...     headers=[
 ...         {
@@ -283,35 +289,81 @@ For example, the following header only accepts ISO dates:
 ...         },
 ...     ],
 ... )
->>> profile.process("issued", "2026-12-15")
+>>> dates.process("issued", "2026-12-15")
 [Literal('2026-12-15', datatype='http://www.w3.org/2001/XMLSchema#date')]
 
 ```
 
 
-Step 7: Generate RDF and documentation (planned)
-------------------------------------------------
-!!! note "Planned"
-
-    This step shows how profiles are expected to be used in the next phases of [issue #606].
-    The code below does not work yet.
-
-The profile is passed to [TableDoc] with the `profile` argument.
-For an Excel workbook with the sheets `about`, `prefixes` and `headers`, the profile is picked up automatically:
+Step 7: Generate RDF
+--------------------
+Pass the profile to [TableDoc] with the `profile` argument.
+The headers and rows of the table are given as lists:
 
 ```python
-from tripper import Triplestore
-from tripper.datadoc import Profile, TableDoc
+>>> from tripper import Triplestore
+>>> from tripper.datadoc import TableDoc
+>>> td = TableDoc(
+...     headers=["@id", "@type", "keyword", "length", "creator"],
+...     data=[
+...         ["kb:wooden_box", "onto:WoodenItem", "wood;deposit box", "0.25", "kb:me"],
+...     ],
+...     profile=profile,
+... )
+>>> ts = Triplestore("rdflib")
+>>> doc = td.save(ts)
 
-ts = Triplestore("rdflib")
-
-profile = Profile.load("wooden_box.xlsx")
-td = TableDoc.parse_excel("boxes.xlsx", profile=profile)
-td.save(ts)
-print(ts.serialize())
 ```
 
-This produces the RDF shown in step 1.
+The triplestore now contains the RDF shown in step 1:
+
+```python
+>>> KB = ts.namespaces["kb"]
+>>> DCAT = ts.namespaces["dcat"]
+>>> sorted(ts.objects(KB.wooden_box, DCAT.keyword))
+[Literal('deposit box', lang='en'), Literal('wood', lang='en')]
+
+>>> HAS_PROPERTY = "https://w3id.org/emmo#EMMO_e1097637_70d2_4895_973f_2396f04fa204"
+>>> quantity = ts.value(KB.wooden_box, HAS_PROPERTY)
+>>> ts.value(quantity, "https://w3id.org/emmo#EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569")
+'https://w3id.org/emmo#Metre'
+
+```
+
+The table is validated against the profile before anything is written to the triplestore.
+All problems are reported together in a `ValidationError`.
+
+In practice, the documentation table is often an Excel sheet or a CSV file.
+If the Excel workbook also has the sheets `about`, `prefixes` and `headers`, the profile is picked up automatically, and the first other sheet is read as the documentation table:
+
+```python
+td = TableDoc.parse_excel("boxes.xlsx")
+td.save(ts)
+```
+
+Otherwise, give the profile explicitly:
+
+```python
+td = TableDoc.parse_csv("boxes.csv", profile="wooden_box.json")
+td.save(ts)
+```
+
+Some things to note about the generated RDF:
+
+- The quantity node for `length` follows the EMMO version given by `emmoVersion` in *about*.
+  With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
+- Headers like `creator.name` give nested resources.
+  Their type is the range of the parent header, i.e. `foaf:Agent` for `creator`.
+  Labels tell which nested headers belong to the same resource, e.g. `creator.name[a]` and `creator.@id[a]`.
+- A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
+
+
+Step 8: Generate documentation (planned)
+----------------------------------------
+!!! note "Planned"
+
+    This step shows how profiles are expected to be used in the next phase of [issue #606].
+    The commands below do not work yet.
 
 The profile can also be used to generate documentation of the headers, an Excel template for new documentation tables, SHACL shapes for validation of the produced RDF, a JSON-LD context and R2RML mappings:
 

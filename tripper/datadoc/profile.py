@@ -12,6 +12,7 @@ A profile can be stored as JSON or as an Excel workbook with the sheets
 See https://github.com/EMMC-ASBL/tripper/issues/606 for the specification.
 """
 
+import contextlib
 import datetime
 import hashlib
 import io
@@ -39,8 +40,10 @@ from tripper.utils import expand_iri, is_curie, is_uri, split_iri
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
-    from typing import Any
+    from typing import Any, BinaryIO
 
+    from tripper.datadoc.context import Context
+    from tripper.triplestore import Triplestore
     from tripper.utils import AttrDict
 
 
@@ -61,6 +64,11 @@ BRACKET_OPTIONS = ("unit", "sep", "strip", "conformance")
 
 #: Unit values meaning dimensionless.  They are normalised to "1".
 DIMENSIONLESS = ("1", "-")
+
+_CONFORMANCE_LEVEL = {"optional": 0, "recommended": 1, "mandatory": 2}
+
+#: Names of the Excel sheets of a profile.
+PROFILE_SHEETS = ("about", "prefixes", "headers")
 
 #: Headers that are predefined and need not be described in a profile.
 PREDEFINED_HEADERS = ("@id", "@type")
@@ -416,7 +424,13 @@ class Header:
             unit = str(self.unit)
             if profile:
                 unit = profile.resolve_unit(unit, report=report, **loc)
-            quantity = _expand(self.range, profile) if self.range else None
+            quantity = None
+            if self.range:
+                quantity = (
+                    profile.resolve_quantity(self.range)
+                    if profile
+                    else _expand(self.range, profile)
+                )
             return QuantityValue(literal, unit, quantity)  # type: ignore
         if kind == "lang":
             return Literal(value, lang=self.range[1:])  # type: ignore
@@ -542,6 +556,7 @@ class Profile:
         self._rows: dict[str, int] = {}
         self._units = units
         self._unit_cache: dict[str, AttrDict] = {}
+        self._iri_cache: dict[str, Optional[str]] = {}
 
         errors: list[str] = []
         for i, h in enumerate(headers or ()):
@@ -621,6 +636,10 @@ class Profile:
             if check_units and hdr.unit and hdr.unit != "1":
                 errors.extend(
                     f"{where}: {msg}" for msg in self._check_unit(hdr)
+                )
+            if check_units:
+                errors.extend(
+                    f"{where}: {msg}" for msg in self._check_emmo_labels(hdr)
                 )
         if errors:
             raise ProfileError(
@@ -824,6 +843,20 @@ class Profile:
                 report.error(str(exc), value=unit, **loc)
             return unit
 
+    def _check_emmo_labels(self, hdr: Header) -> "list[str]":
+        """Return a list of error messages for EMMO labels in `mapsTo`
+        and `range` of `hdr` that cannot be resolved."""
+        if getattr(self._get_units(), "ns", None) is None:
+            return []
+        errors = []
+        for name in ("mapsTo", "range"):
+            value = getattr(hdr, name)
+            if not value or value.startswith("@"):
+                continue
+            if self._resolve_emmo_label(self.expand(value)) is None:
+                errors.append(f"unknown EMMO term in `{name}`: {value}")
+        return errors
+
     def _check_unit(self, hdr: Header) -> "list[str]":
         """Return a list of error messages for the unit of `hdr`."""
         if self._get_units() is None or not hdr.unit:
@@ -839,6 +872,52 @@ class Profile:
                 f"dimension of range '{hdr.range}'"
             ]
         return []
+
+    def resolve_quantity(self, iri: str) -> str:
+        """Return the IRI of the quantity class `iri`.
+
+        EMMO quantity classes may be referred to by their label, e.g.
+        `emmo:Length`.  If `iri` is a known EMMO quantity, its real IRI
+        (like `emmo:EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac`) is
+        returned.  Otherwise `iri` is resolved with `resolve_iri()`.
+        """
+        info = self._quantity_info(iri)
+        return str(info.emmoIRI) if info else self.resolve_iri(iri)
+
+    def resolve_iri(self, iri: str) -> str:
+        """Return `iri` expanded, with EMMO labels resolved.
+
+        Terms in EMMO may be referred to by their label, e.g.
+        `emmo:hasProperty`.  They are resolved to their real IRI (like
+        `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`) using the EMMO
+        ontology that the units are loaded from.  Other IRIs, and EMMO
+        IRIs that cannot be resolved, are only expanded.
+        """
+        expanded = self.expand(iri)
+        resolved = self._resolve_emmo_label(expanded)
+        return resolved if resolved else expanded
+
+    def _resolve_emmo_label(self, iri: str) -> "Optional[str]":
+        """Return the real IRI of EMMO IRI `iri`.
+
+        Returns `iri` if it is not in the EMMO namespace or already is
+        a real EMMO IRI.  Returns None if `iri` is an EMMO label that
+        cannot be resolved or units are not available.
+        """
+        namespace = f"{_EMMO_NAMESPACE}#"
+        if not iri.startswith(namespace):
+            return iri
+        name = iri[len(namespace) :]
+        if name.startswith("EMMO_"):
+            return iri
+        if iri not in self._iri_cache:
+            ns = getattr(self._get_units(), "ns", None)
+            resolved = None
+            if ns is not None:
+                with contextlib.suppress(TripperError):  # NoSuchIRIError
+                    resolved = str(ns[name])
+            self._iri_cache[iri] = resolved
+        return self._iri_cache[iri]
 
     def _quantity_info(self, iri: str) -> "Optional[AttrDict]":
         """Return a dict describing the EMMO quantity `iri` or None if
@@ -922,6 +1001,431 @@ class Profile:
         return hdr.process(
             cell, profile=self, report=report, row=row, header=header
         )
+
+    # ------------------------------------------------------------------
+    # RDF generation
+    # ------------------------------------------------------------------
+    def get_context(self) -> dict:
+        """Return a JSON-LD context for documentation tables.
+
+        The context has the prefixes of the profile and one term for each
+        header with a `mapsTo` field.  The term name is the `header`
+        field, so path-qualified headers (like "creator.name") give
+        dotted term names.
+        """
+        context: dict = dict(self.prefixes)
+        for name, hdr in self.headers.items():
+            if name in PREDEFINED_HEADERS or not hdr.mapsTo:
+                continue
+            context[name] = self._term(hdr)
+        return context
+
+    def _term(self, hdr: Header) -> dict:
+        """Return the JSON-LD term definition for header `hdr`."""
+        iri = self.resolve_iri(hdr.mapsTo)  # type: ignore[arg-type]
+        term: dict = {"@reverse": iri} if hdr.inverse else {"@id": iri}
+        kind = hdr.value_kind(self)
+        if kind in ("iri", "quantity"):
+            term["@type"] = "@id"
+        elif kind == "lang":
+            term["@language"] = hdr.range[1:]  # type: ignore[index]
+        elif kind == "literal" and hdr.range:
+            datatype = self.expand(hdr.range)
+            if datatype not in (str(RDFS.Literal), str(RDF.langString)):
+                term["@type"] = datatype
+        return term
+
+    def get_restrictions(self) -> dict:
+        """Return a dict with the restriction types of the profile.
+
+        Restrictions are created for object properties with
+        `range=owl:Class`.  The returned dict has the format of the
+        `restrictions` argument of `tripper.datadoc.dataset.store()`,
+        with the key "*" meaning any subject:
+
+            {"*": {property_iri: restriction_type, ...}}
+
+        The restriction types are "some", "only", "value",
+        "exactly n", "min n" and "max n".
+        """
+        restrictions = {}
+        for hdr in self.headers.values():
+            if self._is_class_header(hdr) and hdr.mapsTo and not hdr.inverse:
+                restrictions[self.resolve_iri(hdr.mapsTo)] = _restriction_type(
+                    hdr.restrictionType
+                )
+        return {"*": restrictions} if restrictions else {}
+
+    def _is_class_header(self, hdr: Header) -> bool:
+        """Return whether the values of `hdr` are classes that should
+        be related to with restrictions."""
+        return (
+            bool(hdr.range)
+            and self.expand(hdr.range) == str(OWL.Class)  # type: ignore
+            and hdr.get_property_type(self) == "object"
+        )
+
+    def resolve_emmo_version(self, ts: "Optional[Triplestore]" = None) -> str:
+        """Return the EMMO version selected by `emmoVersion` in *about*.
+
+        Arguments:
+            ts: The triplestore that the RDF is written to.  Required if
+                `emmoVersion` is "triplestore".
+
+        Raises:
+            ProfileError: If `emmoVersion` is "triplestore" and `ts` is
+                not given.
+        """
+        from tripper.units.units import resolve_emmo_version
+
+        version = self.emmo_version
+        if version == "triplestore" and ts is None:
+            raise ProfileError(
+                "emmoVersion is 'triplestore', but no triplestore is given"
+            )
+        return resolve_emmo_version(version, ts=ts)
+
+    def quantity_node(self, value: "QuantityValue", emmo_version: str) -> dict:
+        """Return a JSON-LD node object representing a quantity.
+
+        The node is an anonymous instance of the quantity class
+        (`value.quantity`), with the numerical value and the unit
+        represented according to the EMMO quantity convention for the
+        given EMMO version.  For EMMO 1.0.4 and later:
+
+            {
+              "@type": quantity,
+              emmo:dataValue: number,
+              emmo:hasMeasurementUnit: {"@id": unit},
+            }
+
+        For earlier versions, the number is an `emmo:Numerical` related
+        with `emmo:hasNumericalPart` and the unit (a class) is related
+        with `emmo:hasReferencePart`.  All keys are full IRIs.
+
+        Arguments:
+            value: The quantity value, as returned by `process()`.
+            emmo_version: The EMMO version.  See `resolve_emmo_version()`.
+
+        Returns:
+            A dict.  No unit is included for dimensionless quantities.
+        """
+        from tripper.units.units import (
+            DATA_VALUE,
+            EMMO_INDIVIDUAL_UNITS_VERSION,
+            HAS_MEASUREMENT_UNIT,
+            HAS_NUMERICAL_PART,
+            HAS_REFERENCE_PART,
+            NUMBER_VALUE,
+            NUMERICAL,
+            PHYSICAL_QUANTITY,
+            _version_tuple,
+        )
+
+        flat = _version_tuple(emmo_version) >= _version_tuple(
+            EMMO_INDIVIDUAL_UNITS_VERSION
+        )
+        number = value.value.value
+        node: dict = {"@type": value.quantity or self._quantity_type(value)}
+        if flat:
+            node[DATA_VALUE] = number
+        else:
+            node[HAS_NUMERICAL_PART] = {
+                "@type": NUMERICAL,
+                NUMBER_VALUE: number,
+            }
+        if value.unit != "1":
+            unitprop = HAS_MEASUREMENT_UNIT if flat else HAS_REFERENCE_PART
+            node[unitprop] = {"@id": value.unit}
+        if node["@type"] is None:
+            node["@type"] = PHYSICAL_QUANTITY
+        return node
+
+    def _quantity_type(self, value: "QuantityValue") -> "Optional[str]":
+        """Return the quantity class corresponding to the unit of `value`,
+        or None if it cannot be determined."""
+        units = self._get_units()
+        if value.unit == "1" or not hasattr(units, "get_quantity_type"):
+            return None
+        try:
+            return units.get_quantity_type(value.unit)
+        except Exception:  # noqa: BLE001
+            return None
+
+    def table_to_dicts(
+        self,
+        headers: "Sequence[str]",
+        rows: "Sequence[Sequence[Any]]",
+        context: "Optional[Context]" = None,
+        ts: "Optional[Triplestore]" = None,
+        report: "Optional[ValidationReport]" = None,
+        first_row: int = 2,
+    ) -> "list[dict]":
+        """Convert a documentation table to a list of JSON-LD dicts.
+
+        Each row is converted to a nested dict, using the term names of
+        `get_context()` as keys.  Nested headers (like `creator.name`)
+        give nested dicts, whose type is the range of the parent header.
+        Nested headers with the same parent path and label belong to the
+        same nested node.  A nested node is only created if at least one
+        of its cells is non-empty.
+
+        Arguments:
+            headers: The headers of the table.
+            rows: The rows of the table.
+            context: Optional user-defined context.  Headers that are not
+                described in the profile are accepted if they are defined
+                in this context.  Their cell values are used as they are.
+            ts: The triplestore that the RDF will be written to.  Only
+                used if `emmoVersion` is "triplestore".
+            report: A report to add issues to.  If not given, errors are
+                raised as a `ValidationError` and warnings are emitted as
+                `ValidationWarning` after processing the whole table.
+            first_row: Row number of the first row.  Only used in
+                messages.
+
+        Returns:
+            A list of JSON-LD dicts, one for each non-empty row.
+        """
+        own_report = report is None
+        rep = ValidationReport() if report is None else report
+        emmo_version = None  # resolved when needed
+
+        columns = []
+        for index, header in enumerate(headers):
+            column = self._column(index, header, context, rep)
+            if column:
+                columns.append(column)
+
+        # Headers in the profile that are missing in the table.  Their
+        # default and conformance apply to the documented resource.
+        present = {c.hdr.header for c in columns if not c.parents and c.hdr}
+        missing = [
+            hdr
+            for name, hdr in self.headers.items()
+            if "." not in name and name not in present
+        ]
+
+        result = []
+        for i, row in enumerate(rows):
+            rownum = first_row + i
+            cells = [row[c.col] if c.col < len(row) else None for c in columns]
+            if all(_to_str(c).strip() == "" for c in cells):
+                continue
+
+            # Nested nodes that have at least one non-empty cell
+            existing = set()
+            for column, cell in zip(columns, cells):
+                if _to_str(cell).strip():
+                    for n in range(1, len(column.parents) + 1):
+                        existing.add(column.parents[:n])
+
+            nodes: dict = {(): {}}
+            # Maps (parents, key) to [conformance, filled, header]
+            conformance: dict = {}
+            for column, cell in zip(columns, cells):
+                if column.parents and column.parents not in existing:
+                    continue
+                node = nodes.setdefault(column.parents, {})
+                if column.hdr is not None:
+                    c = conformance.setdefault(
+                        (column.parents, column.key),
+                        ["optional", False, column.header],
+                    )
+                    if (
+                        _CONFORMANCE_LEVEL[column.conformance]
+                        > (_CONFORMANCE_LEVEL[c[0]])
+                    ):
+                        c[0], c[2] = column.conformance, column.header
+                    c[1] = c[1] or bool(
+                        _to_str(cell).strip() or column.hdr.default
+                    )
+                if column.hdr is None:  # defined in the user context
+                    values = _split_raw(cell, column.options)
+                else:
+                    values = column.hdr.process(
+                        cell,
+                        profile=self,
+                        report=rep,
+                        row=rownum,
+                        header=column.header,
+                    )
+                for value in values:
+                    if isinstance(value, QuantityValue):
+                        if not is_uri(value.unit) and value.unit != "1":
+                            continue  # unknown unit, already reported
+                        if emmo_version is None:
+                            emmo_version = self.resolve_emmo_version(ts)
+                        value = self.quantity_node(value, emmo_version)
+                    elif isinstance(value, Literal):
+                        value = str(value)
+                    elif column.hdr is not None:  # IRI
+                        value = self.resolve_iri(value)
+                        if self._is_class_header(column.hdr):
+                            value = {"@id": value, "@type": "owl:Class"}
+                    _add(node, column.key, value)
+
+            for level, filled, header in conformance.values():
+                if filled:
+                    continue
+                if level == "mandatory":
+                    rep.error(
+                        "missing value for mandatory header",
+                        header=header,
+                        row=rownum,
+                    )
+                elif level == "recommended":
+                    rep.warning(
+                        "missing value for recommended header",
+                        header=header,
+                        row=rownum,
+                    )
+
+            for hdr in missing:
+                values = hdr.process(
+                    None, profile=self, report=rep, row=rownum
+                )
+                if (
+                    values
+                    and not hdr.mapsTo
+                    and hdr.header not in (PREDEFINED_HEADERS)
+                ):
+                    rep.error("header has no mapsTo", header=hdr.header)
+                    continue
+                for value in values:
+                    if isinstance(value, Literal):
+                        value = str(value)
+                    else:  # IRI
+                        value = self.resolve_iri(value)
+                        if self._is_class_header(hdr):
+                            value = {"@id": value, "@type": "owl:Class"}
+                    _add(nodes[()], hdr.header, value)
+
+            # Insert the nested nodes into their parents.  Deepest first.
+            for key in sorted(nodes, key=len, reverse=True):
+                if not key:
+                    continue
+                parent = nodes.setdefault(key[:-1], {})
+                term, nodetype = self._nested_term(key, context)
+                node = nodes[key]
+                if nodetype and "@type" not in node:
+                    node["@type"] = nodetype
+                _add(parent, term, node)
+
+            root = nodes[()]
+            if "@id" not in root:
+                if conformance.get(((), "@id"), ["optional"])[0] != (
+                    "mandatory"
+                ):
+                    rep.error("missing value for @id", row=rownum)
+                continue
+            if isinstance(root["@id"], list):
+                rep.error("several values for @id", row=rownum)
+                continue
+            result.append(root)
+
+        if own_report:
+            rep.emit()
+        return result
+
+    def _column(
+        self,
+        index: int,
+        header: str,
+        context: "Optional[Context]",
+        report: "ValidationReport",
+    ) -> "Optional[_Column]":
+        """Return a description of the column with the given header.
+
+        Problems are added to `report` and None is returned.
+        """
+        try:
+            parsed = parse_header(header)
+        except ValidationError as exc:
+            report.error(str(exc), header=header)
+            return None
+        names = parsed.path[:-1]
+        leaf = parsed.path[-1]
+
+        # The label belongs to the node that the header is a property of
+        parents: tuple = tuple((name, None) for name in names)
+        if parents:
+            parents = parents[:-1] + ((names[-1], parsed.label),)
+
+        # Check that the parents are described
+        for n in range(1, len(names) + 1):
+            path = ".".join(names[:n])
+            try:
+                parent = self.lookup(path)
+            except NoSuchHeaderError:
+                if context is not None and names[n - 1] in context:
+                    continue
+                report.error(
+                    f"'{path}' is not described in the profile",
+                    header=header,
+                )
+                return None
+            if not parent.mapsTo:
+                report.error(f"'{path}' has no mapsTo", header=header)
+                return None
+
+        try:
+            hdr = self.get_header(header)
+        except NoSuchHeaderError:
+            if context is not None and leaf in context:
+                return _Column(
+                    index, header, None, leaf, parents, parsed.options
+                )
+            report.error(
+                "header is not described in the profile", header=header
+            )
+            return None
+        except ValidationError as exc:
+            report.error(str(exc), header=header)
+            return None
+        if hdr.header not in PREDEFINED_HEADERS and not hdr.mapsTo:
+            report.error("header has no mapsTo", header=header)
+            return None
+        if "unit" in parsed.options and hdr.unit not in (None, "1"):
+            # Check that a unit given as bracket option is known and
+            # matches the range
+            messages = self._check_unit(hdr)
+            for msg in messages:
+                report.error(msg, header=header)
+            if messages:
+                return None
+        # The conformance is checked per node by table_to_dicts(), since
+        # several columns may have the same header
+        return _Column(
+            index,
+            header,
+            replace(hdr, conformance="optional"),
+            hdr.header,
+            parents,
+            parsed.options,
+            hdr.conformance,
+        )
+
+    def _nested_term(
+        self, key: tuple, context: "Optional[Context]"
+    ) -> "tuple[str, Optional[str]]":
+        """Return the term and type of the nested node with the given key.
+
+        The type is the range of the parent header, if it is a class.
+        """
+        names = [name for name, _ in key]
+        try:
+            hdr = self.lookup(".".join(names))
+        except NoSuchHeaderError:
+            return names[-1], None  # defined in the user context
+        nodetype = None
+        if (
+            hdr.range
+            and hdr.value_kind(self) == "iri"
+            and self.expand(hdr.range) != str(OWL.Class)
+        ):
+            nodetype = self.resolve_iri(hdr.range)
+        return hdr.header, nodetype
 
     # ------------------------------------------------------------------
     # Serialisation
@@ -1024,6 +1528,30 @@ class Profile:
                 f.write("\n")
         else:
             raise ProfileError(f"unsupported profile format: {fmt}")
+
+    @classmethod
+    def from_excel(
+        cls,
+        source: "Union[str, Path, bytes, BinaryIO]",
+        units: "Any" = None,
+    ) -> "Profile":
+        """Create a profile from an Excel workbook.
+
+        The workbook must have a `headers` sheet and may have `about`
+        and `prefixes` sheets.  Other sheets are ignored.
+
+        Arguments:
+            source: Path to the Excel file, its content or a binary
+                stream.
+            units: See the `units` argument of `Profile`.
+        """
+        if isinstance(source, (str, Path)):
+            data = Path(source).read_bytes()
+        elif isinstance(source, (bytes, bytearray)):
+            data = bytes(source)
+        else:
+            data = source.read()
+        return cls._from_excel(data, units=units)
 
     @classmethod
     def _from_excel(cls, data: bytes, units: "Any" = None) -> "Profile":
@@ -1165,6 +1693,44 @@ def parse_header(header: str) -> ParsedHeader:
                 )
             options[key.strip()] = value
     return ParsedHeader(path, label or None, options)
+
+
+class _Column(NamedTuple):
+    """A column in a documentation table.  Used by `table_to_dicts()`."""
+
+    col: int  # index of the column
+    header: str  # the header as written in the table
+    hdr: "Optional[Header]"  # None if the header is only in the context
+    key: str  # key in the JSON-LD dict
+    parents: tuple  # ((name, label), ...) of the node it belongs to
+    options: dict  # bracket options
+    conformance: str = "optional"  # checked per node, not per column
+
+
+def _add(d: dict, key: str, value: "Any") -> None:
+    """Add `value` to `key` in dict `d`.  Several values give a list."""
+    if key not in d:
+        d[key] = value
+    elif isinstance(d[key], list):
+        d[key].append(value)
+    else:
+        d[key] = [d[key], value]
+
+
+def _split_raw(cell: "Any", options: dict) -> "list[str]":
+    """Split and strip a cell value of a header that is not described in
+    the profile."""
+    text = _to_str(cell).strip()
+    sep = options.get("sep")
+    parts = text.split(sep) if sep else [text]
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _restriction_type(restriction_type: str) -> str:
+    """Convert a `restrictionType` field to the restriction type used
+    by `tripper.datadoc.dataset.update_restrictions()`."""
+    rtype = " ".join(restriction_type.split())
+    return f"exactly {rtype}" if rtype.isdigit() else rtype
 
 
 def _parse_row(d: dict, row: int, errors: "list[str]") -> "Optional[Header]":
