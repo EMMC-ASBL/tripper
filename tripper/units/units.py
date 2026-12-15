@@ -25,7 +25,12 @@ from tripper import (
     Namespace,
     Triplestore,
 )
-from tripper.errors import IRIExistsError, PermissionWarning, TripperError
+from tripper.errors import (
+    IRIExistsError,
+    NoSuchIRIError,
+    PermissionWarning,
+    TripperError,
+)
 from tripper.namespace import atomic_write, get_cachedir
 from tripper.utils import AttrDict, bnode_iri
 
@@ -75,6 +80,10 @@ NUMERICAL = EMMO_IRI + "EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa"
 
 PHYSICAL_QUANTITY = EMMO_IRI + "EMMO_02c0621e_a527_4790_8a0f_2bb51973c819"
 """emmo:PhysicalQuantity"""
+
+UNIT_ONE = EMMO_IRI + "EMMO_5ebd5e01_0ed3_49a2_a30d_cd05cbe72978"
+"""emmo:UnitOne.  The unit of quantities without unit.  Note that it is
+a class in all versions of EMMO."""
 
 # Only defined in EMMO 1.0.3 and earlier
 SI_QUANTITY_VALUE = EMMO_IRI + "EMMO_42806efc_581b_4ff8_81b0_b4d62153458b"
@@ -403,7 +412,19 @@ def emmo_quantity_type(q: "pint.Quantity") -> str:
     """
     q2 = as_tripper_quantity(q).to_ontology_units()
     units = q2._REGISTRY._get_tripper_units()
+    if _is_unitless(q2):
+        # emmo:ISQDimensionlessQuantity, if it exists in this version
+        try:
+            return str(units.ns.ISQDimensionlessQuantity)
+        except NoSuchIRIError:
+            return PHYSICAL_QUANTITY
     return units.get_quantity_type(q2.u.emmoIRI)
+
+
+def _is_unitless(q: "pint.Quantity") -> bool:
+    """Return whether quantity `q` has no unit (not even a dimensionless
+    unit like radian or percent)."""
+    return not q._units
 
 
 def load_emmo_quantity(ts: Triplestore, iri: str) -> "tuple[float, str]":
@@ -553,7 +574,8 @@ def emmo_quantity_triples(
     if not type:
         type = emmo_quantity_type(q2)
     m = q2.m if isinstance(q2.m, (int, float)) else float(q2.m)
-    unit = q2.u.emmoIRI
+    # A quantity without unit gets the unit emmo:UnitOne
+    unit = UNIT_ONE if _is_unitless(q2) else q2.u.emmoIRI
 
     if units_are_individuals:
         unitprop, unitrestriction = HAS_MEASUREMENT_UNIT, OWL.hasValue
@@ -1742,9 +1764,17 @@ class Quantity(pint.Quantity):
             4. Units with an UNECE common code are preferred over equally
                ranked units without.
 
+            A quantity without unit (like `ureg.Quantity(2)`) is returned
+            unchanged.
+
         """
         ureg = self._REGISTRY
         units = ureg._get_tripper_units()
+
+        # A quantity without unit is returned unchanged.  There is no
+        # unit individual for "one" in EMMO.
+        if _is_unitless(self):
+            return ureg.Quantity(self.m, "dimensionless")
 
         # Keep the unit if it exists in the ontology.  Check the name
         # before the symbol, since symbols may be ambiguous (e.g. "K" is
@@ -1935,10 +1965,33 @@ class UnitRegistry(pint.UnitRegistry):
 
         Returns:
             Return matching Pint unit.
+
+        Notes:
+            The IRI of emmo:UnitOne gives `dimensionless`.  Prefixed EMMO
+            units (like `emmo:MilliMetre`) are found by their IRI even if
+            prefixed units are not included in the unit table.
         """
-        info = self.get_unit_info(
-            name=name, symbol=symbol, iri=iri, unitCode=unitCode
-        )
+        if iri == UNIT_ONE:
+            return self.dimensionless
+        try:
+            info = self.get_unit_info(
+                name=name, symbol=symbol, iri=iri, unitCode=unitCode
+            )
+        except MissingUnitError:
+            # Prefixed units are not included in the unit table by
+            # default, but pint knows them by name
+            if not (iri and iri.startswith(EMMO_IRI)):
+                raise
+            unitname = iri[len(EMMO_IRI) :]
+            if unitname.startswith("EMMO_"):
+                raise
+            try:
+                unit = self.parse_units(unitname)
+            except (pint.UndefinedUnitError, MissingUnitError):
+                raise MissingUnitError(f"iri={iri}") from None
+            if str(unit) != unitname:
+                raise MissingUnitError(f"iri={iri}") from None
+            return unit
         return self(info.name).u
 
     def get_unit_info(

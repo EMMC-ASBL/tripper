@@ -715,3 +715,74 @@ def test_add_quantity_triples():
     mass = ts.value(EX.sample, EX.mass)
     assert ts.has(mass, HAS_NUMERICAL_PART)
     assert ureg.load_quantity(ts, mass) == ureg.Quantity("2 kg")
+
+
+def test_unitless_quantity():
+    """Test quantities without unit."""
+    from tripper import Triplestore
+    from tripper.units import get_ureg
+    from tripper.units.units import (
+        DATA_VALUE,
+        HAS_MEASUREMENT_UNIT,
+        HAS_REFERENCE_PART,
+        UNIT_ONE,
+        emmo_quantity_jsonld,
+        emmo_quantity_type,
+    )
+
+    ureg = get_ureg()
+    q = ureg.Quantity(2.0, "dimensionless")
+
+    # Not converted to an arbitrary dimensionless unit, like Bel
+    assert q.to_ontology_units() == q
+    assert str(q.to_ontology_units().u) == "dimensionless"
+    assert str(ureg.Quantity(2, "m/m").to_ontology_units().u) == (
+        "dimensionless"
+    )
+    # Dimensionless units are kept
+    assert str(ureg.Quantity(2, "rad").to_ontology_units().u) == "Radian"
+
+    isq_dimensionless = str(
+        ureg._get_tripper_units().ns.ISQDimensionlessQuantity
+    )
+    assert emmo_quantity_type(q) == isq_dimensionless
+    assert emmo_quantity_jsonld(q) == {
+        "@type": isq_dimensionless,
+        DATA_VALUE: 2.0,
+        HAS_MEASUREMENT_UNIT: {"@id": UNIT_ONE},
+    }
+    assert emmo_quantity_jsonld(q, emmo_version="1.0.3")[
+        HAS_REFERENCE_PART
+    ] == {"@id": UNIT_ONE}
+
+    # Roundtrip
+    ts = Triplestore("rdflib")
+    ureg.save_quantity(ts, q, iri="http://example.com/q")
+    q2 = ureg.load_quantity(ts, "http://example.com/q")
+    assert q2 == q
+    assert str(q2.u) == "dimensionless"
+
+
+def test_get_unit_prefixed_iri():
+    """Test UnitRegistry.get_unit() with IRIs of prefixed units."""
+    from tripper.units import get_ureg
+    from tripper.units.units import UNIT_ONE, MissingUnitError
+
+    ureg = get_ureg()
+    assert str(ureg.get_unit(iri=EMMO.MilliMetre)) == "MilliMetre"
+    assert str(ureg.get_unit(iri=EMMO.KiloMetre)) == "KiloMetre"
+    assert str(ureg.get_unit(iri=EMMO.Metre)) == "Metre"
+    assert str(ureg.get_unit(iri=UNIT_ONE)) == "dimensionless"
+    assert ureg.Quantity(3, ureg.get_unit(iri=EMMO.MilliMetre)).to(
+        "m"
+    ).m == pytest.approx(0.003)
+
+    for iri in (
+        "https://w3id.org/emmo#NoSuchUnit",
+        "https://w3id.org/emmo#EMMO_00000000_0000_0000_0000_000000000000",
+        "http://qudt.org/vocab/unit/NoSuchUnit",
+    ):
+        with pytest.raises(MissingUnitError):
+            ureg.get_unit(iri=iri)
+    with pytest.raises(MissingUnitError):
+        ureg.get_unit(symbol="NoSuchUnit")
