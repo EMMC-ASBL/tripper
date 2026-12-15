@@ -111,7 +111,7 @@ resources:
         iri: emmo:EMMO_42806efc_581b_4ff8_81b0_b4d62153458b
         range: rdfs:Literal
         datatype: emmo:EMMO_799c067b_083f_4365_9452_1f1433b03676
-        description: Relates a physical quantity to its value specified as a string consisting of a numerical, a separator and a unit.
+        description: Relates a physical quantity to its value specified as a string consisting of a numerical, a separator and a unit. Deprecated, since it was removed in EMMO 1.0.4.
 
   ChemicalSpecies:
     iri: emmo:EMMO_cbcf8fe6_6da6_49e0_ab4d_00f737ea9689

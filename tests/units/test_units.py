@@ -33,7 +33,11 @@ def test_load_emmo_quantity():
     """Test load_emmo_quantity()."""
     from tripper import OWL, RDF, RDFS, Literal, Triplestore
     from tripper.literal import SIQuantityDatatype
-    from tripper.units.units import SI_QUANTITY_VALUE, load_emmo_quantity
+    from tripper.units.units import (
+        SI_QUANTITY_VALUE,
+        UnitError,
+        load_emmo_quantity,
+    )
 
     ts = Triplestore(backend="rdflib")
     EX = ts.bind("ex", "http://example.com/")
@@ -69,12 +73,29 @@ def test_load_emmo_quantity():
             (EX.val, RDF.type, EMMO.Numerical),
             (EX.val, EMMO.numberValue, Literal(2.2)),
             (EX.body_energy, EMMO.hasReferencePart, EMMO.Joule),
-            # Representation used by EMMO 1.0.3 and earlier
-            (EX.height, RDF.type, EMMO.Length),
+            # Flat structure with emmo:dataValue
+            (EX.Height, RDF.type, OWL.Class),
+            (EX.Height, RDFS.subClassOf, EMMO.Length),
+            (EX.Height, RDFS.subClassOf, "_:r5"),
+            ("_:r5", RDF.type, OWL.Restriction),
+            ("_:r5", OWL.onProperty, EMMO.dataValue),
+            ("_:r5", OWL.hasValue, Literal(4.0)),
+            (EX.Height, RDFS.subClassOf, "_:r6"),
+            ("_:r6", RDF.type, OWL.Restriction),
+            ("_:r6", OWL.onProperty, EMMO.hasMeasurementUnit),
+            ("_:r6", OWL.hasValue, EMMO.Metre),
+            (EX.sample, EX.height, "_:height"),
+            ("_:height", RDF.type, EMMO.Length),
+            ("_:height", EMMO.dataValue, Literal(5.0)),
+            ("_:height", EMMO.hasMeasurementUnit, EMMO.Metre),
+            (EX.nounit, RDF.type, EMMO.Length),
+            (EX.nounit, EMMO.dataValue, Literal(6.0)),
+            # Deprecated representation used by EMMO 1.0.3 and earlier
+            (EX.depth, RDF.type, EMMO.Length),
             (
-                EX.height,
+                EX.depth,
                 SI_QUANTITY_VALUE,
-                Literal("4 mm", datatype=SIQuantityDatatype),
+                Literal("7 mm", datatype=SIQuantityDatatype),
             ),
         ]
     )
@@ -82,9 +103,18 @@ def test_load_emmo_quantity():
     assert load_emmo_quantity(ts, EX.width) == (3, EMMO.CentiMetre)
     assert load_emmo_quantity(ts, EX.BodyEnergy) == (1.1, EMMO.MilliJoule)
     assert load_emmo_quantity(ts, EX.body_energy) == (2.2, EMMO.Joule)
+    assert load_emmo_quantity(ts, EX.Height) == (4, EMMO.Metre)
+
+    # Blank node
+    height = ts.value(EX.sample, EX.height)
+    assert load_emmo_quantity(ts, height) == (5, EMMO.Metre)
+
+    with pytest.raises(UnitError, match="cannot find value and unit"):
+        load_emmo_quantity(ts, EX.nounit)
 
     # With emmo:hasSIQuantityValue, the unit is returned as a symbol
-    assert load_emmo_quantity(ts, EX.height) == (4, "mm")
+    with pytest.deprecated_call():
+        assert load_emmo_quantity(ts, EX.depth) == (7, "mm")
 
 
 def test_units():
@@ -250,9 +280,12 @@ def test_units():
 def test_unit_registry():
     """Test tripper.units.UnitRegistry."""
 
-    from tripper import RDFS, Triplestore
+    from tripper import RDF, RDFS, Triplestore
     from tripper.units import UnitRegistry, get_ureg
     from tripper.units.units import (
+        DATA_VALUE,
+        HAS_NUMERICAL_PART,
+        HAS_REFERENCE_PART,
         SI_QUANTITY_VALUE,
         Dimension,
         MissingUnitError,
@@ -322,12 +355,6 @@ def test_unit_registry():
     NS = ts.bind("", "http://example.com/test#")
     ts.bind("emmo", "https://w3id.org/emmo#")
 
-    # emmo:SIQuantityDatatype was removed in EMMO 1.0.4
-    with pytest.raises(UnitError, match="SIQuantityDatatype is not supported"):
-        ureg.save_quantity(
-            ts, ureg.Quantity(1.1, "Pa"), NS.Pressure, si_datatype=True
-        )
-
     ureg.save_quantity(
         ts,
         ureg.Quantity(1.1, "Pa"),
@@ -343,7 +370,7 @@ def test_unit_registry():
         NS.ExperimentTemperature,
         type=EMMO.ThermodynamicTemperature,
         tbox=True,
-        si_datatype=False,
+        nested=True,
         annotations={RDFS.label: en("ExperimentTemperature")},
     )
 
@@ -362,11 +389,16 @@ def test_unit_registry():
         NS.ExperimentSpeed,
         type=EMMO.Speed,
         tbox=False,
-        si_datatype=False,
+        nested=True,
         annotations={RDFS.label: en("ExperimentSpeed")},
     )
 
-    print(ts.serialize())
+    # Without explicit type
+    ureg.save_quantity(ts, ureg.Quantity(5.5, "kg"), NS.SampleMass)
+
+    assert ts.has(NS.ExperimentEnergy, DATA_VALUE)
+    assert ts.has(NS.ExperimentSpeed, HAS_NUMERICAL_PART)
+    assert ts.has(NS.SampleMass, RDF.type, EMMO.Mass)
 
     # Test load_quantity()
     pressure = ureg.load_quantity(ts, NS.ExperimentPressure)
@@ -381,8 +413,11 @@ def test_unit_registry():
     speed = ureg.load_quantity(ts, NS.ExperimentSpeed)
     assert abs((speed - ureg.Quantity(4.4, "km/h")).m) < 1e-7
 
+    mass = ureg.load_quantity(ts, NS.SampleMass)
+    assert mass == ureg.Quantity(5.5, "kg")
+
     # Test another version of EMMO.  Before EMMO 1.0.4, units were classes
-    # and quantities were saved with emmo:SIQuantityDatatype by default.
+    # and quantities are by default saved with the nested structure.
     ureg_old = UnitRegistry(emmo_version="1.0.0")
     assert ureg_old._get_tripper_units().units_are_individuals is False
     assert str(ureg_old.get_unit(symbol="Pa")) == "Pascal"
@@ -390,7 +425,31 @@ def test_unit_registry():
     ureg_old.save_quantity(
         ts_old, ureg_old.Quantity(1.1, "Pa"), NS.Pressure, type=EMMO.Pressure
     )
-    assert ts_old.has(NS.Pressure, SI_QUANTITY_VALUE)
+    assert ts_old.has(NS.Pressure, HAS_NUMERICAL_PART)
+    assert ts_old.has(NS.Pressure, HAS_REFERENCE_PART, EMMO.Pascal)
+
+    # Deprecated emmo:SIQuantityDatatype
+    with pytest.deprecated_call():
+        ureg_old.save_quantity(
+            ts_old,
+            ureg_old.Quantity(2.2, "Pa"),
+            NS.Pressure2,
+            type=EMMO.Pressure,
+            si_datatype=True,
+        )
+    assert ts_old.has(NS.Pressure2, SI_QUANTITY_VALUE)
+    with pytest.deprecated_call():
+        pressure = ureg_old.load_quantity(ts_old, NS.Pressure2)
+    assert pressure == ureg_old.Quantity(2.2, "Pa")
+
+    # emmo:SIQuantityDatatype was removed in EMMO 1.0.4
+    with (
+        pytest.raises(UnitError, match="SIQuantityDatatype is not supported"),
+        pytest.deprecated_call(),
+    ):
+        ureg.save_quantity(
+            ts, ureg.Quantity(1.1, "Pa"), NS.Pressure, si_datatype=True
+        )
     pressure = ureg_old.load_quantity(ts_old, NS.Pressure)
     assert pressure == ureg_old.Quantity(1.1, "Pa")
 
@@ -448,3 +507,211 @@ def test_clear_cache():
 
     ureg = get_ureg()
     ureg.clear_cache()
+
+
+def test_emmo_version():
+    """Test get_emmo_version() and resolve_emmo_version()."""
+    from tripper import OWL, RDF, Triplestore
+    from tripper.units import get_ureg
+    from tripper.units.units import (
+        UnitError,
+        get_emmo_version,
+        resolve_emmo_version,
+    )
+
+    ts = Triplestore(backend="rdflib")
+    with pytest.raises(UnitError, match="does not contain EMMO"):
+        get_emmo_version(ts)
+    with pytest.raises(UnitError, match="does not contain EMMO"):
+        resolve_emmo_version("triplestore", ts=ts)
+    with pytest.raises(ValueError):
+        resolve_emmo_version("triplestore")
+
+    emmo = "https://w3id.org/emmo"
+    ts.add_triples(
+        [
+            (emmo, RDF.type, OWL.Ontology),
+            (emmo, OWL.versionIRI, f"{emmo}/1.0.3"),
+            (f"{emmo}/models", RDF.type, OWL.Ontology),
+            (f"{emmo}/models", OWL.versionIRI, f"{emmo}/1.0.3/models"),
+            (f"{emmo}/domain/x", OWL.versionIRI, f"{emmo}/domain/x/2.0.0"),
+        ]
+    )
+    assert get_emmo_version(ts) == "1.0.3"
+    assert resolve_emmo_version("triplestore", ts=ts) == "1.0.3"
+
+    ureg = get_ureg()
+    assert (
+        resolve_emmo_version("registry")
+        == ureg._get_tripper_units().emmo_version
+    )
+    assert resolve_emmo_version("1.0.0") == "1.0.0"
+    with pytest.raises(ValueError):
+        resolve_emmo_version("latest")
+
+
+def test_emmo_quantity_type():
+    """Test emmo_quantity_type()."""
+    import pint
+
+    from tripper.units import get_ureg
+    from tripper.units.units import PHYSICAL_QUANTITY, emmo_quantity_type
+
+    ureg = get_ureg()
+    assert emmo_quantity_type(ureg.Quantity("2 m")) == EMMO.Length
+    assert emmo_quantity_type(ureg.Quantity("2 Pa")) == EMMO.Pressure
+    assert emmo_quantity_type(ureg.Quantity("2 J")) == EMMO.Energy
+    assert emmo_quantity_type(ureg.Quantity("2 km/h")) == EMMO.Speed
+    assert emmo_quantity_type(pint.Quantity("2 kg")) == EMMO.Mass
+
+    # Several quantities with no obvious choice
+    assert emmo_quantity_type(ureg.Quantity(2, "Kelvin")) == PHYSICAL_QUANTITY
+
+
+def test_as_tripper_quantity():
+    """Test as_tripper_quantity() and to_ontology_units()."""
+    import pint
+
+    from tripper.units import get_ureg
+    from tripper.units.units import as_tripper_quantity
+
+    ureg = get_ureg()
+    q = ureg.Quantity("3 m")
+    assert as_tripper_quantity(q) is q
+
+    q = as_tripper_quantity(pint.Quantity("4 km/h")).to_ontology_units()
+    assert q.u == ureg.MetrePerSecond
+    assert abs(q.m - 4 / 3.6) < 1e-12
+
+    q = as_tripper_quantity(pint.Quantity(300, "kelvin")).to_ontology_units()
+    assert q == ureg.Quantity(300, "Kelvin")
+
+    q = as_tripper_quantity(pint.Quantity(20, "degC")).to_ontology_units()
+    assert q.u == ureg.Kelvin
+    assert abs(q.m - 293.15) < 1e-12
+
+    # "K" is the symbol of both Kelvin and Kayser
+    q = ureg.Quantity(300, "Kelvin").to_ontology_units()
+    assert q.u == ureg.Kelvin
+
+
+def test_emmo_quantity_triples():
+    """Test emmo_quantity_triples() and emmo_quantity_jsonld()."""
+    from tripper import OWL, RDF, RDFS, Literal
+    from tripper.units import get_ureg
+    from tripper.units.units import (
+        DATA_VALUE,
+        HAS_MEASUREMENT_UNIT,
+        HAS_NUMERICAL_PART,
+        HAS_REFERENCE_PART,
+        NUMBER_VALUE,
+        NUMERICAL,
+        emmo_quantity_jsonld,
+        emmo_quantity_triples,
+    )
+
+    ureg = get_ureg()
+    q = ureg.Quantity(2.5, "Pa")
+    iri = "http://example.com/p"
+
+    # Flat structure (default for EMMO 1.0.4 and later)
+    triples = emmo_quantity_triples(q, iri)
+    assert triples == [
+        (iri, RDF.type, EMMO.Pressure),
+        (iri, DATA_VALUE, Literal(2.5)),
+        (iri, HAS_MEASUREMENT_UNIT, EMMO.Pascal),
+    ]
+
+    # Nested structure
+    triples = emmo_quantity_triples(q, iri, nested=True)
+    v = triples[1][2]
+    assert triples == [
+        (iri, RDF.type, EMMO.Pressure),
+        (iri, HAS_NUMERICAL_PART, v),
+        (v, RDF.type, NUMERICAL),
+        (v, NUMBER_VALUE, Literal(2.5)),
+        (iri, HAS_MEASUREMENT_UNIT, EMMO.Pascal),
+    ]
+
+    # EMMO 1.0.3 and earlier: nested structure and units are classes
+    triples = emmo_quantity_triples(
+        q, iri, type=EMMO.Stress, emmo_version="1.0.3"
+    )
+    assert triples[0] == (iri, RDF.type, EMMO.Stress)
+    assert triples[1][1] == HAS_NUMERICAL_PART
+    assert triples[-1] == (iri, HAS_REFERENCE_PART, EMMO.Pascal)
+
+    # Tbox
+    triples = emmo_quantity_triples(q, iri, tbox=True)
+    assert (iri, RDF.type, OWL.Class) in triples
+    assert (iri, RDFS.subClassOf, EMMO.Pressure) in triples
+    restrictions = {s: o for s, p, o in triples if p == OWL.onProperty}
+    values = {s: o for s, p, o in triples if p == OWL.hasValue}
+    assert {restrictions[r]: values[r] for r in restrictions} == {
+        DATA_VALUE: Literal(2.5),
+        HAS_MEASUREMENT_UNIT: EMMO.Pascal,
+    }
+
+    # JSON-LD
+    assert emmo_quantity_jsonld(q) == {
+        "@type": EMMO.Pressure,
+        DATA_VALUE: 2.5,
+        HAS_MEASUREMENT_UNIT: {"@id": EMMO.Pascal},
+    }
+    assert emmo_quantity_jsonld(q, emmo_version="1.0.3") == {
+        "@type": EMMO.Pressure,
+        HAS_NUMERICAL_PART: {"@type": NUMERICAL, NUMBER_VALUE: 2.5},
+        HAS_REFERENCE_PART: {"@id": EMMO.Pascal},
+    }
+
+
+def test_add_quantity_triples():
+    """Test adding pint quantities as objects to a triplestore."""
+    import pint
+
+    from tripper import OWL, RDF, Triplestore
+    from tripper.units import get_ureg
+    from tripper.units.units import (
+        DATA_VALUE,
+        HAS_NUMERICAL_PART,
+        UnitError,
+    )
+
+    ureg = get_ureg()
+    ts = Triplestore(backend="rdflib")
+    EX = ts.bind("ex", "http://example.com/")
+    ts.add((EX.sample, EX.length, ureg.Quantity("23 m")))
+    ts.add_triples(
+        [
+            (EX.sample, EX.label, "sample"),
+            (EX.sample, EX.speed, pint.Quantity("36 km/h")),
+        ]
+    )
+
+    length = ts.value(EX.sample, EX.length)
+    assert length.startswith("_:")
+    assert ts.has(length, RDF.type, EMMO.Length)
+    assert ts.has(length, DATA_VALUE)
+    assert ureg.load_quantity(ts, length) == ureg.Quantity("23 m")
+
+    speed = ts.value(EX.sample, EX.speed)
+    assert ts.has(speed, RDF.type, EMMO.Speed)
+    assert ureg.load_quantity(ts, speed) == ureg.Quantity("10 m/s")
+    assert ts.value(EX.sample, EX.label) == "sample"
+
+    # Use EMMO version of the triplestore
+    with pytest.raises(UnitError, match="does not contain EMMO"):
+        ts.add((EX.sample, EX.mass, ureg.Quantity("2 kg")), "triplestore")
+    assert not ts.has(EX.sample, EX.mass)
+
+    emmo = "https://w3id.org/emmo"
+    ts.add_triples(
+        [
+            (emmo, RDF.type, OWL.Ontology),
+            (emmo, OWL.versionIRI, f"{emmo}/1.0.3"),
+        ]
+    )
+    ts.add((EX.sample, EX.mass, ureg.Quantity("2 kg")), "triplestore")
+    mass = ts.value(EX.sample, EX.mass)
+    assert ts.has(mass, HAS_NUMERICAL_PART)
+    assert ureg.load_quantity(ts, mass) == ureg.Quantity("2 kg")
