@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" width="640" height="380" role="img" aria-labelledby="title desc">
+  <title id="title">Measuring the density of a beer</title>
+  <desc id="desc">A cartoon of a smiling person in a lab coat and goggles, inspecting a hydrometer floating in a measuring cylinder filled with dark beer, through a magnifying glass.</desc>
+  <defs>
+    <linearGradient id="beer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a1a08"/>
+      <stop offset="1" stop-color="#120602"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3f8fc"/>
+      <stop offset="1" stop-color="#dcebf5"/>
+    </linearGradient>
+    <radialGradient id="lens" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#bfe6ff" stop-opacity="0.25"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="640" height="380" rx="24" fill="url(#wall)"/>
+
+  <!-- Speech bubble -->
+  <g>
+    <rect x="250" y="22" width="170" height="44" rx="20" fill="#ffffff" stroke="#3d4b55" stroke-width="3"/>
+    <path d="M272 64 L252 92 L292 64 Z" fill="#ffffff" stroke="#3d4b55" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="270" y="58" width="26" height="9" fill="#ffffff"/>
+    <text x="335" y="52" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" fill="#3d4b55" text-anchor="middle">ρ = 1052 kg/m³</text>
+  </g>
+
+  <!-- Person: body in lab coat -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- Left arm holding a clipboard -->
+    <path d="M160 225 Q122 270 160 292" fill="none" stroke="#9aa5ad" stroke-width="28"/>
+    <path d="M160 225 Q122 270 160 292" fill="none" stroke="#ffffff" stroke-width="22"/>
+
+    <!-- Coat -->
+    <path d="M138 334 L150 218 Q200 192 250 218 L262 334 Z" fill="#ffffff" stroke="#9aa5ad" stroke-width="3"/>
+    <!-- Shirt and tie -->
+    <path d="M184 205 L200 252 L216 205 Z" fill="#7fb3d5" stroke="#9aa5ad" stroke-width="2"/>
+    <path d="M196 212 L204 212 L206 240 L200 248 L194 240 Z" fill="#c0392b"/>
+    <!-- Lapels -->
+    <path d="M182 204 L200 262 L190 230 Z" fill="#f1f4f6" stroke="#9aa5ad" stroke-width="2"/>
+    <path d="M218 204 L200 262 L210 230 Z" fill="#f1f4f6" stroke="#9aa5ad" stroke-width="2"/>
+    <line x1="200" y1="262" x2="200" y2="334" stroke="#9aa5ad" stroke-width="2"/>
+    <circle cx="207" cy="280" r="3" fill="#9aa5ad"/>
+    <circle cx="207" cy="305" r="3" fill="#9aa5ad"/>
+    <!-- Breast pocket with pens -->
+    <line x1="228" y1="252" x2="228" y2="238" stroke="#2e86c1" stroke-width="4"/>
+    <line x1="236" y1="252" x2="236" y2="241" stroke="#c0392b" stroke-width="4"/>
+    <rect x="222" y="250" width="22" height="16" rx="2" fill="#f1f4f6" stroke="#9aa5ad" stroke-width="2"/>
+
+    <!-- Clipboard -->
+    <g transform="rotate(-12 175 285)">
+      <rect x="148" y="252" width="54" height="68" rx="4" fill="#c8a165" stroke="#8a6a3a" stroke-width="2"/>
+      <rect x="155" y="262" width="40" height="52" fill="#ffffff"/>
+      <rect x="165" y="247" width="20" height="9" rx="2" fill="#8c959c"/>
+      <line x1="160" y1="273" x2="190" y2="273" stroke="#9aa5ad" stroke-width="2"/>
+      <line x1="160" y1="283" x2="186" y2="283" stroke="#9aa5ad" stroke-width="2"/>
+      <line x1="160" y1="293" x2="190" y2="293" stroke="#9aa5ad" stroke-width="2"/>
+      <line x1="160" y1="303" x2="180" y2="303" stroke="#9aa5ad" stroke-width="2"/>
+    </g>
+    <circle cx="164" cy="292" r="11" fill="#f1c27d" stroke="#c99a5b" stroke-width="2"/>
+
+    <!-- Neck and head -->
+    <rect x="190" y="178" width="20" height="26" fill="#f1c27d"/>
+    <circle cx="158" cy="152" r="8" fill="#f1c27d" stroke="#c99a5b" stroke-width="2"/>
+    <circle cx="242" cy="152" r="8" fill="#f1c27d" stroke="#c99a5b" stroke-width="2"/>
+    <circle cx="200" cy="148" r="42" fill="#f1c27d" stroke="#c99a5b" stroke-width="2"/>
+    <!-- Hair -->
+    <path d="M157 146 Q154 98 200 100 Q246 98 243 146 Q236 118 214 116 Q204 126 186 118 Q166 120 157 146 Z" fill="#5a3825"/>
+    <!-- Goggles -->
+    <line x1="158" y1="140" x2="242" y2="140" stroke="#3a6b8a" stroke-width="4"/>
+    <rect x="171" y="129" width="26" height="20" rx="8" fill="#bfe6ff" fill-opacity="0.75" stroke="#3a6b8a" stroke-width="3"/>
+    <rect x="205" y="129" width="26" height="20" rx="8" fill="#bfe6ff" fill-opacity="0.75" stroke="#3a6b8a" stroke-width="3"/>
+    <line x1="197" y1="139" x2="205" y2="139" stroke="#3a6b8a" stroke-width="3"/>
+    <!-- Eyes looking to the right -->
+    <circle cx="188" cy="140" r="3.5" fill="#2c2c2c"/>
+    <circle cx="222" cy="140" r="3.5" fill="#2c2c2c"/>
+    <!-- Cheeks and smile -->
+    <circle cx="176" cy="164" r="5" fill="#e8a07a" fill-opacity="0.6"/>
+    <circle cx="226" cy="164" r="5" fill="#e8a07a" fill-opacity="0.6"/>
+    <path d="M188 166 Q203 180 218 164" fill="none" stroke="#8a4b2a" stroke-width="3"/>
+  </g>
+
+  <!-- Lab bench -->
+  <rect x="0" y="322" width="640" height="14" fill="#6b717a"/>
+  <path d="M0 336 H640 V356 A24 24 0 0 1 616 380 H24 A24 24 0 0 1 0 356 Z" fill="#8a8f98"/>
+  <path d="M0 336 L640 336" stroke="#5a6068" stroke-width="2"/>
+
+  <!-- Beer bottle, scaled about the centre of its base -->
+  <g stroke-linejoin="round" transform="translate(334 322) scale(0.7) translate(-334 -322)">
+    <rect x="325" y="216" width="18" height="9" rx="2" fill="#d4a017" stroke="#9a7410" stroke-width="2"/>
+    <path d="M328 225 L340 225 L341 250 Q352 258 352 272 L352 316 Q352 322 346 322 L322 322 Q316 322 316 316 L316 272 Q316 258 327 250 Z" fill="#3b1d0c" stroke="#1e0d05" stroke-width="2"/>
+    <rect x="319" y="276" width="30" height="26" rx="3" fill="#efe1bd"/>
+    <circle cx="334" cy="289" r="7" fill="none" stroke="#a0522d" stroke-width="2"/>
+    <line x1="321" y1="262" x2="321" y2="312" stroke="#ffffff" stroke-opacity="0.25" stroke-width="3"/>
+  </g>
+
+  <!-- Measuring cylinder with dark beer -->
+  <g>
+    <ellipse cx="450" cy="324" rx="58" ry="5" fill="#000000" fill-opacity="0.18"/>
+    <rect x="402" y="312" width="96" height="12" rx="4" fill="#d6e8f2" stroke="#5b7a8c" stroke-width="3"/>
+    <!-- Beer and foam -->
+    <rect x="423" y="166" width="54" height="146" fill="url(#beer)"/>
+    <rect x="423" y="160" width="54" height="7" fill="#e3c99a"/>
+    <path d="M423 162 Q429 155 435 160 Q441 154 448 159 Q455 153 462 159 Q469 154 477 161 L477 163 L423 163 Z" fill="#f1e2c0"/>
+    <!-- Bubbles -->
+    <g fill="#a86a3a" fill-opacity="0.7">
+      <circle cx="430" cy="290" r="1.6"/>
+      <circle cx="433" cy="262" r="1.3"/>
+      <circle cx="431" cy="230" r="1.5"/>
+      <circle cx="470" cy="280" r="1.5"/>
+      <circle cx="468" cy="244" r="1.2"/>
+      <circle cx="471" cy="205" r="1.6"/>
+      <circle cx="436" cy="196" r="1.2"/>
+    </g>
+    <!-- Hydrometer: weighted bulb and graduated stem -->
+    <ellipse cx="450" cy="252" rx="13" ry="34" fill="#f4fbff" fill-opacity="0.22" stroke="#cfe7f2" stroke-width="2"/>
+    <circle cx="450" cy="280" r="8" fill="#6d6d6d" stroke="#cfe7f2" stroke-width="2"/>
+    <rect x="446" y="56" width="8" height="166" rx="4" fill="#f4fbff" fill-opacity="0.85" stroke="#7fa3b5" stroke-width="2"/>
+    <g stroke="#c0392b" stroke-width="1.5">
+      <line x1="447" y1="104" x2="453" y2="104"/>
+      <line x1="447" y1="112" x2="451" y2="112"/>
+      <line x1="447" y1="120" x2="453" y2="120"/>
+      <line x1="447" y1="128" x2="451" y2="128"/>
+      <line x1="447" y1="136" x2="453" y2="136"/>
+      <line x1="447" y1="144" x2="451" y2="144"/>
+      <line x1="447" y1="152" x2="453" y2="152"/>
+      <line x1="447" y1="160" x2="451" y2="160"/>
+      <line x1="447" y1="168" x2="453" y2="168"/>
+      <line x1="447" y1="176" x2="451" y2="176"/>
+      <line x1="447" y1="184" x2="453" y2="184"/>
+      <line x1="447" y1="192" x2="451" y2="192"/>
+      <line x1="447" y1="200" x2="453" y2="200"/>
+      <line x1="447" y1="208" x2="451" y2="208"/>
+    </g>
+    <!-- Glass tube -->
+    <rect x="420" y="108" width="60" height="206" rx="3" fill="#e6f2f8" fill-opacity="0.06" stroke="#5b7a8c" stroke-width="3"/>
+    <path d="M420 112 Q414 108 418 104 L482 104 Q486 108 480 112" fill="none" stroke="#5b7a8c" stroke-width="3" stroke-linejoin="round"/>
+    <line x1="428" y1="118" x2="428" y2="300" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+    <!-- Volume marks on the tube -->
+    <g stroke="#5b7a8c" stroke-width="2">
+      <line x1="470" y1="130" x2="480" y2="130"/>
+      <line x1="474" y1="150" x2="480" y2="150"/>
+      <line x1="470" y1="170" x2="480" y2="170"/>
+      <line x1="474" y1="190" x2="480" y2="190"/>
+      <line x1="470" y1="210" x2="480" y2="210"/>
+      <line x1="474" y1="230" x2="480" y2="230"/>
+      <line x1="470" y1="250" x2="480" y2="250"/>
+      <line x1="474" y1="270" x2="480" y2="270"/>
+      <line x1="470" y1="290" x2="480" y2="290"/>
+    </g>
+  </g>
+
+  <!-- Right arm holding a magnifying glass where the hydrometer stem
+       crosses the beer surface, which is where it is read -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M244 224 Q318 232 384 212" fill="none" stroke="#9aa5ad" stroke-width="28"/>
+    <path d="M244 224 Q318 232 384 212" fill="none" stroke="#ffffff" stroke-width="22"/>
+    <line x1="392" y1="206" x2="434" y2="182" stroke="#5a3825" stroke-width="9"/>
+    <circle cx="452" cy="166" r="24" fill="url(#lens)" stroke="#3d4b55" stroke-width="5"/>
+    <path d="M438 158 Q442 148 452 146" fill="none" stroke="#ffffff" stroke-width="3" stroke-opacity="0.9"/>
+    <circle cx="390" cy="209" r="11" fill="#f1c27d" stroke="#c99a5b" stroke-width="2"/>
+  </g>
+</svg>

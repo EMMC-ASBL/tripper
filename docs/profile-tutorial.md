@@ -1,8 +1,9 @@
-Tutorial: documenting tables with a profile
-===========================================
 <!-- markdownlint-disable MD007 -->
 
-![A person in a lab coat measuring the density of a dark beer with a hydrometer](figs/beer-density.svg)
+Profile tutorial
+================
+
+![Measuring the density of a beer with a hydrometer](figs/beer-density.svg)
 
 This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile to check the tables, generate RDF from them and generate documentation, Excel templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the [user guide for profiles].
@@ -21,7 +22,7 @@ As an example, assume that you have measured the density of a beer with a hydrom
 
 | @id            | @type                    | hasParticipant         | density | creator.name |
 |----------------|--------------------------|------------------------|---------|--------------|
-| kb:beer        | emmo:Beer                |                        | 1052    | Carlsberg    |
+| kb:beer        | emmo:Liquid              |                        | 1052    | Carlsberg    |
 | kb:hydrometer  | emmo:MeasuringInstrument |                        |         | Acme Inc     |
 | kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |              |
 
@@ -29,7 +30,7 @@ The labels in the first row (`@id`, `@type`, `hasParticipant`, ...) are the *hea
 We want the table to produce the following RDF:
 
 ```turtle
-kb:beer a emmo:Beer ;
+kb:beer a emmo:Liquid ;
     emmo:hasProperty [
         a emmo:Density ;
         emmo:hasMeasurementUnit emmo:KilogramPerCubicMetre ;
@@ -53,15 +54,10 @@ kb:measurement a emmo:Measurement ;
 The example shows some key concepts:
 
 - The `hasParticipant` cell of the measurement holds two values, which are split.
-- The density is a number with a unit.
-- The measurement refers to the beer and the hydrometer, which are documented in the other rows.
+- The two measurement participants (beer and hydrometer) are documented on their own rows.
+- The density is in units of kg/m³ (see [headers table]).
 - The dotted header `creator.name` documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.
-  The measurement is a process and has no creator.
-
-EMMO terms are written with their labels, like `emmo:hasProperty` and `emmo:Beer`.
-This is fine in production as well.
-In the produced RDF, tripper uses their real IRIs, e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204` for `emmo:hasProperty`.
-Labels that are not in EMMO are reported as errors.
+- For convenience, EMMO terms may be written with their preferred label, e.g. `emmo:hasProperty` instead of `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`.
 
 To get there, tripper needs to know what each header means.
 This is what a profile describes.
@@ -73,38 +69,37 @@ Create a *headers* table with one row per header.
 The columns are the *fields* of a header.
 You only need to fill in the fields that you need:
 
-| header         | description                                    | usageNote                                                | mapsTo              | range        | unit  | sep |
-|----------------|------------------------------------------------|----------------------------------------------------------|---------------------|--------------|-------|-----|
-| hasParticipant | A participant in a process.                    | IRIs of the sample and the instruments of a measurement. | emmo:hasParticipant |              |       | ;   |
-| density        | Mass per unit volume.                          | Measured density in kg/m³.                               | emmo:hasProperty    | emmo:Density | kg/m3 |     |
-| creator        | An entity responsible for making the resource. |                                                          | dcterms:creator     | foaf:Agent   |       |     |
-| name           | A name for some thing.                         |                                                          | foaf:name           | xsd:string   |       |     |
+| header         | description                                    | mapsTo              | range        | unit  | sep |
+|----------------|------------------------------------------------|---------------------|--------------|-------|-----|
+| hasParticipant | A participant in a process.                    | emmo:hasParticipant |              |       | ;   |
+| density        | Mass per unit volume.                          | emmo:hasProperty    | emmo:Density | kg/m3 |     |
+| creator        | An entity responsible for making the resource. | dcterms:creator     | foaf:Agent   |       |     |
+| name           | A name for some thing.                         | foaf:name           | xsd:string   |       |     |
 
 Some things to note:
 
 - `@id` and `@type` are predefined and need no row.
   Add a row for them only to set fields like `conformance` or `default`.
-- `mapsTo` is the property that the header maps to.
+- `mapsTo` is the RDF property that the header maps to.
 - `range` says what the cell value is:
     - Without a range, the value is an IRI, like `kb:beer`.
     - `foaf:Agent` means that the value is an agent.
       For the nested header `creator.name`, it is the type of the nested resource.
     - `xsd:string` means a string literal.
-    - Since `density` has a `unit`, its range is the quantity class `emmo:Density`.
-      The value becomes a quantity node with the numerical value and the unit.
-- `sep` says that a `hasParticipant` cell can hold several values separated by `;`.
-- Thanks to `unit`, the density is given in a single column.
+    - `emmo:Density` means that the value is a density (which is a physical quantity).
+- The `unit` specifies that the density value is in units of kg/m³.
   Without it, the documentation table would need two columns with dotted headers, `hasProperty[1].dataValue` and `hasProperty[1].hasMeasurementUnit`, and headers describing `hasProperty`, `dataValue` and `hasMeasurementUnit`.
+- `sep` says that a `hasParticipant` cell can hold several values separated by `;`.
 - `creator` and `name` are described separately.
   The dotted header `creator.name` combines them, and `name` can be reused in other nested headers.
 
-All fields are described in the [user guide for profiles].
+All fields are described in the [fields of a header] table in the user guide for profiles.
 
 
 Step 3: Add prefixes and metadata
 ---------------------------------
-The headers table uses prefixes, like `dcterms:` and `emmo:`.
-They are defined in a *prefixes* table:
+The prefixes used in the documentation and headers tables, like `dcterms:` and `emmo:`
+must be defined in a *prefixes* table:
 
 | prefix  | namespace                  | comment                        |
 |---------|----------------------------|--------------------------------|
@@ -337,7 +332,7 @@ The headers and rows of the table are given as lists:
 >>> td = TableDoc(
 ...     headers=["@id", "@type", "hasParticipant", "density", "creator.name"],
 ...     data=[
-...         ["kb:beer", "emmo:Beer", "", "1052", "Carlsberg"],
+...         ["kb:beer", "emmo:Liquid", "", "1052", "Carlsberg"],
 ...         ["kb:hydrometer", "emmo:MeasuringInstrument", "", "", "Acme Inc"],
 ...         ["kb:measurement", "emmo:Measurement", "kb:beer; kb:hydrometer", "", ""],
 ...     ],
@@ -458,3 +453,5 @@ See the [user guide for profiles] for details about what is generated.
 [ValidationReport]: api_reference/datadoc/profile.md#tripper.datadoc.profile.ValidationReport
 [TableDoc]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [datadoc]: tools/datadoc.md
+[headers table]: #step-2-describe-the-headers
+[fields of a header]: ../datadoc/profiles/#fields-of-a-header
