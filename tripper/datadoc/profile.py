@@ -13,6 +13,7 @@ See https://github.com/EMMC-ASBL/tripper/issues/606 for the specification.
 """
 
 import contextlib
+import csv
 import datetime
 import hashlib
 import io
@@ -39,7 +40,7 @@ from tripper.namespace import OWL, RDF, RDFS, XSD, get_cachedir
 from tripper.utils import expand_iri, is_curie, is_uri, split_iri
 
 if TYPE_CHECKING:  # pragma: no cover
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
     from typing import Any, BinaryIO
 
     from tripper.datadoc.context import Context
@@ -67,7 +68,7 @@ DIMENSIONLESS = ("1", "-")
 
 _CONFORMANCE_LEVEL = {"optional": 0, "recommended": 1, "mandatory": 2}
 
-#: Names of the Excel sheets of a profile.
+#: Names of the tables of a profile (Excel sheets or CSV files).
 PROFILE_SHEETS = ("about", "prefixes", "headers")
 
 #: Headers that are predefined and need not be described in a profile.
@@ -907,6 +908,23 @@ class Profile:
         resolved = self._resolve_emmo_label(expanded)
         return resolved if resolved else expanded
 
+    def _resolve_value(
+        self, iri: str, report: "ValidationReport", **loc: "Any"
+    ) -> str:
+        """Return IRI value `iri` of a cell expanded, with EMMO labels
+        resolved, like `resolve_iri()`.
+
+        An EMMO label that cannot be resolved is reported as an error,
+        unless the EMMO ontology is not available.
+        """
+        expanded = self.expand(iri)
+        resolved = self._resolve_emmo_label(expanded)
+        if resolved is not None:
+            return resolved
+        if getattr(self._get_units(), "ns", None) is not None:
+            report.error("unknown EMMO term", value=iri, **loc)
+        return expanded
+
     def _resolve_emmo_label(self, iri: str) -> "Optional[str]":
         """Return the real IRI of EMMO IRI `iri`.
 
@@ -1276,7 +1294,9 @@ class Profile:
                     elif isinstance(value, Literal):
                         value = str(value)
                     elif column.hdr is not None:  # IRI
-                        value = self.resolve_iri(value)
+                        value = self._resolve_value(
+                            value, rep, header=column.header, row=rownum
+                        )
                         if self._is_class_header(column.hdr):
                             value = {"@id": value, "@type": "owl:Class"}
                     _add(node, column.key, value)
@@ -1312,7 +1332,9 @@ class Profile:
                     if isinstance(value, Literal):
                         value = str(value)
                     else:  # IRI
-                        value = self.resolve_iri(value)
+                        value = self._resolve_value(
+                            value, rep, header=hdr.header, row=rownum
+                        )
                         if self._is_class_header(hdr):
                             value = {"@id": value, "@type": "owl:Class"}
                     _add(nodes[()], hdr.header, value)
@@ -1485,9 +1507,15 @@ class Profile:
         """Load a profile.
 
         Arguments:
-            source: File path, URL or prefixed IRI of the profile.
-            format: Either "json" or "excel".  The default is to infer
-                the format from the file extension of `source`.  Unknown
+            source: File path, URL or prefixed IRI of the profile.  A CSV
+                profile is a directory with the files `about.csv`,
+                `prefixes.csv` and `headers.csv` (only `headers.csv` is
+                required).  It may also be given as the directory name
+                with a ".csv" extension, e.g. "density.csv" for the
+                directory "density".
+            format: Either "json", "excel" or "csv".  The default is to
+                infer the format from the file extension of `source`.  Local
+                directories and URLs ending with a slash are CSV.  Unknown
                 extensions are treated as JSON.
             prefixes: Prefixes used to expand `source` if it is a
                 prefixed IRI.
@@ -1513,12 +1541,18 @@ class Profile:
                 )
             location = f"{prefixes[prefix]}{name}"  # type: ignore[index]
 
-        if location.lower().startswith(("http://", "https://")):
+        is_url = location.lower().startswith(("http://", "https://"))
+        fmt = (format or _infer_format(location)).lower()
+        if fmt == "csv":
+            return cls._from_csv(
+                location, is_url, cache=cache, timeout=timeout, units=units
+            )
+
+        if is_url:
             data = _fetch(location, cache=cache, timeout=timeout)
         else:
             data = Path(location).read_bytes()
 
-        fmt = (format or _infer_format(location)).lower()
         if fmt in ("xlsx", "xlsm", "excel"):
             return cls._from_excel(data, units=units)
         if fmt == "json":
@@ -1531,13 +1565,19 @@ class Profile:
         """Save the profile.
 
         Arguments:
-            path: File to save to.
-            format: Either "json" or "excel".  The default is to infer
-                the format from the file extension of `path`.
+            path: File to save to.  A CSV profile is saved as a directory
+                with the files `about.csv`, `prefixes.csv` and
+                `headers.csv`.  A ".csv" extension is removed from the
+                directory name.
+            format: Either "json", "excel" or "csv".  The default is to
+                infer the format from the file extension of `path`.
+                Existing directories are CSV.
         """
         fmt = (format or _infer_format(str(path))).lower()
         if fmt in ("xlsx", "xlsm", "excel"):
             self._to_excel(path)
+        elif fmt == "csv":
+            self._to_csv(path)
         elif fmt == "json":
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(self.asdict(), f, indent=2, ensure_ascii=False)
@@ -1577,32 +1617,91 @@ class Profile:
         wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         if "headers" not in wb.sheetnames:
             raise ProfileError("Excel profile has no 'headers' sheet")
+        tables = {
+            name: _read_rows(wb[name].iter_rows(values_only=True))
+            for name in PROFILE_SHEETS
+            if name in wb.sheetnames
+        }
+        wb.close()
+        return cls._from_tables(tables, units=units)
 
+    @classmethod
+    def _from_csv(
+        cls,
+        location: str,
+        is_url: bool,
+        cache: bool = True,
+        timeout: float = 10,
+        units: "Any" = None,
+    ) -> "Profile":
+        """Create a profile from a directory with CSV files.
+
+        Arguments:
+            location: Path or URL of the directory.  A ".csv" extension
+                is removed.
+            is_url: Whether `location` is a URL.
+            cache: Whether to cache files loaded from a URL.
+            timeout: Timeout in seconds when loading from a URL.
+            units: See the `units` argument of `Profile`.
+        """
+        if location.lower().endswith(".csv"):
+            location = location[:-4]
+
+        tables = {}
+        for name in PROFILE_SHEETS:
+            if is_url:
+                url = f"{location.rstrip('/')}/{name}.csv"
+                try:
+                    data = _fetch(url, cache=cache, timeout=timeout)
+                except OSError:  # requests.RequestException is an OSError
+                    if name == "headers":
+                        raise
+                    continue  # about and prefixes are optional
+            else:
+                path = Path(location) / f"{name}.csv"
+                if not path.exists():
+                    if name == "headers":
+                        raise ProfileError(f"CSV profile has no {path}")
+                    continue
+                data = path.read_bytes()
+            text = data.decode("utf-8-sig")
+            tables[name] = _read_rows(csv.reader(io.StringIO(text)))
+        return cls._from_tables(tables, units=units)
+
+    @classmethod
+    def _from_tables(cls, tables: dict, units: "Any" = None) -> "Profile":
+        """Create a profile from tables.
+
+        Arguments:
+            tables: Dict mapping the table names "about", "prefixes" and
+                "headers" to lists of dicts, one for each row, as returned
+                by `_read_rows()`.
+            units: See the `units` argument of `Profile`.
+        """
         about = {}
-        if "about" in wb.sheetnames:
-            for i, r in enumerate(_read_sheet(wb["about"])):
-                if "keyword" not in r:
-                    raise ProfileError(
-                        f"about row {i + 2}: missing 'keyword' column"
-                    )
-                about[_to_str(r["keyword"]).strip()] = _to_str(r.get("value"))
+        for i, r in enumerate(tables.get("about", ())):
+            if "keyword" not in r:
+                raise ProfileError(
+                    f"about row {i + 2}: missing 'keyword' column"
+                )
+            about[_to_str(r["keyword"]).strip()] = _to_str(r.get("value"))
 
         prefixes = {}
-        if "prefixes" in wb.sheetnames:
-            for i, r in enumerate(_read_sheet(wb["prefixes"])):
-                if "prefix" not in r or "namespace" not in r:
-                    raise ProfileError(
-                        f"prefixes row {i + 2}: both 'prefix' and "
-                        "'namespace' must be given"
-                    )
-                prefixes[_to_str(r["prefix"]).strip()] = _to_str(
-                    r["namespace"]
-                ).strip()
+        for i, r in enumerate(tables.get("prefixes", ())):
+            if "prefix" not in r or "namespace" not in r:
+                raise ProfileError(
+                    f"prefixes row {i + 2}: both 'prefix' and "
+                    "'namespace' must be given"
+                )
+            prefixes[_to_str(r["prefix"]).strip()] = _to_str(
+                r["namespace"]
+            ).strip()
 
-        headers = _read_sheet(wb["headers"])
-        wb.close()
         return cls(
-            headers=headers, prefixes=prefixes, about=about, units=units
+            headers=tables.get("headers", ()),
+            prefixes=prefixes,
+            about=about,
+            units=units,
         )
 
     def _to_excel(self, path: "Union[str, Path]") -> None:
@@ -1614,32 +1713,58 @@ class Profile:
         self.write_sheets(wb)
         wb.save(path)
 
-    def write_sheets(self, wb: "Any") -> None:
-        """Add the sheets `about`, `prefixes` and `headers` to `wb`.
+    def _to_csv(self, path: "Union[str, Path]") -> None:
+        """Save the profile as a directory with CSV files."""
+        directory = Path(path)
+        if directory.suffix.lower() == ".csv":
+            directory = directory.with_suffix("")
+        directory.mkdir(parents=True, exist_ok=True)
+        for name, rows in self.tables().items():
+            with open(
+                directory / f"{name}.csv", "w", encoding="utf-8", newline=""
+            ) as f:
+                writer = csv.writer(f, lineterminator="\n")
+                for row in rows:
+                    writer.writerow(["" if v is None else v for v in row])
 
-        Arguments:
-            wb: An openpyxl workbook.
+    def tables(self) -> "dict[str, list[list]]":
+        """Return the profile as tables.
+
+        Returns:
+            Dict mapping the table names "about", "prefixes" and "headers"
+            to lists of rows.  The first row holds the column names.
         """
-        ws = wb.create_sheet("about")
-        ws.append(["keyword", "value"])
-        for key, value in self.about.items():
-            ws.append([key, value])
-
-        ws = wb.create_sheet("prefixes")
-        ws.append(["prefix", "namespace"])
-        for prefix, namespace in self.prefixes.items():
-            ws.append([prefix, str(namespace)])
-
-        ws = wb.create_sheet("headers")
         rows = [h.asdict() for h in self.headers.values()]
         names = [
             f.name for f in fields(Header) if any(f.name in r for r in rows)
         ]
         if "header" not in names:
             names.insert(0, "header")
-        ws.append(names)
-        for r in rows:
-            ws.append([_excel_value(r.get(name)) for name in names])
+        return {
+            "about": [
+                ["keyword", "value"],
+                *([k, v] for k, v in self.about.items()),
+            ],
+            "prefixes": [
+                ["prefix", "namespace"],
+                *([p, str(ns)] for p, ns in self.prefixes.items()),
+            ],
+            "headers": [
+                names,
+                *([_excel_value(r.get(n)) for n in names] for r in rows),
+            ],
+        }
+
+    def write_sheets(self, wb: "Any") -> None:
+        """Add the sheets `about`, `prefixes` and `headers` to `wb`.
+
+        Arguments:
+            wb: An openpyxl workbook.
+        """
+        for name, rows in self.tables().items():
+            ws = wb.create_sheet(name)
+            for row in rows:
+                ws.append(row)
 
 
 # ----------------------------------------------------------------------
@@ -1881,13 +2006,16 @@ def _excel_value(value: "Any") -> "Any":
     return value
 
 
-def _read_sheet(ws: "Any") -> "list[dict]":
-    """Read a worksheet with field names in the first non-empty row.
+def _read_rows(rows: "Iterable[Sequence[Any]]") -> "list[dict]":
+    """Read a table with field names in the first non-empty row.
+
+    Arguments:
+        rows: The rows of a worksheet or CSV file.
 
     Returns a list of dicts, one for each non-empty row.  Empty cells
     are left out.
     """
-    rows = iter(ws.iter_rows(values_only=True))
+    rows = iter(rows)
     names: list = []
     for r in rows:
         if any(v is not None and _to_str(v).strip() for v in r):
@@ -1906,9 +2034,17 @@ def _read_sheet(ws: "Any") -> "list[dict]":
 
 
 def _infer_format(location: str) -> str:
-    """Infer profile format from the file extension in `location`."""
-    suffix = Path(location.split("?", 1)[0].split("#", 1)[0]).suffix
-    return suffix.lstrip(".").lower() or "json"
+    """Infer profile format from the file extension in `location`.
+
+    Local directories and URLs ending with a slash are CSV.
+    """
+    path = location.split("?", 1)[0].split("#", 1)[0]
+    if path.endswith("/") or (
+        not path.lower().startswith(("http://", "https://"))
+        and Path(path).is_dir()
+    ):
+        return "csv"
+    return Path(path).suffix.lstrip(".").lower() or "json"
 
 
 def _fetch(url: str, cache: bool, timeout: float) -> bytes:

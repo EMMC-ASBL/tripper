@@ -448,7 +448,7 @@ It has the following sub-commands:
 | `shacl PROFILE` | Generate SHACL shapes. `--target-class` gives the class of the documented resources. |
 | `context PROFILE` | Generate a JSON-LD context. |
 | `r2rml PROFILE --table TABLE` | Generate an R2RML mapping for a SQL table. `--column HEADER=COLUMN` gives column names that differ from the headers. |
-| `convert INPUT OUTPUT` | Convert a profile between Excel and JSON. |
+| `convert INPUT OUTPUT` | Convert a profile between Excel, JSON and CSV. |
 
 The `shacl`, `context` and `r2rml` sub-commands write to standard output unless `--output` is given.
 Run `datadoc profile <sub-command> --help` for all options.

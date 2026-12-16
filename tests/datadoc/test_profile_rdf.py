@@ -1,5 +1,8 @@
 """Test RDF generation from documentation tables with a profile."""
 
+import tempfile
+from pathlib import Path
+
 import pytest
 
 pytest.importorskip("pyld")  # needed by tripper.datadoc
@@ -17,6 +20,7 @@ from tripper.literal import Literal
 from tripper.namespace import OWL, XSD
 
 PROFILE = indir / "profiles" / "wooden_box.json"
+EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "examples"
 EMMO = "https://w3id.org/emmo#"
 DATA_VALUE = f"{EMMO}EMMO_b6292331_94af_4f00_976b_ea55960c2f1c"
 HAS_MEASUREMENT_UNIT = f"{EMMO}EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569"
@@ -722,6 +726,91 @@ def test_from_excel(tmp_path):
     )
     with open(path, "rb") as f:
         assert Profile.from_excel(f, units=False).asdict() == expected
+
+
+def test_csv_profile():
+    """Test saving and loading a CSV profile."""
+    expected = Profile.load(PROFILE, units=False).asdict()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        directory = Path(tmpdir) / "profile"
+        Profile.load(PROFILE, units=False).save(directory, format="csv")
+
+        # A CSV profile is a directory with one file for each table
+        assert sorted(p.name for p in directory.iterdir()) == [
+            "about.csv",
+            "headers.csv",
+            "prefixes.csv",
+        ]
+
+        # Loaded from the directory or from its name with a .csv extension
+        assert Profile.load(directory, units=False).asdict() == expected
+        assert Profile.load(f"{directory}.csv", units=False).asdict() == (
+            expected
+        )
+
+        # A .csv extension is removed from the directory name when saving
+        Profile.load(PROFILE, units=False).save(Path(tmpdir) / "p2.csv")
+        assert (Path(tmpdir) / "p2" / "headers.csv").exists()
+
+        # Only headers.csv is required
+        (directory / "headers.csv").unlink()
+        with pytest.raises(ProfileError, match="has no"):
+            Profile.load(directory, units=False)
+
+
+def test_example_profile():
+    """Test the CSV profile and documentation table in docs/examples."""
+    pytest.importorskip("tablestack")
+    profile = Profile.load(EXAMPLES / "density")
+    profile.validate()
+    td = TableDoc.parse_csv(EXAMPLES / "measurement.csv", profile=profile)
+    ts = Triplestore("rdflib")
+    td.save(ts)
+    g = graph(ts)
+    kb = "https://example.com/kb/"
+    has_participant = rdflib.URIRef(
+        f"{EMMO}EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a"
+    )
+
+    # The cell with two participants is split
+    assert set(
+        g.objects(rdflib.URIRef(f"{kb}measurement"), has_participant)
+    ) == {
+        rdflib.URIRef(f"{kb}beer"),
+        rdflib.URIRef(f"{kb}hydrometer"),
+    }
+
+    # The density is a quantity with a unit
+    density = g.value(rdflib.URIRef(f"{kb}beer"), rdflib.URIRef(HAS_PROPERTY))
+    assert g.value(density, rdflib.URIRef(HAS_MEASUREMENT_UNIT)) == (
+        rdflib.URIRef(f"{EMMO}KilogramPerCubicMetre")
+    )
+    assert float(g.value(density, rdflib.URIRef(DATA_VALUE))) == 1052
+
+    # The beer and the hydrometer have creators, but not the measurement
+    creator = rdflib.URIRef("http://purl.org/dc/terms/creator")
+    name = rdflib.URIRef("http://xmlns.com/foaf/0.1/name")
+    for resource, expected in [
+        ("beer", "Carlsberg"),
+        ("hydrometer", "Acme Inc"),
+    ]:
+        agent = g.value(rdflib.URIRef(f"{kb}{resource}"), creator)
+        assert str(g.value(agent, name)) == expected
+    assert g.value(rdflib.URIRef(f"{kb}measurement"), creator) is None
+
+
+def test_unknown_emmo_term_in_cell():
+    """Test that unknown EMMO labels in cells are reported."""
+    p = Profile(prefixes={"emmo": EMMO, "kb": "https://example.com/kb/"})
+    with pytest.raises(ValidationError, match="unknown EMMO term"):
+        p.table_to_dicts(["@id", "@type"], [["kb:a", "emmo:NoSuchClass"]])
+
+    # Without units, EMMO labels cannot be checked and are only expanded
+    p2 = Profile(
+        prefixes={"emmo": EMMO, "kb": "https://example.com/kb/"}, units=False
+    )
+    [d] = p2.table_to_dicts(["@id", "@type"], [["kb:a", "emmo:NoSuchClass"]])
+    assert d["@type"] == f"{EMMO}NoSuchClass"
 
 
 def test_resolve_iri():

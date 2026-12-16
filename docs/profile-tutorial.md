@@ -2,12 +2,14 @@ Tutorial: documenting tables with a profile
 ===========================================
 <!-- markdownlint-disable MD007 -->
 
+![A person in a lab coat measuring the density of a dark beer with a hydrometer](figs/beer-density.svg)
+
 This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile to check the tables, generate RDF from them and generate documentation, Excel templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the [user guide for profiles].
 
-!!! note "Profiles replace keywords and themes"
-
-    Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
+> [!NOTE]
+> **Profiles replace keywords and themes.**
+> Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
 
 
 Step 1: Start with your documentation table
@@ -15,28 +17,51 @@ Step 1: Start with your documentation table
 A *documentation table* documents data or other resources.
 Each row describes one resource and each column one of its properties.
 
-As an example, assume that you have documented a wooden deposit box with the following table:
+As an example, assume that you have measured the density of a beer with a hydrometer, and documented the measurement with the following table (also available as the CSV file [measurement.csv]):
 
-| @id           | @type           | keyword          | length | creator |
-|---------------|-----------------|------------------|--------|---------|
-| kb:wooden_box | onto:WoodenItem | wood;deposit box | 0.25   | kb:me   |
+| @id            | @type                    | hasParticipant         | density | creator.name |
+|----------------|--------------------------|------------------------|---------|--------------|
+| kb:beer        | emmo:Beer                |                        | 1052    | Carlsberg    |
+| kb:hydrometer  | emmo:MeasuringInstrument |                        |         | Acme Inc     |
+| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |              |
 
-The labels in the first row (`@id`, `@type`, `keyword`, ...) are the *headers*.
+The labels in the first row (`@id`, `@type`, `hasParticipant`, ...) are the *headers*.
 We want the table to produce the following RDF:
 
 ```turtle
-kb:wooden_box a onto:WoodenItem ;
-    dcat:keyword "wood"@en , "deposit box"@en ;
+kb:beer a emmo:Beer ;
     emmo:hasProperty [
-        a emmo:Length ;
-        emmo:hasMeasurementUnit emmo:Metre ;
-        emmo:dataValue "0.25"^^xsd:double
+        a emmo:Density ;
+        emmo:hasMeasurementUnit emmo:KilogramPerCubicMetre ;
+        emmo:dataValue "1052"^^xsd:double
     ] ;
-    dcterms:creator kb:me .
+    dcterms:creator [
+        a foaf:Agent ;
+        foaf:name "Carlsberg"
+    ] .
+
+kb:hydrometer a emmo:MeasuringInstrument ;
+    dcterms:creator [
+        a foaf:Agent ;
+        foaf:name "Acme Inc"
+    ] .
+
+kb:measurement a emmo:Measurement ;
+    emmo:hasParticipant kb:beer , kb:hydrometer .
 ```
 
-Here EMMO terms are written with their labels for readability.
+The example shows some key concepts:
+
+- The `hasParticipant` cell of the measurement holds two values, which are split.
+- The density is a number with a unit.
+- The measurement refers to the beer and the hydrometer, which are documented in the other rows.
+- The dotted header `creator.name` documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.
+  The measurement is a process and has no creator.
+
+EMMO terms are written with their labels, like `emmo:hasProperty` and `emmo:Beer`.
+This is fine in production as well.
 In the produced RDF, tripper uses their real IRIs, e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204` for `emmo:hasProperty`.
+Labels that are not in EMMO are reported as errors.
 
 To get there, tripper needs to know what each header means.
 This is what a profile describes.
@@ -48,74 +73,83 @@ Create a *headers* table with one row per header.
 The columns are the *fields* of a header.
 You only need to fill in the fields that you need:
 
-| header  | description                                    | usageNote                 | mapsTo           | range       | conformance | unit | sep |
-|---------|------------------------------------------------|---------------------------|------------------|-------------|-------------|------|-----|
-| @id     | IRI of the documented resource.                |                           |                  |             | mandatory   |      |     |
-| @type   | Class of the documented resource.              |                           |                  |             | recommended |      |     |
-| keyword | A keyword or tag describing a resource.        |                           | dcat:keyword     | @en         | optional    |      | ;   |
-| length  | Extent of a spatial dimension.                 | Measured length in metre. | emmo:hasProperty | emmo:Length | mandatory   | m    |     |
-| creator | An entity responsible for making the resource. |                           | dcterms:creator  | foaf:Agent  | optional    |      |     |
+| header         | description                                    | usageNote                                                | mapsTo              | range        | unit  | sep |
+|----------------|------------------------------------------------|----------------------------------------------------------|---------------------|--------------|-------|-----|
+| hasParticipant | A participant in a process.                    | IRIs of the sample and the instruments of a measurement. | emmo:hasParticipant |              |       | ;   |
+| density        | Mass per unit volume.                          | Measured density in kg/m³.                               | emmo:hasProperty    | emmo:Density | kg/m3 |     |
+| creator        | An entity responsible for making the resource. |                                                          | dcterms:creator     | foaf:Agent   |       |     |
+| name           | A name for some thing.                         |                                                          | foaf:name           | xsd:string   |       |     |
 
 Some things to note:
 
+- `@id` and `@type` are predefined and need no row.
+  Add a row for them only to set fields like `conformance` or `default`.
 - `mapsTo` is the property that the header maps to.
 - `range` says what the cell value is:
-    - `@en` means an English string.
-    - `foaf:Agent` means that the value is the IRI of an agent.
-    - Since `length` has a `unit`, its range is the quantity class `emmo:Length`.
+    - Without a range, the value is an IRI, like `kb:beer`.
+    - `foaf:Agent` means that the value is an agent.
+      For the nested header `creator.name`, it is the type of the nested resource.
+    - `xsd:string` means a string literal.
+    - Since `density` has a `unit`, its range is the quantity class `emmo:Density`.
       The value becomes a quantity node with the numerical value and the unit.
-- `sep` says that a `keyword` cell can hold several values separated by `;`.
-- `@id` and `@type` are predefined.
-  They only need a row to set fields like `conformance`.
+- `sep` says that a `hasParticipant` cell can hold several values separated by `;`.
+- Thanks to `unit`, the density is given in a single column.
+  Without it, the documentation table would need two columns with dotted headers, `hasProperty[1].dataValue` and `hasProperty[1].hasMeasurementUnit`, and headers describing `hasProperty`, `dataValue` and `hasMeasurementUnit`.
+- `creator` and `name` are described separately.
+  The dotted header `creator.name` combines them, and `name` can be reused in other nested headers.
 
 All fields are described in the [user guide for profiles].
 
 
 Step 3: Add prefixes and metadata
 ---------------------------------
-The headers table uses prefixes, like `dcat:` and `emmo:`.
+The headers table uses prefixes, like `dcterms:` and `emmo:`.
 They are defined in a *prefixes* table:
 
-| prefix  | namespace                          | comment                            |
-|---------|------------------------------------|------------------------------------|
-| kb      | https://example.com/kb/            | Our knowledge base.                |
-| onto    | https://example.com/onto#          | Our domain ontology.               |
-| dcat    | http://www.w3.org/ns/dcat#         |                                    |
-| dcterms | http://purl.org/dc/terms/          |                                    |
-| emmo    | https://w3id.org/emmo#             | Used for quantities and units.     |
-| foaf    | http://xmlns.com/foaf/0.1/         |                                    |
+| prefix  | namespace                  | comment                        |
+|---------|----------------------------|--------------------------------|
+| kb      | https://example.com/kb/    | Our knowledge base.            |
+| dcterms | http://purl.org/dc/terms/  |                                |
+| emmo    | https://w3id.org/emmo#     | Used for quantities and units. |
+| foaf    | http://xmlns.com/foaf/0.1/ |                                |
 
 The `comment` column is optional and is only for humans.
 The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
 
 Finally, an *about* table holds metadata for the profile as keyword-value pairs:
 
-| keyword     | value                         |
-|-------------|-------------------------------|
-| iri         | https://example.com/profiles/wooden_box |
-| title       | Wooden box profile            |
-| version     | 0.1.0                         |
-| emmoVersion | registry                      |
+| keyword     | value                                |
+|-------------|--------------------------------------|
+| iri         | https://example.com/profiles/density |
+| title       | Density measurement profile          |
+| version     | 0.1.0                                |
+| emmoVersion | registry                             |
 
-In Excel, put the three tables in sheets named `about`, `prefixes` and `headers`.
-Sheets with your documentation tables may follow in the same workbook.
+The three tables can be stored in two ways:
+
+- **Excel**: Put the tables in sheets named `about`, `prefixes` and `headers`.
+  Sheets with your documentation tables may follow in the same workbook.
+- **CSV**: Put the tables in the files `about.csv`, `prefixes.csv` and `headers.csv` in a directory.
+  CSV files are easy to review in pull requests and are rendered as tables on GitHub.
+  The profile of this tutorial is available in the directory [examples/density/][density profile].
 
 
 Step 4: Load the profile
 ------------------------
-An Excel profile is loaded with [Profile.load()]:
+A profile is loaded with [Profile.load()]:
 
 ```python
 from tripper.datadoc import Profile
 
-profile = Profile.load("wooden_box.xlsx")
+profile = Profile.load("density.xlsx")  # Excel
+profile = Profile.load("density")  # directory with CSV files
 ```
 
 `Profile.load()` also accepts a JSON file, a URL or a CURIE whose prefix you provide:
 
 ```python
 profile = Profile.load(
-    "pf:wooden_box.json",
+    "pf:density.json",
     prefixes={"pf": "https://example.com/profiles/"},
 )
 ```
@@ -129,51 +163,51 @@ The headers are given as a list of dicts, one for each row of the headers table:
 >>> from tripper.datadoc import Profile
 >>> profile = Profile(
 ...     about={
-...         "iri": "https://example.com/profiles/wooden_box",
-...         "title": "Wooden box profile",
+...         "iri": "https://example.com/profiles/density",
+...         "title": "Density measurement profile",
 ...         "version": "0.1.0",
 ...     },
 ...     prefixes={
 ...         "kb": "https://example.com/kb/",
-...         "onto": "https://example.com/onto#",
-...         "dcat": "http://www.w3.org/ns/dcat#",
 ...         "dcterms": "http://purl.org/dc/terms/",
 ...         "emmo": "https://w3id.org/emmo#",
 ...         "foaf": "http://xmlns.com/foaf/0.1/",
 ...     },
 ...     headers=[
-...         {"header": "@id", "conformance": "mandatory"},
-...         {"header": "@type", "conformance": "recommended"},
 ...         {
-...             "header": "keyword",
-...             "mapsTo": "dcat:keyword",
-...             "range": "@en",
+...             "header": "hasParticipant",
+...             "mapsTo": "emmo:hasParticipant",
 ...             "sep": ";",
 ...         },
 ...         {
-...             "header": "length",
+...             "header": "density",
 ...             "mapsTo": "emmo:hasProperty",
-...             "range": "emmo:Length",
-...             "conformance": "mandatory",
-...             "unit": "m",
+...             "range": "emmo:Density",
+...             "unit": "kg/m3",
 ...         },
 ...         {
 ...             "header": "creator",
 ...             "mapsTo": "dcterms:creator",
 ...             "range": "foaf:Agent",
 ...         },
+...         {
+...             "header": "name",
+...             "mapsTo": "foaf:name",
+...             "range": "xsd:string",
+...         },
 ...     ],
 ... )
 >>> profile
-<Profile 'Wooden box profile' with 5 headers>
+<Profile 'Density measurement profile' with 4 headers>
 
 ```
 
-The profile can be saved as JSON or Excel with [Profile.save()]:
+The profile can be saved as JSON, Excel or CSV with [Profile.save()]:
 
 ```python
-profile.save("wooden_box.json")
-profile.save("wooden_box.xlsx")
+profile.save("density.json")
+profile.save("density.xlsx")
+profile.save("density", format="csv")  # directory with CSV files
 ```
 
 
@@ -187,20 +221,20 @@ All problems are reported together, with the row in the headers table where they
 >>> try:
 ...     Profile(
 ...         headers=[
-...             {"header": "keyword", "range": "@en", "unit": "m"},
-...             {"header": "size", "conformance": "required"},
+...             {"header": "name", "range": "@en", "unit": "m"},
+...             {"header": "temperature", "conformance": "required"},
 ...         ],
 ...     )
 ... except ProfileError as exc:
 ...     print(exc)
 Invalid profile:
-  - headers row 2 ('keyword'): unit 'm' given together with language tag '@en' as range
-  - headers row 3 ('size'): invalid conformance 'required'. Should be one of: mandatory, recommended, optional
+  - headers row 2 ('name'): unit 'm' given together with language tag '@en' as range
+  - headers row 3 ('temperature'): invalid conformance 'required'. Should be one of: mandatory, recommended, optional
 
 ```
 
 Units are not checked when the profile is created, since that requires loading the units from EMMO.
-Call [Profile.validate()] to also check that the units are known and that they match the range:
+Call [Profile.validate()] to also check that the units are known, that they match the range and that EMMO labels can be resolved:
 
 ```python
 >>> profile.validate()
@@ -214,36 +248,36 @@ Step 6: Check the cells of a documentation table
 It splits the cell, expands CURIEs, runs the checks and converts the values:
 
 ```python
->>> profile.process("@id", "kb:wooden_box")
-['https://example.com/kb/wooden_box']
+>>> profile.process("@id", "kb:beer")
+['https://example.com/kb/beer']
 
->>> profile.process("keyword", "wood;deposit box")
-[Literal('wood', lang='en'), Literal('deposit box', lang='en')]
+>>> profile.process("hasParticipant", "kb:beer; kb:hydrometer")
+['https://example.com/kb/beer', 'https://example.com/kb/hydrometer']
 
->>> [length] = profile.process("length", "0.25")
->>> length.value
-Literal('0.25', datatype='http://www.w3.org/2001/XMLSchema#double')
+>>> [density] = profile.process("density", "1052")
+>>> density.value
+Literal('1052.0', datatype='http://www.w3.org/2001/XMLSchema#double')
 
->>> length.unit
-'https://w3id.org/emmo#Metre'
+>>> density.unit
+'https://w3id.org/emmo#KilogramPerCubicMetre'
 
->>> length.quantity
-'https://w3id.org/emmo#EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac'
+>>> density.quantity
+'https://w3id.org/emmo#EMMO_06448f64_8db6_4304_8b2c_e785dba82044'
 
 ```
 
-Note that the quantity class `emmo:Length` is resolved to its real IRI in EMMO.
+Note that the quantity class `emmo:Density` is resolved to its real IRI in EMMO.
 This is done for all EMMO terms referred to by their labels.
 
 A header in the documentation table may override some fields with *bracket options*.
-For example, `keyword[sep=|]` uses `|` as separator and `length[unit=mm]` gives the length in millimetre:
+For example, `hasParticipant[sep=|]` uses `|` as separator and `density[unit=g/cm3]` gives the density in gram per cubic centimetre:
 
 ```python
->>> profile.process("keyword[sep=|]", "wood|deposit box")
-[Literal('wood', lang='en'), Literal('deposit box', lang='en')]
+>>> profile.process("hasParticipant[sep=|]", "kb:beer|kb:hydrometer")
+['https://example.com/kb/beer', 'https://example.com/kb/hydrometer']
 
->>> profile.process("length[unit=mm]", "250")[0].unit
-'https://w3id.org/emmo#MilliMetre'
+>>> profile.process("density[unit=g/cm3]", "1.052")[0].unit
+'https://w3id.org/emmo#GramPerCubicCentiMetre'
 
 ```
 
@@ -254,25 +288,23 @@ It collects all problems, so that they can be reported together:
 ```python
 >>> from tripper.datadoc.profile import ValidationReport
 >>> table = [
-...     {"@id": "kb:box1", "length": "0.25"},
-...     {"@id": "kb:box2", "length": "large", "creator": "me"},
+...     {"@id": "kb:beer", "density": "1052"},
+...     {"@id": "kb:measurement", "density": "heavy", "hasParticipant": "beer"},
 ... ]
 >>> report = ValidationReport()
 >>> for row, cells in enumerate(table, start=2):
-...     for header in ("@id", "@type", "length", "creator"):
+...     for header in ("@id", "density", "hasParticipant"):
 ...         values = profile.process(
 ...             header, cells.get(header), row=row, report=report
 ...         )
 >>> print(report)
-warning: row 2, header '@type': missing value for recommended header
-warning: row 3, header '@type': missing value for recommended header
-error: row 3, header 'length': invalid value: could not convert string to float: Literal('large', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'large')
-error: row 3, header 'creator': value is neither an IRI nor a CURIE (value: 'me')
+error: row 3, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')
+error: row 3, header 'hasParticipant': value is neither an IRI nor a CURIE (value: 'beer')
 
 ```
 
-Headers can be made stricter with the fields `pattern`, `regex`, `choices` and `maxCount`.
-For example, the following header only accepts ISO dates:
+Headers can be made stricter with the fields `conformance`, `pattern`, `regex`, `choices` and `maxCount`.
+For example, the following header requires an ISO date:
 
 ```python
 >>> dates = Profile(
@@ -282,6 +314,7 @@ For example, the following header only accepts ISO dates:
 ...             "header": "issued",
 ...             "mapsTo": "dcterms:issued",
 ...             "range": "xsd:date",
+...             "conformance": "mandatory",
 ...             "pattern": "####-##-##",
 ...             "maxCount": 1,
 ...         },
@@ -302,9 +335,11 @@ The headers and rows of the table are given as lists:
 >>> from tripper import Triplestore
 >>> from tripper.datadoc import TableDoc
 >>> td = TableDoc(
-...     headers=["@id", "@type", "keyword", "length", "creator"],
+...     headers=["@id", "@type", "hasParticipant", "density", "creator.name"],
 ...     data=[
-...         ["kb:wooden_box", "onto:WoodenItem", "wood;deposit box", "0.25", "kb:me"],
+...         ["kb:beer", "emmo:Beer", "", "1052", "Carlsberg"],
+...         ["kb:hydrometer", "emmo:MeasuringInstrument", "", "", "Acme Inc"],
+...         ["kb:measurement", "emmo:Measurement", "kb:beer; kb:hydrometer", "", ""],
 ...     ],
 ...     profile=profile,
 ... )
@@ -317,42 +352,40 @@ The triplestore now contains the RDF shown in step 1:
 
 ```python
 >>> KB = ts.namespaces["kb"]
->>> DCAT = ts.namespaces["dcat"]
->>> sorted(ts.objects(KB.wooden_box, DCAT.keyword))
-[Literal('deposit box', lang='en'), Literal('wood', lang='en')]
+>>> HAS_PARTICIPANT = "https://w3id.org/emmo#EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a"
+>>> sorted(ts.objects(KB.measurement, HAS_PARTICIPANT))
+['https://example.com/kb/beer', 'https://example.com/kb/hydrometer']
 
 >>> HAS_PROPERTY = "https://w3id.org/emmo#EMMO_e1097637_70d2_4895_973f_2396f04fa204"
->>> quantity = ts.value(KB.wooden_box, HAS_PROPERTY)
+>>> quantity = ts.value(KB.beer, HAS_PROPERTY)
 >>> ts.value(quantity, "https://w3id.org/emmo#EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569")
-'https://w3id.org/emmo#Metre'
+'https://w3id.org/emmo#KilogramPerCubicMetre'
 
 ```
 
 The table is validated against the profile before anything is written to the triplestore.
 All problems are reported together in a `ValidationError`.
 
-In practice, the documentation table is often an Excel sheet or a CSV file.
-If the Excel workbook also has the sheets `about`, `prefixes` and `headers`, the profile is picked up automatically, and the first other sheet is read as the documentation table:
+In practice, the documentation table is often a CSV file or an Excel sheet.
+Give the profile with the `profile` argument:
 
 ```python
-td = TableDoc.parse_excel("boxes.xlsx")
+td = TableDoc.parse_csv("measurement.csv", profile="density")
 td.save(ts)
 ```
 
-Otherwise, give the profile explicitly:
+If an Excel workbook has the sheets `about`, `prefixes` and `headers`, the profile is picked up automatically, and the first other sheet is read as the documentation table:
 
 ```python
-td = TableDoc.parse_csv("boxes.csv", profile="wooden_box.json")
+td = TableDoc.parse_excel("measurement.xlsx")
 td.save(ts)
 ```
 
 Some things to note about the generated RDF:
 
-- The quantity node for `length` follows the EMMO version given by `emmoVersion` in *about*.
+- The quantity node for `density` follows the EMMO version given by `emmoVersion` in *about*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
-- Headers like `creator.name` give nested resources.
-  Their type is the range of the parent header, i.e. `foaf:Agent` for `creator`.
-  Labels tell which nested headers belong to the same resource, e.g. `creator.name[a]` and `creator.@id[a]`.
+- Labels tell which nested headers belong to the same resource, e.g. `creator.name[a]` and `creator.@id[a]`.
 - A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
@@ -363,9 +396,9 @@ The [datadoc] command-line tool has a `profile` subcommand for working with prof
 Validate a profile and, optionally, documentation tables against it:
 
 ```console
-$ datadoc profile validate wooden_box.xlsx boxes.csv
-Profile wooden_box.xlsx: ok
-Table boxes.csv: ok
+$ datadoc profile validate density measurement.csv
+Profile density: ok
+Table measurement.csv: ok
 ```
 
 All problems in the tables are listed, and the exit status is non-zero if there are errors.
@@ -373,7 +406,7 @@ All problems in the tables are listed, and the exit status is non-zero if there 
 Populate a triplestore from a documentation table and dump the result to a turtle file:
 
 ```console
-$ datadoc add --profile wooden_box.xlsx boxes.csv --dump boxes.ttl
+$ datadoc add --profile density measurement.csv --dump measurement.ttl
 ```
 
 For an Excel workbook with the sheets `about`, `prefixes` and `headers`, `--profile` can be left out.
@@ -384,12 +417,12 @@ Step 9: Generate documentation and other artefacts
 A profile is a single source of truth from which several things can be generated:
 
 ```console
-$ datadoc profile doc wooden_box.xlsx                  # wooden_box.md and wooden_box.html
-$ datadoc profile template wooden_box.xlsx -o boxes.xlsx
-$ datadoc profile shacl wooden_box.xlsx -o shapes.ttl
-$ datadoc profile context wooden_box.xlsx -o context.json
-$ datadoc profile r2rml wooden_box.xlsx --table=boxes -o mapping.ttl
-$ datadoc profile convert wooden_box.xlsx wooden_box.json
+$ datadoc profile doc density                         # density.md and density.html
+$ datadoc profile template density -o measurement.xlsx
+$ datadoc profile shacl density -o shapes.ttl
+$ datadoc profile context density -o context.json
+$ datadoc profile r2rml density --table=measurement -o mapping.ttl
+$ datadoc profile convert density density.xlsx
 ```
 
 - `doc` generates Markdown documentation of the headers, with an overview table and one section for each header, and a standalone HTML page with all fields in one wide table.
@@ -398,15 +431,15 @@ $ datadoc profile convert wooden_box.xlsx wooden_box.json
 - `shacl` generates SHACL shapes for validating the produced RDF.
 - `context` generates a JSON-LD context for documentation tables.
 - `r2rml` generates an R2RML mapping for a SQL table with the same columns as a documentation table, e.g. for virtualisation with Ontop.
-- `convert` converts a profile between Excel and JSON.
-  Profiles are typically authored in Excel and published as JSON.
+- `convert` converts a profile between Excel, JSON and CSV.
+  Profiles are typically authored in Excel or CSV and published as JSON.
 
 The same functionality is available in Python, from the `tripper.datadoc.generate` subpackage:
 
 ```python
 >>> from tripper.datadoc.generate import generate_markdown
 >>> print(generate_markdown(profile).splitlines()[0])
-# Wooden box profile
+# Density measurement profile
 
 ```
 
@@ -416,6 +449,8 @@ See the [user guide for profiles] for details about what is generated.
 
 [user guide for profiles]: datadoc/profiles.md
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
+[measurement.csv]: examples/measurement.csv
+[density profile]: examples/density/headers.csv
 [Profile.load()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
 [Profile.save()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
 [Profile.validate()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate

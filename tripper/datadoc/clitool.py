@@ -191,7 +191,7 @@ def subcommand_profile_r2rml(ts, args):
 
 
 def subcommand_profile_convert(ts, args):
-    """Subcommand for converting a profile between Excel and JSON."""
+    """Subcommand for converting a profile between Excel, JSON and CSV."""
     profile = _load_profile(ts, args.input)
     profile.save(args.output)
 
@@ -393,7 +393,7 @@ def maincommand(argv=None):
     profile_subparsers = parser_profile.add_subparsers(
         required=True, help="Profile subcommands:"
     )
-    profile_help = "Path, URL or CURIE of the profile (JSON or Excel)."
+    profile_help = "Path, URL or CURIE of the profile (JSON, Excel or CSV)."
 
     p = profile_subparsers.add_parser(
         "validate",
@@ -521,7 +521,7 @@ def maincommand(argv=None):
     )
 
     p = profile_subparsers.add_parser(
-        "convert", help="Convert a profile between Excel and JSON."
+        "convert", help="Convert a profile between Excel, JSON and CSV."
     )
     p.set_defaults(func=subcommand_profile_convert)
     p.add_argument("input", help="Input profile.")

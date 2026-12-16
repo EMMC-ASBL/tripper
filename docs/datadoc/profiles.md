@@ -6,9 +6,9 @@ A *profile* describes the headers of *documentation tables*: what each column re
 This page describes the concepts behind profiles.
 For a hands-on introduction, see the [profile tutorial].
 
-!!! note "Profiles replace keywords and themes"
-
-    Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
+> [!NOTE]
+> **Profiles replace keywords and themes.**
+> Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
 
 
 Terminology
@@ -63,6 +63,10 @@ A profile has three parts:
 A profile is authored in Excel, with the sheets `about`, `prefixes` and `headers`.
 The *prefixes* sheet may have a `comment` column, which is only for humans and is not kept when the profile is converted to JSON.
 Any other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
+
+A profile may also be stored as CSV, as a directory with the files `about.csv`, `prefixes.csv` and `headers.csv` (only `headers.csv` is required).
+CSV files are easy to review in pull requests and are rendered as tables on GitHub.
+See [docs/examples/density/](../examples/density/headers.csv) for an example.
 
 A profile is published as a single JSON document with the keys `about`, `prefixes` and `headers`.
 
@@ -188,7 +192,7 @@ Some details:
   Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
 - **EMMO labels**: EMMO terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`.
   They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
-  [Profile.validate()] reports EMMO labels that cannot be resolved.
+  [Profile.validate()] reports EMMO labels in the profile that cannot be resolved, and EMMO labels in cell values that cannot be resolved are reported as errors when the table is validated.
 - **Nested resources**: The range of the parent header gives the type of a nested resource.
   A nested resource is only created if at least one of its cells is filled.
 - **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
