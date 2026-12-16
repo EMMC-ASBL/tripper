@@ -2,13 +2,12 @@ Tutorial: documenting tables with a profile
 ===========================================
 <!-- markdownlint-disable MD007 -->
 
-This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile to check the content of the tables.
+This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile to check the tables, generate RDF from them and generate documentation, Excel templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the [user guide for profiles].
 
-!!! note "Work in progress"
+!!! note "Profiles replace keywords and themes"
 
-    Profiles are being implemented in phases (see [issue #606]).
-    Profiles will replace the keywords module and the selection of mappings with *theme*.
+    Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
 
 
 Step 1: Start with your documentation table

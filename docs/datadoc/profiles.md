@@ -6,11 +6,9 @@ A *profile* describes the headers of *documentation tables*: what each column re
 This page describes the concepts behind profiles.
 For a hands-on introduction, see the [profile tutorial].
 
-!!! note "Work in progress"
+!!! note "Profiles replace keywords and themes"
 
-    Profiles are being implemented in phases (see [issue #606]).
-    The current version supports creating, loading, saving and validating profiles, checking documentation tables against them, generating RDF from documentation tables and generating documentation, Excel templates, SHACL, JSON-LD contexts and R2RML mappings from profiles.
-    Profiles will replace the keywords module and the selection of mappings with *theme*.
+    Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
 
 
 Terminology
