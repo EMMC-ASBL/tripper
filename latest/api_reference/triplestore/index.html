@@ -2974,14 +2974,52 @@ Triplestore        </code>
 
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">triples</span><span class="p">((</span><span class="n">subject</span><span class="p">,</span> <span class="n">predicate</span><span class="p">,</span> <span class="nb">object</span><span class="p">))</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_triples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triples</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Triple</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_triples</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">triples</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Triple</span><span class="p">],</span> <span class="n">emmo_version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"registry"</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Add a sequence of triples.</span>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            triples: A sequence of `(s, p, o)` tuples to add to the</span>
 <span class="sd">                triplestore.</span>
+<span class="sd">                If the object is a pint quantity, it is converted to a</span>
+<span class="sd">                blank node representing an individual of the</span>
+<span class="sd">                corresponding EMMO quantity class.</span>
+<span class="sd">            emmo_version: Which EMMO version the representation of pint</span>
+<span class="sd">                quantities should be valid for.  Should be one of:</span>
+<span class="sd">                - "registry": The EMMO version used by the unit registry.</span>
+<span class="sd">                - "triplestore": The EMMO version loaded into this</span>
+<span class="sd">                  triplestore.</span>
+<span class="sd">                - An explicit EMMO version.  Ex: "1.0.3".</span>
+<span class="sd">                See `tripper.units.units.emmo_quantity_triples()`.</span>
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">Quantity</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">triples</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_quantities</span><span class="p">(</span><span class="n">triples</span><span class="p">,</span> <span class="n">emmo_version</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">add_triples</span><span class="p">(</span><span class="n">triples</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_expand_quantities</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">triples</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Triple</span><span class="p">],</span> <span class="n">emmo_version</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Generator</span><span class="p">[</span><span class="n">Triple</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Generate `triples`, but with objects that are pint quantities</span>
+<span class="sd">        replaced with blank nodes representing EMMO quantities."""</span>
+        <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">triples</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">o</span><span class="p">,</span> <span class="n">Quantity</span><span class="p">):</span>  <span class="c1"># type: ignore[arg-type]</span>
+                <span class="c1"># pylint: disable=import-outside-toplevel</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.units.units</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                    <span class="n">emmo_quantity_triples</span><span class="p">,</span>
+                    <span class="n">get_emmo_version</span><span class="p">,</span>
+                <span class="p">)</span>
+
+                <span class="k">if</span> <span class="n">emmo_version</span> <span class="o">==</span> <span class="s2">"triplestore"</span><span class="p">:</span>
+                    <span class="c1"># Only look up the EMMO version of the triplestore once</span>
+                    <span class="n">emmo_version</span> <span class="o">=</span> <span class="n">get_emmo_version</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+                <span class="n">iri</span> <span class="o">=</span> <span class="n">bnode_iri</span><span class="p">(</span><span class="s2">"quantity"</span><span class="p">)</span>
+                <span class="k">yield</span> <span class="n">s</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">iri</span>
+                <span class="k">yield from</span> <span class="n">emmo_quantity_triples</span><span class="p">(</span>
+                    <span class="n">o</span><span class="p">,</span> <span class="n">iri</span><span class="p">,</span> <span class="n">emmo_version</span><span class="o">=</span><span class="n">emmo_version</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">yield</span> <span class="n">s</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">o</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">remove</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -3388,9 +3426,12 @@ Triplestore        </code>
 <span class="w">        </span><span class="sd">"""Check that backend implements the given method."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_check_backend_method</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">backend_name</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triple</span><span class="p">:</span> <span class="n">Triple</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Add `triple` to triplestore."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">add_triples</span><span class="p">([</span><span class="n">triple</span><span class="p">])</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triple</span><span class="p">:</span> <span class="n">Triple</span><span class="p">,</span> <span class="n">emmo_version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"registry"</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Add `triple` to triplestore.</span>
+
+<span class="sd">        See `add_triples()` for a description of the arguments.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_triples</span><span class="p">([</span><span class="n">triple</span><span class="p">],</span> <span class="n">emmo_version</span><span class="o">=</span><span class="n">emmo_version</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">value</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -4596,7 +4637,7 @@ context manager exits.</p>
 
 
 <h3 id="tripper.triplestore.Triplestore.add" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triple</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triple</span><span class="p">,</span> <span class="n">emmo_version</span><span class="o">=</span><span class="s1">'registry'</span><span class="p">)</span></code>
 
 
 <a href="#tripper.triplestore.Triplestore.add" class="headerlink" title="Permanent link">&para;</a></h3>
@@ -4604,12 +4645,16 @@ context manager exits.</p>
     <div class="doc doc-contents ">
 
       <p>Add <code>triple</code> to triplestore.</p>
+<p>See <code>add_triples()</code> for a description of the arguments.</p>
 
         <details class="quote">
           <summary>Source code in <code>tripper/triplestore.py</code></summary>
-          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triple</span><span class="p">:</span> <span class="n">Triple</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Add `triple` to triplestore."""</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">add_triples</span><span class="p">([</span><span class="n">triple</span><span class="p">])</span>
+          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triple</span><span class="p">:</span> <span class="n">Triple</span><span class="p">,</span> <span class="n">emmo_version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"registry"</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Add `triple` to triplestore.</span>
+
+<span class="sd">    See `add_triples()` for a description of the arguments.</span>
+<span class="sd">    """</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">add_triples</span><span class="p">([</span><span class="n">triple</span><span class="p">],</span> <span class="n">emmo_version</span><span class="o">=</span><span class="n">emmo_version</span><span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
@@ -5107,7 +5152,7 @@ two first arguments and adds the <code>property_name</code> argument.</p>
 
 
 <h3 id="tripper.triplestore.Triplestore.add_triples" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">add_triples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triples</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">add_triples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triples</span><span class="p">,</span> <span class="n">emmo_version</span><span class="o">=</span><span class="s1">'registry'</span><span class="p">)</span></code>
 
 
 <a href="#tripper.triplestore.Triplestore.add_triples" class="headerlink" title="Permanent link">&para;</a></h3>
@@ -5131,20 +5176,49 @@ two first arguments and adds the <code>property_name</code> argument.</p>
         <td><code>triples</code></td>
         <td><code>Iterable[Triple]</code></td>
         <td><p>A sequence of <code>(s, p, o)</code> tuples to add to the
-triplestore.</p></td>
+triplestore.
+If the object is a pint quantity, it is converted to a
+blank node representing an individual of the
+corresponding EMMO quantity class.</p></td>
         <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>emmo_version</code></td>
+        <td><code>str</code></td>
+        <td><p>Which EMMO version the representation of pint
+quantities should be valid for.  Should be one of:
+- "registry": The EMMO version used by the unit registry.
+- "triplestore": The EMMO version loaded into this
+  triplestore.
+- An explicit EMMO version.  Ex: "1.0.3".
+See <code>tripper.units.units.emmo_quantity_triples()</code>.</p></td>
+        <td><code>&#39;registry&#39;</code></td>
       </tr>
   </tbody>
 </table>
         <details class="quote">
           <summary>Source code in <code>tripper/triplestore.py</code></summary>
-          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add_triples</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">triples</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Triple</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add_triples</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span> <span class="n">triples</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Triple</span><span class="p">],</span> <span class="n">emmo_version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"registry"</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Add a sequence of triples.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        triples: A sequence of `(s, p, o)` tuples to add to the</span>
 <span class="sd">            triplestore.</span>
+<span class="sd">            If the object is a pint quantity, it is converted to a</span>
+<span class="sd">            blank node representing an individual of the</span>
+<span class="sd">            corresponding EMMO quantity class.</span>
+<span class="sd">        emmo_version: Which EMMO version the representation of pint</span>
+<span class="sd">            quantities should be valid for.  Should be one of:</span>
+<span class="sd">            - "registry": The EMMO version used by the unit registry.</span>
+<span class="sd">            - "triplestore": The EMMO version loaded into this</span>
+<span class="sd">              triplestore.</span>
+<span class="sd">            - An explicit EMMO version.  Ex: "1.0.3".</span>
+<span class="sd">            See `tripper.units.units.emmo_quantity_triples()`.</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">Quantity</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">triples</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_quantities</span><span class="p">(</span><span class="n">triples</span><span class="p">,</span> <span class="n">emmo_version</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">add_triples</span><span class="p">(</span><span class="n">triples</span><span class="p">)</span>
 </code></pre></div>
         </details>

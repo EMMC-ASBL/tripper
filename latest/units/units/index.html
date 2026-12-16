@@ -753,10 +753,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#quantities-as-literals" class="md-nav__link">
+  <a href="#accessing-quantities-in-a-triplestore" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quantities as literals
+        Accessing quantities in a triplestore
       
     </span>
   </a>
@@ -764,10 +764,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#accessing-quantities-in-a-triplestore" class="md-nav__link">
+  <a href="#quantities-as-objects-in-triples" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Accessing quantities in a triplestore
+        Quantities as objects in triples
       
     </span>
   </a>
@@ -2051,10 +2051,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#quantities-as-literals" class="md-nav__link">
+  <a href="#accessing-quantities-in-a-triplestore" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quantities as literals
+        Accessing quantities in a triplestore
       
     </span>
   </a>
@@ -2062,10 +2062,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#accessing-quantities-in-a-triplestore" class="md-nav__link">
+  <a href="#quantities-as-objects-in-triples" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Accessing quantities in a triplestore
+        Quantities as objects in triples
       
     </span>
   </a>
@@ -2304,27 +2304,6 @@ For example:</p>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">ureg</span><span class="o">.</span><span class="n">get_quantity</span><span class="p">(</span><span class="n">iso80000Ref</span><span class="o">=</span><span class="s2">"3-9.1"</span><span class="p">)</span>  <span class="c1"># also acceleration</span>
 <span class="o">&lt;</span><span class="n">Quantity</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="s1">'MetrePerSquareSecond'</span><span class="p">)</span><span class="o">&gt;</span>
 </code></pre></div>
-<h3 id="quantities-as-literals">Quantities as literals<a class="headerlink" href="#quantities-as-literals" title="Permanent link">&para;</a></h3>
-<p>Quantities are also understood by the <a href="../../api_reference/literal/#tripper.literal.Literal">Literal</a> constructor</p>
-<div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">literal</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">(</span><span class="n">pressure</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">literal</span>
-<span class="n">Literal</span><span class="p">(</span><span class="s1">'101325 Pa'</span><span class="p">,</span> <span class="n">datatype</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo#EMMO_799c067b_083f_4365_9452_1f1433b03676'</span><span class="p">)</span>
-
-<span class="c1"># Check the label of the datatype</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper</span><span class="w"> </span><span class="kn">import</span> <span class="n">EMMO</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">EMMO</span><span class="o">.</span><span class="n">_get_labels</span><span class="p">(</span><span class="n">literal</span><span class="o">.</span><span class="n">datatype</span><span class="p">)</span>
-<span class="p">[</span><span class="s1">'SIQuantityDatatype'</span><span class="p">]</span>
-</code></pre></div>
-<p>which uses the <code>emmo:SIQuantityDatatype</code> datatype.
-The <a href="../../api_reference/literal/#tripper.literal.Literal.value">Literal.value</a> property and <a href="../../api_reference/literal/#tripper.literal.Literal.n3">Literal.n3()</a> method can be used to convert back to a quantity or represent it in N3 notation:</p>
-<div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">literal</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">(</span><span class="n">pressure</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">literal</span><span class="o">.</span><span class="n">value</span>
-<span class="o">&lt;</span><span class="n">Quantity</span><span class="p">(</span><span class="mi">101325</span><span class="p">,</span> <span class="s1">'Pascal'</span><span class="p">)</span><span class="o">&gt;</span>
-
-<span class="o">&gt;&gt;&gt;</span> <span class="n">literal</span><span class="o">.</span><span class="n">n3</span><span class="p">()</span>
-<span class="s1">'"101325 Pa"^^&lt;https://w3id.org/emmo#EMMO_799c067b_083f_4365_9452_1f1433b03676&gt;'</span>
-</code></pre></div>
 <h3 id="accessing-quantities-in-a-triplestore">Accessing quantities in a triplestore<a class="headerlink" href="#accessing-quantities-in-a-triplestore" title="Permanent link">&para;</a></h3>
 <p>Lets do a small calculation using the quantities constructed above:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">mean_speed</span> <span class="o">=</span> <span class="n">length</span> <span class="o">/</span> <span class="n">time</span>
@@ -2349,16 +2328,19 @@ will be an individual of the class <code>emmo:Speed</code>.</p>
 <span class="nd">@prefix</span> <span class="n">xsd</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">http</span><span class="p">:</span><span class="o">//</span><span class="n">www</span><span class="o">.</span><span class="n">w3</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="mi">2001</span><span class="o">/</span><span class="n">XMLSchema</span><span class="c1">#&gt; .</span>
 <span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
 <span class="p">:</span><span class="n">MeanSpeed</span> <span class="n">a</span> <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_81369540_1b0e_471b_9bae_6801af22800e</span> <span class="p">;</span>
-    <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_8ef3cd6d_ae58_4a8d_9fc0_ad8f49015cd0</span> <span class="p">[</span> <span class="n">a</span> <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa</span> <span class="p">;</span>
-            <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_faf79f53_749d_40b2_807c_d34244c192f4</span> <span class="mf">1.388889e+00</span> <span class="p">]</span> <span class="p">;</span>
+    <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_b6292331_94af_4f00_976b_ea55960c2f1c</span> <span class="mf">1.388889e+00</span> <span class="p">;</span>
     <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569</span> <span class="n">emmo</span><span class="p">:</span><span class="n">MetrePerSecond</span> <span class="o">.</span>
 <span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
 <span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
 </code></pre></div>
-<p>By default <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.save_quantity">ureg.save_quantity()</a> saves the quantity as an individual with a numerical part (<code>emmo:hasNumericalPart</code> and <code>emmo:numberValue</code>) and a unit (<code>emmo:hasMeasurementUnit</code>).
+<p>By default <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.save_quantity">ureg.save_quantity()</a> saves the quantity as an individual with a value (<code>emmo:dataValue</code>) and a unit (<code>emmo:hasMeasurementUnit</code>).
 The value is converted to a unit in the ontology with <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.Quantity.to_ontology_units">to_ontology_units()</a>.
+If the <code>type</code> argument is not given, the type is the EMMO quantity class corresponding to the unit (like <code>emmo:Length</code> for metres), with <code>emmo:PhysicalQuantity</code> as fallback.
 With <code>tbox=True</code>, the quantity is instead saved as a class.</p>
-<p>With EMMO 1.0.3 and earlier (see <a href="#emmo-versions">EMMO versions</a>), the quantity is by default saved using the <code>emmo:SIQuantityDatatype</code> datatype, which was removed in EMMO 1.0.4.</p>
+<p>The <code>emmo_version</code> argument selects the version of EMMO that the representation should be valid for.
+It can be <code>"registry"</code> (the EMMO version of the unit registry, which is the default), <code>"triplestore"</code> (the EMMO version loaded into the triplestore) or an explicit version, like <code>"1.0.3"</code>.
+With EMMO 1.0.3 and earlier (see <a href="#emmo-versions">EMMO versions</a>), the value is by default saved with the nested structure (<code>emmo:hasNumericalPart</code> relating the quantity to an <code>emmo:Numerical</code> with an <code>emmo:numberValue</code>) and the unit with <code>emmo:hasReferencePart</code>.
+The nested structure can also be selected explicitly with <code>nested=True</code>.</p>
 <p>Loading a quantity from the triplestore can be with <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.load_quantity">ureg.load_quantity()</a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">q</span> <span class="o">=</span> <span class="n">ureg</span><span class="o">.</span><span class="n">load_quantity</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">iri</span><span class="o">=</span><span class="n">NS</span><span class="o">.</span><span class="n">MeanSpeed</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">q</span>
@@ -2367,6 +2349,37 @@ With <code>tbox=True</code>, the quantity is instead saved as a class.</p>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">q</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"km/h"</span><span class="p">)</span>
 <span class="o">&lt;</span><span class="n">Quantity</span><span class="p">(</span><span class="mf">5.0</span><span class="p">,</span> <span class="s1">'KiloMetre / Hour'</span><span class="p">)</span><span class="o">&gt;</span>
 </code></pre></div>
+<h3 id="quantities-as-objects-in-triples">Quantities as objects in triples<a class="headerlink" href="#quantities-as-objects-in-triples" title="Permanent link">&para;</a></h3>
+<p>A pint quantity used as the object of a triple is converted to a blank node representing an individual of the corresponding EMMO quantity class:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">ts2</span> <span class="o">=</span> <span class="n">Triplestore</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"rdflib"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">EX</span> <span class="o">=</span> <span class="n">ts2</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"ex"</span><span class="p">,</span> <span class="s2">"http://example.com/"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">_</span> <span class="o">=</span> <span class="n">ts2</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"emmo"</span><span class="p">,</span> <span class="s2">"https://w3id.org/emmo#"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">ts2</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">EX</span><span class="o">.</span><span class="n">experiment</span><span class="p">,</span> <span class="n">EX</span><span class="o">.</span><span class="n">pressure</span><span class="p">,</span> <span class="n">pressure</span><span class="p">))</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="n">ts2</span><span class="o">.</span><span class="n">serialize</span><span class="p">())</span>
+<span class="nd">@prefix</span> <span class="n">emmo</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">w3id</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="n">emmo</span><span class="c1">#&gt; .</span>
+<span class="nd">@prefix</span> <span class="n">ex</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">http</span><span class="p">:</span><span class="o">//</span><span class="n">example</span><span class="o">.</span><span class="n">com</span><span class="o">/&gt;</span> <span class="o">.</span>
+<span class="nd">@prefix</span> <span class="n">xsd</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">http</span><span class="p">:</span><span class="o">//</span><span class="n">www</span><span class="o">.</span><span class="n">w3</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="mi">2001</span><span class="o">/</span><span class="n">XMLSchema</span><span class="c1">#&gt; .</span>
+<span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
+<span class="n">ex</span><span class="p">:</span><span class="n">experiment</span> <span class="n">ex</span><span class="p">:</span><span class="n">pressure</span> <span class="p">[</span> <span class="n">a</span> <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_50a44256_9dc5_434b_bad4_74a4d9a29989</span> <span class="p">;</span>
+            <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_b6292331_94af_4f00_976b_ea55960c2f1c</span> <span class="mi">101325</span> <span class="p">;</span>
+            <span class="n">emmo</span><span class="p">:</span><span class="n">EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569</span> <span class="n">emmo</span><span class="p">:</span><span class="n">Pascal</span> <span class="p">]</span> <span class="o">.</span>
+<span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="n">BLANKLINE</span><span class="o">&gt;</span>
+</code></pre></div>
+<p>The blank node is an individual of <code>emmo:Pressure</code>, with <code>emmo:dataValue</code> and <code>emmo:hasMeasurementUnit</code>.
+The <code>emmo_version</code> argument of <a href="../../api_reference/triplestore/#tripper.triplestore.Triplestore.add_triples">Triplestore.add_triples()</a> works as for <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.save_quantity">ureg.save_quantity()</a>.</p>
+<p>The quantity can be loaded back with <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.load_quantity">ureg.load_quantity()</a>:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">ureg</span><span class="o">.</span><span class="n">load_quantity</span><span class="p">(</span><span class="n">ts2</span><span class="p">,</span> <span class="n">ts2</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">EX</span><span class="o">.</span><span class="n">experiment</span><span class="p">,</span> <span class="n">EX</span><span class="o">.</span><span class="n">pressure</span><span class="p">))</span>
+<span class="o">&lt;</span><span class="n">Quantity</span><span class="p">(</span><span class="mf">101325.0</span><span class="p">,</span> <span class="s1">'Pascal'</span><span class="p">)</span><span class="o">&gt;</span>
+</code></pre></div>
+<p>Quantities may also be used as values in <a href="../../datadoc/introduction/">data documentation</a>.
+If the keyword has a class as range, the blank node will be an individual of that class.</p>
+<div class="admonition note">
+<p class="admonition-title">Deprecated: quantities as literals</p>
+<p>Representing quantities as literals with the <code>emmo:SIQuantityDatatype</code> datatype (e.g. <code>Literal(pressure)</code>) and the <code>emmo:hasSIQuantityValue</code> property is deprecated, since they were removed in EMMO 1.0.4.
+It still works, but emits a <code>DeprecationWarning</code>.
+This also applies to the <code>si_datatype</code> argument of <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.save_quantity">ureg.save_quantity()</a>.</p>
+</div>
 <h2 id="emmo-versions">EMMO versions<a class="headerlink" href="#emmo-versions" title="Permanent link">&para;</a></h2>
 <p>By default, units are loaded from EMMO 1.1.0.
 Use the <code>emmo_version</code> option to load units from another version of EMMO:</p>
@@ -2388,8 +2401,8 @@ It should import EMMO to get the default units.</p>
 <p>where <code>url</code> is the URL or file path to the ontology and <code>name</code> is a, preferred versioned, name for the custom ontology used for caching.</p>
 <p>Typically you create the unit registry when initialising your application.
 After creating it, you can call the <a href="../../api_reference/units/units/#tripper.units.units.UnitRegistry.set_as_default">set_as_default()</a> method.</p>
-<div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">ureg</span><span class="o">.</span><span class="n">set_as_default</span><span class="p">()</span>  <span class="c1"># doctest: +ELLIPSIS</span>
-<span class="o">&lt;</span><span class="n">tripper</span><span class="o">.</span><span class="n">units</span><span class="o">.</span><span class="n">units</span><span class="o">.</span><span class="n">UnitRegistry</span> <span class="nb">object</span> <span class="n">at</span> <span class="mi">0</span><span class="n">x</span><span class="o">...&gt;</span>
+<div class="language-python highlight"><pre><span></span><code><span class="c1"># Returns the previous default unit registry (or None)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">previous</span> <span class="o">=</span> <span class="n">ureg</span><span class="o">.</span><span class="n">set_as_default</span><span class="p">()</span>
 </code></pre></div>
 <p>This will allow to retrieve the custom unit register from anywhere in your application using the <a href="../../api_reference/units/units/#tripper.units.units.get_ureg">get_ureg()</a> function</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_ureg</span>

@@ -4345,7 +4345,7 @@ measured on a given sample:</p>
 
 
 <h2 id="tripper.datadoc.dataset.store" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">store</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s1">'ddoc:datadoc'</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">restrictions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">unknown_key</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">store</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s1">'ddoc:datadoc'</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">restrictions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">unknown_key</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">emmo_version</span><span class="o">=</span><span class="s1">'registry'</span><span class="p">)</span></code>
 
 
 <a href="#tripper.datadoc.dataset.store" class="headerlink" title="Permanent link">&para;</a></h2>
@@ -4454,6 +4454,16 @@ to call <code>infer_restriction_types()</code>.</p></td>
 resolve relative IRIs. (I.e. Not valid URLs).</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>emmo_version</code></td>
+        <td><code>str</code></td>
+        <td><p>Which EMMO version the representation of pint
+quantities should be valid for.  Should be one of:
+- "registry": The EMMO version used by the unit registry.
+- "triplestore": The EMMO version loaded into <code>ts</code>.
+- An explicit EMMO version.  Ex: "1.0.3".</p></td>
+        <td><code>&#39;registry&#39;</code></td>
+      </tr>
   </tbody>
 </table>
 <p><strong>Returns:</strong></p>
@@ -4491,6 +4501,7 @@ by the <code>context</code> or <code>keywords</code> arguments.</p>
     <span class="n">restrictions</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">baseiri</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">unknown_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
+    <span class="n">emmo_version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"registry"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Store documentation of a resource to a triplestore.</span>
 
@@ -4529,6 +4540,11 @@ by the <code>context</code> or <code>keywords</code> arguments.</p>
 <span class="sd">            to call `infer_restriction_types()`.</span>
 <span class="sd">        baseiri: If given, it will be used as a base iri to</span>
 <span class="sd">            resolve relative IRIs. (I.e. Not valid URLs).</span>
+<span class="sd">        emmo_version: Which EMMO version the representation of pint</span>
+<span class="sd">            quantities should be valid for.  Should be one of:</span>
+<span class="sd">            - "registry": The EMMO version used by the unit registry.</span>
+<span class="sd">            - "triplestore": The EMMO version loaded into `ts`.</span>
+<span class="sd">            - An explicit EMMO version.  Ex: "1.0.3".</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        A copy of `source` updated to valid JSON-LD.</span>
@@ -4550,6 +4566,11 @@ by the <code>context</code> or <code>keywords</code> arguments.</p>
         <span class="n">copy</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># we are calling update_context() below</span>
     <span class="p">)</span>
     <span class="n">context</span><span class="o">.</span><span class="n">sync_prefixes</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">emmo_version</span> <span class="o">==</span> <span class="s2">"triplestore"</span><span class="p">:</span>
+        <span class="c1"># pylint: disable=import-outside-toplevel</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.units.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_emmo_version</span>
+
+        <span class="n">emmo_version</span> <span class="o">=</span> <span class="n">get_emmo_version</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
     <span class="n">doc</span> <span class="o">=</span> <span class="n">told</span><span class="p">(</span>
         <span class="n">source</span><span class="p">,</span>
         <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
@@ -4557,6 +4578,7 @@ by the <code>context</code> or <code>keywords</code> arguments.</p>
         <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">,</span>
         <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
         <span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">,</span>
+        <span class="n">emmo_version</span><span class="o">=</span><span class="n">emmo_version</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">update_context</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
 
@@ -4628,7 +4650,7 @@ by the <code>context</code> or <code>keywords</code> arguments.</p>
 
 
 <h2 id="tripper.datadoc.dataset.told" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">told</span><span class="p">(</span><span class="n">descr</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s1">'ddoc:datadoc'</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">told</span><span class="p">(</span><span class="n">descr</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s1">'ddoc:datadoc'</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">emmo_version</span><span class="o">=</span><span class="s1">'registry'</span><span class="p">)</span></code>
 
 
 <a href="#tripper.datadoc.dataset.told" class="headerlink" title="Permanent link">&para;</a></h2>
@@ -4642,6 +4664,7 @@ by the <code>context</code> or <code>keywords</code> arguments.</p>
 <li>expand IRIs and substitute @id and @type in <code>statements</code> keyword</li>
 <li>expand IRIs and substitute @id and @type in <code>mappings</code> keyword</li>
 <li>insert mappings from <code>mappingURL</code> keyword (uses <code>mappingFormat</code>)</li>
+<li>convert pint quantities to anonymous EMMO quantity individuals</li>
 </ul>
 
 <p><strong>Parameters:</strong></p>
@@ -4690,6 +4713,15 @@ data documentation <code>descr</code>.</p></td>
 or included in the JSON-LD context.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>emmo_version</code></td>
+        <td><code>str</code></td>
+        <td><p>Which EMMO version the representation of pint
+quantities should be valid for.  Should be either "registry"
+(the EMMO version used by the unit registry) or an explicit
+EMMO version.  Ex: "1.0.3".</p></td>
+        <td><code>&#39;registry&#39;</code></td>
+      </tr>
   </tbody>
 </table>
 <p><strong>Returns:</strong></p>
@@ -4716,6 +4748,7 @@ or included in the JSON-LD context.</p></td>
     <span class="n">keywords</span><span class="p">:</span> <span class="n">Keywords</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">Context</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">prefixes</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">emmo_version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"registry"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AttrDict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return an updated copy of data description `descr` as valid JSON-LD.</span>
 
@@ -4725,6 +4758,7 @@ or included in the JSON-LD context.</p></td>
 <span class="sd">    - expand IRIs and substitute @id and @type in `statements` keyword</span>
 <span class="sd">    - expand IRIs and substitute @id and @type in `mappings` keyword</span>
 <span class="sd">    - insert mappings from `mappingURL` keyword (uses `mappingFormat`)</span>
+<span class="sd">    - convert pint quantities to anonymous EMMO quantity individuals</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        descr: Documenting of one or several resources to be represented as</span>
@@ -4737,6 +4771,10 @@ or included in the JSON-LD context.</p></td>
 <span class="sd">            data documentation `descr`.</span>
 <span class="sd">        prefixes: Dict with prefixes in addition to those known in keywords</span>
 <span class="sd">            or included in the JSON-LD context.</span>
+<span class="sd">        emmo_version: Which EMMO version the representation of pint</span>
+<span class="sd">            quantities should be valid for.  Should be either "registry"</span>
+<span class="sd">            (the EMMO version used by the unit registry) or an explicit</span>
+<span class="sd">            EMMO version.  Ex: "1.0.3".</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        Dict with an updated copy of `descr` as valid JSON-LD.</span>
@@ -4827,6 +4865,7 @@ or included in the JSON-LD context.</p></td>
         <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">,</span>
         <span class="n">root</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">hasid</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">emmo_version</span><span class="o">=</span><span class="n">emmo_version</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div>
         </details>
