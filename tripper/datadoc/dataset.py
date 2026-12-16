@@ -44,6 +44,7 @@ from tripper import (
     OWL,
     RDF,
     RDFS,
+    XSD,
     Literal,
     Namespace,
     Triplestore,
@@ -60,7 +61,7 @@ from tripper.datadoc.errors import (
 from tripper.datadoc.keywords import Keywords, get_keywords
 from tripper.datadoc.utils import add, asseq, get, getlabel, iriname
 from tripper.errors import NamespaceError
-from tripper.literal import Quantity
+from tripper.literal import Quantity, SIQuantityDatatype
 from tripper.utils import (
     AttrDict,
     as_python,
@@ -102,8 +103,6 @@ LITERAL_TYPES: tuple = (
     bytes,
     bytearray,
 )
-if Quantity:
-    LITERAL_TYPES += (Quantity,)
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +136,7 @@ def told(
     keywords: Keywords | None = None,
     context: Context | None = None,
     prefixes: dict | None = None,
+    emmo_version: str = "registry",
 ) -> AttrDict:
     """Return an updated copy of data description `descr` as valid JSON-LD.
 
@@ -146,6 +146,7 @@ def told(
     - expand IRIs and substitute @id and @type in `statements` keyword
     - expand IRIs and substitute @id and @type in `mappings` keyword
     - insert mappings from `mappingURL` keyword (uses `mappingFormat`)
+    - convert pint quantities to anonymous EMMO quantity individuals
 
     Arguments:
         descr: Documenting of one or several resources to be represented as
@@ -158,6 +159,10 @@ def told(
             data documentation `descr`.
         prefixes: Dict with prefixes in addition to those known in keywords
             or included in the JSON-LD context.
+        emmo_version: Which EMMO version the representation of pint
+            quantities should be valid for.  Should be either "registry"
+            (the EMMO version used by the unit registry) or an explicit
+            EMMO version.  Ex: "1.0.3".
 
     Returns:
         Dict with an updated copy of `descr` as valid JSON-LD.
@@ -248,6 +253,7 @@ def told(
         context=context,
         root=True,
         hasid=False,
+        emmo_version=emmo_version,
     )
 
 
@@ -258,11 +264,27 @@ def _told(
     context: Context,
     root: bool = False,  # true at first recursive call
     hasid: bool = True,  # whether description has an @id
+    emmo_version: str = "registry",
 ):
     """Recursive help function for told()."""
 
     def torange(kw):
         return keywords[kw].range if kw in keywords else None
+
+    def quantity(q, rng):
+        """Return pint quantity `q` as a JSON-LD node object.
+
+        The node is an individual of `rng` if it is a class, otherwise of
+        the EMMO quantity class corresponding to the unit of `q`."""
+        # pylint: disable=import-outside-toplevel
+        from tripper.units.units import emmo_quantity_jsonld
+
+        qtype = context.expand(rng) if rng else None
+        if qtype and qtype.startswith(
+            (str(XSD), str(RDF), str(RDFS), str(OWL))
+        ):
+            qtype = None
+        return emmo_quantity_jsonld(q, type=qtype, emmo_version=emmo_version)
 
     def addsuperclasses(d, cls):
         """Add `cls` and its superclasses to key "@type" in dict `d`."""
@@ -307,11 +329,17 @@ def _told(
     if isinstance(descr, (str, int, float, bool)):
         return descr
 
+    if Quantity and isinstance(descr, Quantity):
+        return quantity(descr, type)
+
     if isinstance(descr, LITERAL_TYPES):
         return str(Literal(descr))
 
     if isinstance(descr, list):
-        lst = [_told(token, type, keywords, context) for token in descr]
+        lst = [
+            _told(token, type, keywords, context, emmo_version=emmo_version)
+            for token in descr
+        ]
         return {"@graph": lst} if root else lst
 
     if not isinstance(descr, dict):
@@ -353,7 +381,7 @@ def _told(
         if k in ("@context", "@id", "@type"):
             pass
         elif k == "@graph":
-            d[k] = _told(v, type, keywords, context)
+            d[k] = _told(v, type, keywords, context, emmo_version=emmo_version)
         elif k == "mappingURL":
             for url in get(descr, k):
                 with Triplestore("rdflib") as ts:
@@ -383,15 +411,31 @@ def _told(
         #
         elif isinstance(v, (str, int, float, bool, None.__class__)):
             d[k] = v
+        elif Quantity and isinstance(v, Quantity):
+            datatype = keywords[k].get("datatype") if k in keywords else None
+            if datatype and context.expand(datatype) == SIQuantityDatatype:
+                # Deprecated. Literal() emits a DeprecationWarning
+                d[k] = str(Literal(v))
+            elif datatype:
+                raise InvalidDatadocError(
+                    f"Datatype property '{k}' cannot have a pint quantity "
+                    f"as value: {v!r}"
+                )
+            else:
+                d[k] = quantity(v, torange(k))
         elif isinstance(v, LITERAL_TYPES):
             d[k] = str(Literal(v))
         elif isinstance(v, list):
-            d[k] = _told(v, torange(k), keywords, context)
+            d[k] = _told(
+                v, torange(k), keywords, context, emmo_version=emmo_version
+            )
         elif isinstance(v, dict):
             if k in keywords and "datatype" in keywords[k]:
                 d[k] = v
             else:
-                d[k] = _told(v, torange(k), keywords, context)
+                d[k] = _told(
+                    v, torange(k), keywords, context, emmo_version=emmo_version
+                )
         elif isinstance(v, tuple(Literal.datatypes)):
             # Other values supported by Literal (e.g. datetime) are
             # converted to the text that represents them in RDF
@@ -419,6 +463,7 @@ def store(
     restrictions: dict | None = None,
     baseiri: str | None = None,
     unknown_key: str = "raise",
+    emmo_version: str = "registry",
 ) -> dict:
     """Store documentation of a resource to a triplestore.
 
@@ -457,6 +502,11 @@ def store(
             to call `infer_restriction_types()`.
         baseiri: If given, it will be used as a base iri to
             resolve relative IRIs. (I.e. Not valid URLs).
+        emmo_version: Which EMMO version the representation of pint
+            quantities should be valid for.  Should be one of:
+            - "registry": The EMMO version used by the unit registry.
+            - "triplestore": The EMMO version loaded into `ts`.
+            - An explicit EMMO version.  Ex: "1.0.3".
 
     Returns:
         A copy of `source` updated to valid JSON-LD.
@@ -478,6 +528,11 @@ def store(
         copy=True,  # we are calling update_context() below
     )
     context.sync_prefixes(ts)
+    if emmo_version == "triplestore":
+        # pylint: disable=import-outside-toplevel
+        from tripper.units.units import get_emmo_version
+
+        emmo_version = get_emmo_version(ts)
     doc = told(
         source,
         type=type,
@@ -485,6 +540,7 @@ def store(
         keywords=keywords,
         context=context,
         prefixes=prefixes,
+        emmo_version=emmo_version,
     )
     update_context(doc, context)
 
