@@ -26,6 +26,7 @@ NUMERICAL = f"{EMMO}EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa"
 NUMBER_VALUE = f"{EMMO}EMMO_faf79f53_749d_40b2_807c_d34244c192f4"
 HAS_PROPERTY = f"{EMMO}EMMO_e1097637_70d2_4895_973f_2396f04fa204"
 LENGTH = f"{EMMO}EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac"
+UNIT_ONE = f"{EMMO}EMMO_5ebd5e01_0ed3_49a2_a30d_cd05cbe72978"
 
 PREFIXES = """
 @prefix kb: <https://example.com/kb/> .
@@ -184,12 +185,57 @@ def test_quantity_node():
         HAS_NUMERICAL_PART: {"@type": NUMERICAL, NUMBER_VALUE: 0.25},
         HAS_REFERENCE_PART: {"@id": f"{EMMO}Metre"},
     }
-    # Dimensionless, without range
+    # Dimensionless, without range.  Without units, the type defaults to
+    # emmo:PhysicalQuantity
     qv = QuantityValue(Literal("2", datatype=XSD.double), "1")
     assert p.quantity_node(qv, "1.1.0") == {
         "@type": f"{EMMO}EMMO_02c0621e_a527_4790_8a0f_2bb51973c819",
         DATA_VALUE: 2.0,
+        HAS_MEASUREMENT_UNIT: {"@id": UNIT_ONE},
     }
+    assert p.quantity_node(qv, "1.0.3")[HAS_REFERENCE_PART] == {
+        "@id": UNIT_ONE
+    }
+
+
+def test_dimensionless():
+    """Test dimensionless quantities."""
+    from tripper.units import get_ureg
+
+    p = Profile(
+        prefixes={"emmo": EMMO, "kb": "https://example.com/kb/"},
+        headers=[
+            {"header": "n", "mapsTo": "emmo:hasProperty", "unit": "1"},
+            {"header": "m", "mapsTo": "emmo:hasProperty", "unit": "-"},
+            {
+                "header": "f",
+                "mapsTo": "emmo:hasProperty",
+                "range": "emmo:VolumeFraction",
+                "unit": "emmo:UnitOne",
+            },
+        ],
+    )
+    p.validate()
+    assert p.resolve_unit("emmo:UnitOne") == "1"
+    assert p.resolve_unit(UNIT_ONE) == "1"
+
+    # Without range, the type is emmo:ISQDimensionlessQuantity
+    [q] = p.process("n", "1.5")
+    node = p.quantity_node(q, "1.1.0")
+    assert node["@type"] == p.resolve_iri("emmo:ISQDimensionlessQuantity")
+    assert node["@type"].startswith(f"{EMMO}EMMO_")
+    assert node[HAS_MEASUREMENT_UNIT] == {"@id": UNIT_ONE}
+    [q] = p.process("f", "0.3")
+    assert p.quantity_node(q, "1.1.0")["@type"] == p.resolve_iri(
+        "emmo:VolumeFraction"
+    )
+
+    # Roundtrip via the triplestore
+    ts = save(p, ["@id", "n"], [["kb:a", "1.5"]])
+    qnode = ts.value("https://example.com/kb/a", HAS_PROPERTY)
+    q = get_ureg().load_quantity(ts, qnode)
+    assert q.m == 1.5
+    assert str(q.u) == "dimensionless"
 
 
 def test_resolve_emmo_version():

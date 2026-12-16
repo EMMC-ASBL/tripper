@@ -104,6 +104,12 @@ _STRIPPED_FIELDS = {
 }
 
 _EMMO_NAMESPACE = "https://w3id.org/emmo"
+
+# emmo:UnitOne and emmo:ISQDimensionlessQuantity.  The same as
+# tripper.units.units.UNIT_ONE, but defined here since tripper.units
+# requires pint.
+_UNIT_ONE = f"{_EMMO_NAMESPACE}#EMMO_5ebd5e01_0ed3_49a2_a30d_cd05cbe72978"
+_ISQ_DIMENSIONLESS = f"{_EMMO_NAMESPACE}#ISQDimensionlessQuantity"
 _RESTRICTION_TYPE_RE = re.compile(r"(some|only|value|\d+|(min|max) +\d+)")
 _LANGUAGE_RE = re.compile(r"@[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*")
 _VERSION_RE = re.compile(r"\d+(\.\d+)+([.+-][0-9A-Za-z.+-]*)?")
@@ -826,14 +832,16 @@ class Profile:
             loc: Location (`header` and `row`) for the report.
 
         Returns:
-            The (expanded) unit IRI.  "1" is returned for dimensionless.
-            If the unit cannot be resolved, it is returned unchanged.
+            The (expanded) unit IRI.  "1" is returned for dimensionless,
+            including `emmo:UnitOne`.  If the unit cannot be resolved, it
+            is returned unchanged.
         """
         unit = _normalise_unit(unit)
         if unit == "1":
             return unit
         if is_uri(unit) or is_curie(unit):
-            return self.expand(unit)
+            iri = self.resolve_iri(unit)
+            return "1" if iri == _UNIT_ONE else self.expand(unit)
         if self._get_units() is None:
             return unit
         try:
@@ -861,6 +869,8 @@ class Profile:
         """Return a list of error messages for the unit of `hdr`."""
         if self._get_units() is None or not hdr.unit:
             return []
+        if self.resolve_unit(hdr.unit) == "1":
+            return []  # dimensionless
         try:
             info = self._unit_info(hdr.unit)
         except LookupError as exc:
@@ -1108,7 +1118,9 @@ class Profile:
             emmo_version: The EMMO version.  See `resolve_emmo_version()`.
 
         Returns:
-            A dict.  No unit is included for dimensionless quantities.
+            A dict.  Dimensionless quantities (unit "1") get the unit
+            `emmo:UnitOne` and, if `value.quantity` is not given, the type
+            `emmo:ISQDimensionlessQuantity`.
         """
         from tripper.units.units import (
             DATA_VALUE,
@@ -1134,9 +1146,10 @@ class Profile:
                 "@type": NUMERICAL,
                 NUMBER_VALUE: number,
             }
-        if value.unit != "1":
-            unitprop = HAS_MEASUREMENT_UNIT if flat else HAS_REFERENCE_PART
-            node[unitprop] = {"@id": value.unit}
+        unitprop = HAS_MEASUREMENT_UNIT if flat else HAS_REFERENCE_PART
+        node[unitprop] = {
+            "@id": _UNIT_ONE if value.unit == "1" else value.unit
+        }
         if node["@type"] is None:
             node["@type"] = PHYSICAL_QUANTITY
         return node
@@ -1144,8 +1157,11 @@ class Profile:
     def _quantity_type(self, value: "QuantityValue") -> "Optional[str]":
         """Return the quantity class corresponding to the unit of `value`,
         or None if it cannot be determined."""
+        if value.unit == "1":
+            # emmo:ISQDimensionlessQuantity, if it exists in this version
+            return self._resolve_emmo_label(_ISQ_DIMENSIONLESS)
         units = self._get_units()
-        if value.unit == "1" or not hasattr(units, "get_quantity_type"):
+        if not hasattr(units, "get_quantity_type"):
             return None
         try:
             return units.get_quantity_type(value.unit)

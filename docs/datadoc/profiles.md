@@ -86,7 +86,7 @@ A row in the headers table does not need to specify all fields.
 | propertyType | "object", "data" or "annotation". See [Range and property type](#range-and-property-type). |  |
 | restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some |
 | conformance | "mandatory", "recommended" or "optional". A missing value for a mandatory header is an error and for a recommended header a warning. | optional |
-| unit | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1` or `-` means dimensionless. | |
+| unit | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1`, `-` or `emmo:UnitOne` means dimensionless. | |
 | sep | If given, the cell is multivalued and is split with this separator. | |
 | maxCount | Maximum number of values. Checked after splitting. | |
 | strip | Whether to strip white-spaces from the cell and from each value after splitting. | true |
@@ -188,6 +188,7 @@ Some details:
 
 - **Quantities**: A header with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
   How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *about*.
+  Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
 - **EMMO labels**: EMMO terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`.
   They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
   [Profile.validate()] reports EMMO labels that cannot be resolved.
