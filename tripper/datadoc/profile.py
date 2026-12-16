@@ -1610,8 +1610,17 @@ class Profile:
         from openpyxl import Workbook
 
         wb = Workbook()
-        ws = wb.active
-        ws.title = "about"
+        wb.remove(wb.active)
+        self.write_sheets(wb)
+        wb.save(path)
+
+    def write_sheets(self, wb: "Any") -> None:
+        """Add the sheets `about`, `prefixes` and `headers` to `wb`.
+
+        Arguments:
+            wb: An openpyxl workbook.
+        """
+        ws = wb.create_sheet("about")
         ws.append(["keyword", "value"])
         for key, value in self.about.items():
             ws.append([key, value])
@@ -1631,7 +1640,6 @@ class Profile:
         ws.append(names)
         for r in rows:
             ws.append([_excel_value(r.get(name)) for name in names])
-        wb.save(path)
 
 
 # ----------------------------------------------------------------------

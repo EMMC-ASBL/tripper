@@ -8,8 +8,7 @@ The concepts behind profiles are explained in the [user guide for profiles].
 !!! note "Work in progress"
 
     Profiles are being implemented in phases (see [issue #606]).
-    Steps 1-7 below work with the current version of tripper.
-    Step 8 shows how profiles are expected to be used once the command-line tools are in place.
+    Profiles will replace the keywords module and the selection of mappings with *theme*.
 
 
 Step 1: Start with your documentation table
@@ -358,22 +357,61 @@ Some things to note about the generated RDF:
 - A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
-Step 8: Generate documentation (planned)
-----------------------------------------
-!!! note "Planned"
+Step 8: Use the command-line tool
+---------------------------------
+The [datadoc] command-line tool has a `profile` subcommand for working with profiles.
 
-    This step shows how profiles are expected to be used in the next phase of [issue #606].
-    The commands below do not work yet.
-
-The profile can also be used to generate documentation of the headers, an Excel template for new documentation tables, SHACL shapes for validation of the produced RDF, a JSON-LD context and R2RML mappings:
+Validate a profile and, optionally, documentation tables against it:
 
 ```console
-datadoc profile validate wooden_box.xlsx boxes.xlsx
-datadoc profile doc wooden_box.xlsx
-datadoc profile template wooden_box.xlsx
-datadoc profile shacl wooden_box.xlsx
-datadoc profile convert wooden_box.xlsx wooden_box.json
+$ datadoc profile validate wooden_box.xlsx boxes.csv
+Profile wooden_box.xlsx: ok
+Table boxes.csv: ok
 ```
+
+All problems in the tables are listed, and the exit status is non-zero if there are errors.
+
+Populate a triplestore from a documentation table and dump the result to a turtle file:
+
+```console
+$ datadoc add --profile wooden_box.xlsx boxes.csv --dump boxes.ttl
+```
+
+For an Excel workbook with the sheets `about`, `prefixes` and `headers`, `--profile` can be left out.
+
+
+Step 9: Generate documentation and other artefacts
+--------------------------------------------------
+A profile is a single source of truth from which several things can be generated:
+
+```console
+$ datadoc profile doc wooden_box.xlsx                  # wooden_box.md and wooden_box.html
+$ datadoc profile template wooden_box.xlsx -o boxes.xlsx
+$ datadoc profile shacl wooden_box.xlsx -o shapes.ttl
+$ datadoc profile context wooden_box.xlsx -o context.json
+$ datadoc profile r2rml wooden_box.xlsx --table=boxes -o mapping.ttl
+$ datadoc profile convert wooden_box.xlsx wooden_box.json
+```
+
+- `doc` generates Markdown documentation of the headers, with an overview table and one section for each header, and a standalone HTML page with all fields in one wide table.
+- `template` generates an empty documentation table in Excel, with dropdowns for headers with `choices`, comments with the `usageNote` of each header and highlighted mandatory headers.
+  This is where the users see the documentation, while they fill in data.
+- `shacl` generates SHACL shapes for validating the produced RDF.
+- `context` generates a JSON-LD context for documentation tables.
+- `r2rml` generates an R2RML mapping for a SQL table with the same columns as a documentation table, e.g. for virtualisation with Ontop.
+- `convert` converts a profile between Excel and JSON.
+  Profiles are typically authored in Excel and published as JSON.
+
+The same functionality is available in Python, from the `tripper.datadoc.generate` subpackage:
+
+```python
+>>> from tripper.datadoc.generate import generate_markdown
+>>> print(generate_markdown(profile).splitlines()[0])
+# Wooden box profile
+
+```
+
+See the [user guide for profiles] for details about what is generated.
 
 
 
@@ -385,3 +423,4 @@ datadoc profile convert wooden_box.xlsx wooden_box.json
 [Profile.process()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.process
 [ValidationReport]: api_reference/datadoc/profile.md#tripper.datadoc.profile.ValidationReport
 [TableDoc]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
+[datadoc]: tools/datadoc.md

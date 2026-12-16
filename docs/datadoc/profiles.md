@@ -9,8 +9,7 @@ For a hands-on introduction, see the [profile tutorial].
 !!! note "Work in progress"
 
     Profiles are being implemented in phases (see [issue #606]).
-    The current version supports creating, loading, saving and validating profiles, checking documentation tables against them and generating RDF from documentation tables.
-    Generation of documentation, Excel templates, SHACL and R2RML mappings will follow.
+    The current version supports creating, loading, saving and validating profiles, checking documentation tables against them, generating RDF from documentation tables and generating documentation, Excel templates, SHACL, JSON-LD contexts and R2RML mappings from profiles.
     Profiles will replace the keywords module and the selection of mappings with *theme*.
 
 
@@ -204,6 +203,72 @@ Some details:
   The profile takes precedence over the context.
 
 
+Generating documentation and other artefacts
+--------------------------------------------
+The `tripper.datadoc.generate` subpackage generates the following from a profile.
+They are also available with the `datadoc profile` command (see [datadoc]).
+
+| Function | Command | Output |
+|---|---|---|
+| [generate_markdown()] | `datadoc profile doc` | Markdown documentation |
+| [generate_html()] | `datadoc profile doc` | Standalone HTML page |
+| [generate_template()] | `datadoc profile template` | Excel template for documentation tables |
+| [generate_shacl()] | `datadoc profile shacl` | SHACL shapes |
+| [generate_context()] | `datadoc profile context` | JSON-LD context |
+| [generate_r2rml()] | `datadoc profile r2rml` | R2RML mapping |
+
+### Documentation
+The Markdown documentation starts with the *about* metadata and the prefixes, followed by an overview table with the most important fields (`header`, `description`, `mapsTo`, `range`, `conformance` and `unit`) and one section per header with all its fields.
+An inferred `propertyType` is marked as "(inferred)".
+Table cells are written with inline HTML, so the documentation renders the same on GitHub and with MkDocs.
+
+The HTML page shows all fields of all headers in one wide table, which is convenient for reviewing a profile.
+The Markdown documentation links to it, if it is generated at the same time.
+
+### Excel template
+The template is an empty documentation table with one column per header.
+Mandatory headers are highlighted in bold with a red background and recommended headers with a yellow background.
+Headers with `choices` get a dropdown.
+For multivalued headers (with `sep`) other values are also accepted, since a cell may combine several choices.
+Each header has a comment with its `usageNote`.
+Use the `fields` argument (`--field` on the command line) to show other fields, and `headers` (`--header`) to select the columns.
+
+With `include_profile=True` (`--include-profile`), the sheets `about`, `prefixes` and `headers` are added, such that the filled-in template can be read with `TableDoc.parse_excel()` without giving the profile.
+
+### SHACL
+The shapes validate the RDF produced from documentation tables.
+The documented resources are targeted with `sh:targetClass`.
+The target classes are by default the `default` and `choices` of the `@type` header, and may be given explicitly (`--target-class`).
+The fields are mapped as follows:
+
+| Field | SHACL |
+|---|---|
+| `mapsTo` | `sh:path`, or `[sh:inversePath ...]` with `inverse` |
+| `conformance=mandatory` | `sh:minCount 1` |
+| `conformance=recommended` | `sh:minCount 1` in a separate shape with `sh:severity sh:Warning` |
+| `maxCount` | `sh:maxCount` |
+| `pattern`, `regex` | `sh:pattern` |
+| `choices` | `sh:in` |
+| `range` | `sh:datatype` for datatypes, `sh:languageIn` for language tags and `sh:class` for quantities |
+| nested headers | `sh:node` with a shape for the nested resource |
+
+Headers with `range=owl:Class` are left out, since their values are written as OWL restrictions.
+
+### JSON-LD context
+The context is the one used for generating RDF (see [Profile.get_context()]).
+It is generated from the profile when needed and should not be published alongside the profile, since the profile is the single source of truth.
+
+### R2RML
+The R2RML mapping maps a SQL table with one column per header to the same RDF as a documentation table with the same content.
+This allows virtualisation of a database, e.g. with [Ontop].
+The subject is taken from the `@id` column, using the `iri` template of the `@id` header if it is given.
+Quantities give blank nodes whose labels include the value, so that no node is created for empty values.
+Values are not expanded, so IRIs must be stored as full IRIs (or as values for an `iri` template), not as CURIEs.
+
+Multivalued headers (with `sep`), nested headers, headers with `inverse` and headers with `range=owl:Class` are not supported.
+They are listed in a `ProfileWarning` and in an `rdfs:comment` on the triples map.
+
+
 Patterns
 --------
 A pattern is a simple alternative to a regular expression.
@@ -270,3 +335,11 @@ Publishing profiles
 [Profile.get_restrictions()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_restrictions
 [Profile.table_to_dicts()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.table_to_dicts
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
+[datadoc]: ../tools/datadoc.md
+[Ontop]: https://ontop-vkg.org/
+[generate_markdown()]: ../api_reference/datadoc/generate/markdown.md#tripper.datadoc.generate.markdown.generate_markdown
+[generate_html()]: ../api_reference/datadoc/generate/html.md#tripper.datadoc.generate.html.generate_html
+[generate_template()]: ../api_reference/datadoc/generate/excel.md#tripper.datadoc.generate.excel.generate_template
+[generate_shacl()]: ../api_reference/datadoc/generate/shacl.md#tripper.datadoc.generate.shacl.generate_shacl
+[generate_context()]: ../api_reference/datadoc/generate/context.md#tripper.datadoc.generate.context.generate_context
+[generate_r2rml()]: ../api_reference/datadoc/generate/r2rml.md#tripper.datadoc.generate.r2rml.generate_r2rml
