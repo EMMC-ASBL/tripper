@@ -45,7 +45,13 @@ from tripper.namespace import (
     Namespace,
     get_cachedir,
 )
-from tripper.utils import expand_iri, is_curie, is_uri, split_iri
+from tripper.utils import (
+    expand_iri,
+    is_curie,
+    is_uri,
+    prefix_iri,
+    split_iri,
+)
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Iterable, Sequence
@@ -1035,7 +1041,11 @@ class Profile:
         resolved = self._resolve_label(expanded)
         if resolved is not None:
             return resolved
-        report.error(f"unknown {_term_kind(expanded)}", value=iri, **loc)
+        report.error(
+            f"unknown {_term_kind(expanded)}",
+            value=prefix_iri(expanded, self._iri_prefixes()),
+            **loc,
+        )
         return expanded
 
     def _label_namespace(self, iri: str) -> "Optional[Namespace]":

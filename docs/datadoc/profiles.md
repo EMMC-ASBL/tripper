@@ -4,7 +4,7 @@ Profiles
 
 A *profile* describes the headers of *documentation tables*: what each column represents, how it maps to RDF and what values it accepts.
 This page describes the concepts behind profiles.
-For a hands-on introduction, see the [profile tutorial].
+For a hands-on introduction, see the [profile tutorial] (with the command-line tool) and the [profile Python tutorial].
 
 > [!NOTE]
 > **Profiles replace keywords and themes.**
@@ -375,6 +375,7 @@ Publishing profiles
 
 
 [profile tutorial]: ../profile-tutorial.md
+[profile Python tutorial]: ../profile-python-tutorial.md
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace

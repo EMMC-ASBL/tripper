@@ -89,6 +89,7 @@ nav:
   - Home: index.md
   - Tutorial: tutorial.md
   - Profile tutorial: profile-tutorial.md
+  - Profile Python tutorial: profile-python-tutorial.md
   - Backend discovery: backend_discovery.md
   - Tools:
     - datadoc: tools/datadoc.md

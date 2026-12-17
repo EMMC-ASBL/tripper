@@ -5,8 +5,9 @@ Profile tutorial - documenting a measurement
 
 ![Measuring the density of a beer with a hydrometer](figs/beer-density.svg)
 
-This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
+This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile with the [datadoc] command-line tool to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the [user guide for profiles].
+The [profile Python tutorial] shows how to do the same from Python.
 
 > [!NOTE]
 > **Profiles replace keywords and themes.**
@@ -134,258 +135,47 @@ The three tables can be stored in two ways:
   The profile of this tutorial is available in the [docs/examples/density/] directory.
 
 
-Step 4: Load the profile
-------------------------
-A profile is loaded with [Profile.load()]:
+Step 4: Validate the profile and the documentation table
+--------------------------------------------------------
+The [datadoc] command-line tool has a `profile` subcommand for working with profiles.
+In the following, we assume that the profile is stored as CSV files in the directory `density` and the documentation table in the file `measurement.csv`, as in [docs/examples/].
 
-```python
-from tripper.datadoc import Profile
+Validate the profile and, optionally, documentation tables against it:
 
-profile = Profile.load("density.xlsx")  # Excel
-profile = Profile.load("density")  # directory with CSV files
+```console
+$ datadoc profile validate density measurement.csv
+Profile density: ok
+Table measurement.csv: ok
 ```
 
-`Profile.load()` also accepts a JSON file, a URL or a CURIE whose prefix you provide:
+The profile is checked first, including that the units are known, that they match the range and that labels like `emmo:Density` can be resolved.
+Then each documentation table is checked against the profile.
+All problems are listed, and the exit status is non-zero if there are errors.
+For example, a table with a misspelled density, an unknown EMMO class and a participant without a prefix gives:
 
-```python
-profile = Profile.load(
-    "pf:density.json",
-    prefixes={"pf": "https://example.com/profiles/"},
-)
-```
-
-Profiles loaded from a URL are cached, so they also work offline.
-
-In this tutorial we create the profile directly in Python instead.
-A prefix with options is given as a dict with the namespace IRI and the options.
-The headers are given as a list of dicts, one for each row of the headers table:
-
-```python
->>> from tripper.datadoc import Profile
->>> profile = Profile(
-...     about={
-...         "iri": "https://example.com/profiles/density",
-...         "title": "Density measurement profile",
-...         "version": "0.1.0",
-...     },
-...     prefixes={
-...         "kb": "https://example.com/kb/",
-...         "dcterms": "http://purl.org/dc/terms/",
-...         "emmo": {
-...             "iri": "https://w3id.org/emmo#",
-...             "label_annotations": True,
-...             "check": True,
-...         },
-...         "foaf": "http://xmlns.com/foaf/0.1/",
-...     },
-...     headers=[
-...         {
-...             "header": "hasParticipant",
-...             "mapsTo": "emmo:hasParticipant",
-...             "sep": ";",
-...         },
-...         {
-...             "header": "density",
-...             "mapsTo": "emmo:hasProperty",
-...             "range": "emmo:Density",
-...             "unit": "kg/m3",
-...         },
-...         {
-...             "header": "creator",
-...             "mapsTo": "dcterms:creator",
-...             "range": "foaf:Agent",
-...         },
-...         {
-...             "header": "name",
-...             "mapsTo": "foaf:name",
-...             "range": "xsd:string",
-...         },
-...     ],
-... )
->>> profile
-<Profile 'Density measurement profile' with 4 headers>
-
-```
-
-The profile can be saved as JSON, Excel or CSV with [Profile.save()]:
-
-```python
-profile.save("density.json")
-profile.save("density.xlsx")
-profile.save("density", format="csv")  # directory with CSV files
+```console
+$ datadoc profile validate density errors.csv
+Profile density: ok
+errors.csv: error: row 2, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')
+errors.csv: error: row 3, header '@type': unknown EMMO term (value: 'emmo:Hydrometer')
+errors.csv: error: row 4, header 'hasParticipant': value is neither an IRI nor a CURIE (value: 'beer')
+ValidationError: documentation tables have errors
 ```
 
 
-Step 5: Validate the profile
-----------------------------
-A profile is checked when it is created.
-All problems are reported together, with the row in the headers table where they occur:
-
-```python
->>> from tripper.datadoc.errors import ProfileError
->>> try:
-...     Profile(
-...         headers=[
-...             {"header": "name", "range": "@en", "unit": "m"},
-...             {"header": "temperature", "conformance": "required"},
-...         ],
-...     )
-... except ProfileError as exc:
-...     print(exc)
-Invalid profile:
-  - headers row 2 ('name'): unit 'm' given together with language tag '@en' as range
-  - headers row 3 ('temperature'): invalid conformance 'required'. Should be one of: mandatory, recommended, optional
-
-```
-
-Units are not checked when the profile is created, since that requires loading the units from EMMO.
-Call [Profile.validate()] to also check that the units are known, that they match the range and that EMMO labels can be resolved:
-
-```python
->>> profile.validate()
-
-```
-
-
-Step 6: Check the cells of a documentation table
-------------------------------------------------
-[Profile.process()] processes a cell value for a given header.
-It splits the cell, expands CURIEs, runs the checks and converts the values:
-
-```python
->>> profile.process("@id", "kb:beer")
-['https://example.com/kb/beer']
-
->>> profile.process("hasParticipant", "kb:beer; kb:hydrometer")
-['https://example.com/kb/beer', 'https://example.com/kb/hydrometer']
-
->>> [density] = profile.process("density", "1052")
->>> density.value
-Literal('1052.0', datatype='http://www.w3.org/2001/XMLSchema#double')
-
->>> density.unit
-'https://w3id.org/emmo#KilogramPerCubicMetre'
-
->>> density.quantity
-'https://w3id.org/emmo#EMMO_06448f64_8db6_4304_8b2c_e785dba82044'
-
-```
-
-Note that the quantity class `emmo:Density` is resolved to its real IRI in EMMO.
-This is done for all EMMO terms referred to by their labels.
-
-A header in the documentation table may override some fields with *bracket options*.
-For example, `hasParticipant[sep=|]` uses `|` as separator and `density[unit=g/cm3]` gives the density in gram per cubic centimetre:
-
-```python
->>> profile.process("hasParticipant[sep=|]", "kb:beer|kb:hydrometer")
-['https://example.com/kb/beer', 'https://example.com/kb/hydrometer']
-
->>> profile.process("density[unit=g/cm3]", "1.052")[0].unit
-'https://w3id.org/emmo#GramPerCubicCentiMetre'
-
-```
-
-Invalid values raise a `ValidationError`.
-To check a whole table, pass a [ValidationReport] instead.
-It collects all problems, so that they can be reported together:
-
-```python
->>> from tripper.datadoc.profile import ValidationReport
->>> table = [
-...     {"@id": "kb:beer", "density": "1052"},
-...     {"@id": "kb:measurement", "density": "heavy", "hasParticipant": "beer"},
-... ]
->>> report = ValidationReport()
->>> for row, cells in enumerate(table, start=2):
-...     for header in ("@id", "density", "hasParticipant"):
-...         values = profile.process(
-...             header, cells.get(header), row=row, report=report
-...         )
->>> print(report)
-error: row 3, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')
-error: row 3, header 'hasParticipant': value is neither an IRI nor a CURIE (value: 'beer')
-
-```
-
-Headers can be made stricter with the fields `conformance`, `pattern`, `regex`, `choices` and `maxCount`.
-For example, the following header requires an ISO date:
-
-```python
->>> dates = Profile(
-...     prefixes={"dcterms": "http://purl.org/dc/terms/"},
-...     headers=[
-...         {
-...             "header": "issued",
-...             "mapsTo": "dcterms:issued",
-...             "range": "xsd:date",
-...             "conformance": "mandatory",
-...             "pattern": "####-##-##",
-...             "maxCount": 1,
-...         },
-...     ],
-... )
->>> dates.process("issued", "2026-12-15")
-[Literal('2026-12-15', datatype='http://www.w3.org/2001/XMLSchema#date')]
-
-```
-
-
-Step 7: Generate RDF
+Step 5: Generate RDF
 --------------------
-Pass the profile to [TableDoc] with the `profile` argument.
-The headers and rows of the table are given as lists:
+Populate a triplestore from a documentation table and dump the result to a turtle file:
 
-```python
->>> from tripper import Triplestore
->>> from tripper.datadoc import TableDoc
->>> td = TableDoc(
-...     headers=["@id", "@type", "hasParticipant", "density", "creator.name"],
-...     data=[
-...         ["kb:beer", "emmo:Liquid", "", "1052", "Carlsberg"],
-...         ["kb:hydrometer", "emmo:MeasuringInstrument", "", "", "Acme Inc"],
-...         ["kb:measurement", "emmo:Measurement", "kb:beer; kb:hydrometer", "", ""],
-...     ],
-...     profile=profile,
-... )
->>> ts = Triplestore("rdflib")
->>> doc = td.save(ts)
-
+```console
+$ datadoc add --profile density measurement.csv --dump measurement.ttl
 ```
 
-The triplestore now contains the RDF shown in step 1:
+The file `measurement.ttl` now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. `emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a` for `emmo:hasParticipant`.
+The table is validated against the profile before anything is added to the triplestore.
 
-```python
->>> KB = ts.namespaces["kb"]
->>> EMMO = ts.namespaces["emmo"]
->>> sorted(ts.objects(KB.measurement, EMMO.hasParticipant))
-['https://example.com/kb/beer', 'https://example.com/kb/hydrometer']
-
->>> quantity = ts.value(KB.beer, EMMO.hasProperty)
->>> ts.value(quantity, EMMO.hasMeasurementUnit)
-'https://w3id.org/emmo#KilogramPerCubicMetre'
-
-```
-
-Since the `emmo` prefix has label lookup (see step 3), `ts.namespaces["emmo"]` is the namespace object of the profile, and `EMMO.hasParticipant` gives the real IRI of `emmo:hasParticipant`.
-
-The table is validated against the profile before anything is written to the triplestore.
-All problems are reported together in a `ValidationError`.
-
-In practice, the documentation table is often a CSV file or an Excel sheet.
-Give the profile with the `profile` argument:
-
-```python
-td = TableDoc.parse_csv("measurement.csv", profile="density")
-td.save(ts)
-```
-
-If an Excel workbook has the sheets `about`, `prefixes` and `headers`, the profile is picked up automatically, and the first other sheet is read as the documentation table:
-
-```python
-td = TableDoc.parse_excel("measurement.xlsx")
-td.save(ts)
-```
+For an Excel workbook with the sheets `about`, `prefixes` and `headers`, `--profile` can be left out.
+Use the `--backend` and `--triplestore` options of [datadoc] to add the RDF to a persistent triplestore instead of an in-memory store.
 
 Some things to note about the generated RDF:
 
@@ -395,30 +185,7 @@ Some things to note about the generated RDF:
 - A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
-Step 8: Use the command-line tool
----------------------------------
-The [datadoc] command-line tool has a `profile` subcommand for working with profiles.
-
-Validate a profile and, optionally, documentation tables against it:
-
-```console
-$ datadoc profile validate density measurement.csv
-Profile density: ok
-Table measurement.csv: ok
-```
-
-All problems in the tables are listed, and the exit status is non-zero if there are errors.
-
-Populate a triplestore from a documentation table and dump the result to a turtle file:
-
-```console
-$ datadoc add --profile density measurement.csv --dump measurement.ttl
-```
-
-For an Excel workbook with the sheets `about`, `prefixes` and `headers`, `--profile` can be left out.
-
-
-Step 9: Generate documentation and other artefacts
+Step 6: Generate documentation and other artefacts
 --------------------------------------------------
 A profile is a single source of truth from which several things can be generated:
 
@@ -440,15 +207,6 @@ $ datadoc profile convert density density.xlsx
 - `convert` converts a profile between Excel, JSON and CSV.
   Profiles are typically authored in Excel or CSV and published as JSON.
 
-The same functionality is available in Python, from the `tripper.datadoc.generate` subpackage:
-
-```python
->>> from tripper.datadoc.generate import generate_markdown
->>> print(generate_markdown(profile).splitlines()[0])
-# Density measurement profile
-
-```
-
 See the [user guide for profiles] for details about what is generated.
 
 
@@ -456,15 +214,10 @@ See the [user guide for profiles] for details about what is generated.
 [user guide for profiles]: datadoc/profiles.md
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
 [measurement.csv]: examples/measurement.csv
-[density profile]: examples/density/headers.csv
 [docs/examples/density/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/density
-[Profile.load()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
-[Profile.save()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
-[Profile.validate()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
-[Profile.process()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.process
-[ValidationReport]: api_reference/datadoc/profile.md#tripper.datadoc.profile.ValidationReport
 [tripper.Namespace]: api_reference/namespace.md#tripper.namespace.Namespace
-[TableDoc]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [datadoc]: tools/datadoc.md
 [headers table]: #step-2-describe-the-headers
 [fields of a header]: ../datadoc/profiles/#fields-of-a-header
+[profile Python tutorial]: profile-python-tutorial.md
+[docs/examples/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples
