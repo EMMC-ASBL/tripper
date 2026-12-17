@@ -6,8 +6,6 @@ Profile Python tutorial — documenting a measurement
 This tutorial shows how the [profile tutorial] can be reproduced from Python.
 It uses the same example: the density of a beer measured with a hydrometer.
 Read steps 1–3 of the [profile tutorial] first, since they introduce the documentation table, the headers table and the prefixes and about tables.
-The steps below have the same numbers as in the profile tutorial, starting with step 3.
-Step 4 is split into substeps, since Python gives finer control over validation.
 
 The table below shows how the `datadoc` commands of the profile tutorial map to Python:
 
@@ -21,6 +19,10 @@ The table below shows how the `datadoc` commands of the profile tutorial map to 
 | `datadoc profile context`         | `generate_context()`                                     |
 | `datadoc profile r2rml`           | `generate_r2rml()`                                       |
 | `datadoc profile convert`         | [Profile.load()] and [Profile.save()]                    |
+
+
+The step numbering follows the [profile tutorial], such that each step here does the same as the step with the same number there.
+Steps 1–3 are combined into one step, since they all describe the profile, and step 4 is split into substeps 4a–4c, since Python gives finer control over validation.
 
 
 Step 1-3: Load or create the profile
