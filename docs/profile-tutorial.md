@@ -142,6 +142,12 @@ The three tables can be stored in two ways:
   CSV files are easy to review in pull requests and are rendered as tables on GitHub.
   The profile of this tutorial is available in the [docs/examples/density/] directory.
 
+> [!NOTE]
+> **Documentation tables can be stored together with the profile.**
+> An Excel workbook with a profile may have additional sheets with one or more documentation tables.
+> Likewise, the directory with the CSV files of a profile may contain additional CSV files with documentation tables.
+> The profile only reads the sheets or files `about`, `prefixes` and `headers`, and ignores the rest.
+
 
 Step 4: Validate the profile and the documentation table
 --------------------------------------------------------
@@ -232,8 +238,8 @@ See the [user guide for profiles] for details about what is generated.
 [tripper.Namespace]: api_reference/namespace.md#tripper.namespace.Namespace
 [datadoc]: tools/datadoc.md
 [headers table]: #step-2-describe-the-headers
-[fields of a header]: datadoc/profiles.md#fields-of-a-header
-[keys in about]: datadoc/profiles.md#keys-in-about
+[fields of a header]: datadoc/profiles.md#headers
+[keys in about]: datadoc/profiles.md#about
 [profile Python tutorial]: profile-python-tutorial.md
 [docs/examples/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples
 [docs/examples/generated/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/generated
