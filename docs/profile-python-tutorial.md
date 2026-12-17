@@ -22,7 +22,6 @@ The table below shows how the `datadoc` commands of the profile tutorial map to 
 
 
 The step numbering follows the [profile tutorial], such that each step here does the same as the step with the same number there.
-Steps 1–3 are combined into one step, since they all describe the profile, and step 4 is split into substeps 4a–4c, since Python gives finer control over validation.
 
 
 Step 1-3: Load or create the profile
@@ -312,6 +311,14 @@ Literal('5.0', datatype='http://www.w3.org/2001/XMLSchema#double')
 
 Since the `emmo` prefix has label lookup (see step 3 of the [profile tutorial]), `ts.namespaces["emmo"]` is the namespace object of the profile, and `EMMO.hasParticipant` gives the real IRI of `emmo:hasParticipant`.
 
+Save the RDF to a turtle file with:
+
+```python
+ts.serialize("measurement.ttl")
+```
+
+The result is the same as with `datadoc add` in the [profile tutorial], see [measurement.ttl].
+
 The table is validated against the profile before anything is written to the triplestore.
 All problems are reported together in a `ValidationError` (see step 4c).
 
@@ -319,7 +326,7 @@ In practice, the documentation table is often a CSV file or an Excel sheet.
 Give the profile with the `profile` argument:
 
 ```python
-td = TableDoc.parse_csv("measurement.csv", profile="density")
+td = TableDoc.parse_csv("measurement.csv", profile="density/")
 td.save(ts)
 ```
 
@@ -369,8 +376,19 @@ context = generate_context(profile)  # str with JSON
 mapping = generate_r2rml(profile, "measurement")  # Triplestore
 
 shapes.serialize("shapes.ttl")
+mapping.serialize("mapping.ttl")
 ```
 <!-- fmt:on -->
+
+The generated files are the same as in the [profile tutorial], and are available in [docs/examples/generated/]:
+
+- `generate_markdown()`: [density.md]
+- `generate_html()`: [density.html]
+- `generate_template()`: [measurement.xlsx]
+- `generate_shacl()`: [shapes.ttl]
+- `generate_context()`: [context.json]
+- `generate_r2rml()`: [mapping.ttl]
+- `Profile.save()`: [density.xlsx] and [density.json] (like `datadoc profile convert`)
 
 See the [user guide for profiles] for details about what is generated.
 
@@ -388,3 +406,13 @@ See the [user guide for profiles] for details about what is generated.
 [TableDoc.parse_csv()]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc.parse_csv
 [TableDoc.save()]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc.save
 [TableDoc.asdicts()]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc.asdicts
+[docs/examples/generated/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/generated
+[measurement.ttl]: examples/generated/measurement.ttl
+[density.md]: examples/generated/density.md
+[density.html]: examples/generated/density.html
+[measurement.xlsx]: examples/generated/measurement.xlsx
+[shapes.ttl]: examples/generated/shapes.ttl
+[context.json]: examples/generated/context.json
+[mapping.ttl]: examples/generated/mapping.ttl
+[density.xlsx]: examples/generated/density.xlsx
+[density.json]: examples/generated/density.json
