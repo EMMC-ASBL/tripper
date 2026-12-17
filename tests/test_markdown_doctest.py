@@ -28,6 +28,7 @@ network_files = {
     "datadoc/customisation.md",
     "datadoc/documenting-a-resource.md",
     "datadoc/fetching-resources-from-a-triplestore.md",
+    "profile-tutorial.md",  # loads EMMO for label lookup
     "tutorial.md",
 }
 

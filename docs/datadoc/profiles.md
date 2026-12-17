@@ -56,7 +56,7 @@ Structure of a profile
 A profile has three parts:
 
 - ***about***: metadata as keyword-value pairs (see [Keys in about](#keys-in-about)).
-- ***prefixes***: prefix-namespace pairs.
+- ***prefixes***: prefix-namespace pairs, with optional *options* for label lookup (see [Prefixes](#prefixes)).
   The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
 - ***headers***: one row per header, with the fields described below.
 
@@ -69,6 +69,50 @@ CSV files are easy to review in pull requests and are rendered as tables on GitH
 See [docs/examples/density/](../examples/density/headers.csv) for an example.
 
 A profile is published as a single JSON document with the keys `about`, `prefixes` and `headers`.
+
+
+Prefixes
+--------
+The *prefixes* table has the columns:
+
+| Column | Description |
+|--------|-------------|
+| prefix | The prefix, e.g. `emmo`. |
+| namespace | The namespace IRI, e.g. `https://w3id.org/emmo#`. |
+| options | Optional arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`, e.g. `label_annotations=true&check=true`. |
+| comment | Optional comment, only for humans. |
+
+A prefix with options becomes a [tripper.Namespace] object in `Profile.prefixes` and `Profile.get_prefixes()`, created with the given arguments.
+Other prefixes are strings.
+The allowed options are:
+
+| Option | Description |
+|--------|-------------|
+| label_annotations | `true` to look up terms by their labels (`skos:prefLabel`, `rdfs:label` and `skos:altLabel`), or the label annotations to use, separated by `\|`, e.g. `skos:prefLabel\|rdfs:label`. |
+| check | `true` to report terms that are not in the ontology as errors. |
+| triplestore | URL to load the ontology from. Defaults to the namespace IRI. |
+| format | Format of the ontology loaded from `triplestore`. |
+| reload | `true` to reload the ontology, even if the labels are cached. |
+| cachename | Name of the cache file for the labels. |
+
+Label lookup makes it possible to refer to terms by their labels, both in the profile and in documentation tables, e.g. `emmo:Density` instead of `emmo:EMMO_06448f64_8db6_4304_8b2c_e785dba82044`.
+The labels are resolved when generating RDF and by [Profile.validate()], which loads the ontology.
+Creating a profile and expanding prefixes never load ontologies.
+
+Without options for the `emmo` prefix, EMMO labels are still resolved, using the EMMO ontology that the units are loaded from (see `emmoVersion` in [Keys in about](#keys-in-about)).
+
+In JSON, a prefix with options is written as an object with the namespace IRI and the options:
+
+```json
+"prefixes": {
+  "kb": "https://example.com/kb/",
+  "emmo": {
+    "namespace": "https://w3id.org/emmo#",
+    "label_annotations": true,
+    "check": true
+  }
+}
+```
 
 
 Fields of a header
@@ -190,9 +234,10 @@ Some details:
 - **Quantities**: A header with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
   How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *about*.
   Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
-- **EMMO labels**: EMMO terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`.
+- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes](#prefixes)).
+  EMMO labels are always resolved.
   They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
-  [Profile.validate()] reports EMMO labels in the profile that cannot be resolved, and EMMO labels in cell values that cannot be resolved are reported as errors when the table is validated.
+  [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.
 - **Nested resources**: The range of the parent header gives the type of a nested resource.
   A nested resource is only created if at least one of its cells is filled.
 - **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
@@ -332,6 +377,7 @@ Publishing profiles
 [profile tutorial]: ../profile-tutorial.md
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
+[tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
 [Profile.validate()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
 [Profile.get_context()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_context
 [Profile.get_restrictions()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_restrictions

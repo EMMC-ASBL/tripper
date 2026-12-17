@@ -34,9 +34,17 @@ from tripper.datadoc.errors import (
     ValidationWarning,
 )
 from tripper.datadoc.pattern import match_pattern, pattern_to_regex
-from tripper.errors import TripperError
+from tripper.errors import NoSuchIRIError, TripperError
 from tripper.literal import Literal
-from tripper.namespace import OWL, RDF, RDFS, XSD, get_cachedir
+from tripper.namespace import (
+    OWL,
+    RDF,
+    RDFS,
+    SKOS,
+    XSD,
+    Namespace,
+    get_cachedir,
+)
 from tripper.utils import expand_iri, is_curie, is_uri, split_iri
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -55,6 +63,25 @@ BUILTIN_PREFIXES = {
     "owl": str(OWL),
     "xsd": str(XSD),
 }
+
+#: Arguments of `tripper.Namespace` that may be given in the `options`
+#: column of the prefixes table.
+NAMESPACE_OPTIONS = (
+    "label_annotations",
+    "check",
+    "reload",
+    "triplestore",
+    "format",
+    "cachename",
+)
+
+#: The label annotations used by `tripper.Namespace` for
+#: `label_annotations=True`.
+_DEFAULT_LABEL_ANNOTATIONS = (
+    str(SKOS.prefLabel),
+    str(RDF.label),
+    str(SKOS.altLabel),
+)
 
 CONFORMANCE_VALUES = ("mandatory", "recommended", "optional")
 PROPERTY_TYPES = ("object", "data", "annotation")
@@ -410,7 +437,7 @@ class Header:
             prefix = value.split(":", 1)[0]
             prefixes = profile.get_prefixes() if profile else BUILTIN_PREFIXES
             if prefix in prefixes:
-                return expand_iri(value, prefixes)
+                return _expand(value, profile)
             if not self.iri:
                 raise ValueError(f"undefined prefix '{prefix}'")
         if self.iri:
@@ -538,7 +565,16 @@ class Profile:
         headers: Sequence of `Header` objects or dicts describing the
             headers.  The dicts correspond to the rows of the *headers*
             table.
-        prefixes: Dict mapping prefixes to namespaces.
+        prefixes: Dict mapping prefixes to namespaces.  A namespace may
+            be given as a string with its IRI, as a `tripper.Namespace`
+            object or as a dict with the key "namespace" (the IRI) and
+            arguments for creating a `tripper.Namespace` object, e.g.
+            `{"namespace": "https://w3id.org/emmo#",
+            "label_annotations": True, "check": True}`.  Allowed
+            arguments are listed in `NAMESPACE_OPTIONS`.  The arguments
+            may also be given as a string with the key "options", e.g.
+            `"label_annotations=true&check=true"`, as in the `options`
+            column of the prefixes table.
         about: Dict with metadata for the profile.
         units: Object used for resolving unit symbols, normally a
             `tripper.units.units.Units` instance.  If None, a `Units`
@@ -558,14 +594,23 @@ class Profile:
         units: "Any" = None,
     ) -> None:
         self.about: dict = dict(about) if about else {}
-        self.prefixes: dict = dict(prefixes) if prefixes else {}
         self.headers: dict[str, Header] = {}
         self._rows: dict[str, int] = {}
         self._units = units
         self._unit_cache: dict[str, AttrDict] = {}
         self._iri_cache: dict[str, Optional[str]] = {}
+        self._failed_namespaces: set[str] = set()
 
         errors: list[str] = []
+
+        #: Dict mapping prefixes to namespaces.  The namespaces are either
+        #: strings or `tripper.Namespace` objects.
+        self.prefixes: dict[str, Union[str, Namespace]] = {}
+        #: Dict mapping prefixes to the arguments used for creating their
+        #: `tripper.Namespace` objects.
+        self.prefix_options: dict[str, dict] = {}
+        self._set_prefixes(prefixes or {}, errors)
+
         for i, h in enumerate(headers or ()):
             row = i + 2  # row 1 is the field names in the headers table
             hdr = h if isinstance(h, Header) else _parse_row(h, row, errors)
@@ -613,13 +658,62 @@ class Profile:
         except ProfileError:
             return False  # reported by validate()
 
+    def _set_prefixes(self, prefixes: dict, errors: "list[str]") -> None:
+        """Set `self.prefixes` and `self.prefix_options` from `prefixes`.
+
+        See the `prefixes` argument of `Profile`.  Errors are appended to
+        `errors`.
+        """
+        # The namespace IRIs, used for expanding CURIEs in the options
+        iris = {}
+        for prefix, value in prefixes.items():
+            if isinstance(value, dict):
+                iris[prefix] = _to_str(value.get("namespace")).strip()
+                if not iris[prefix]:
+                    errors.append(f"prefix '{prefix}': missing namespace")
+            else:
+                iris[prefix] = str(value).strip()
+        curie_prefixes = {**BUILTIN_PREFIXES, **iris}
+
+        for prefix, value in prefixes.items():
+            if isinstance(value, Namespace):
+                self.prefixes[prefix] = value
+                self.prefix_options[prefix] = _namespace_options(value)
+                continue
+            if not isinstance(value, dict):
+                self.prefixes[prefix] = iris[prefix]
+                continue
+            messages: list[str] = []
+            options = _parse_namespace_options(
+                {k: v for k, v in value.items() if k != "namespace"},
+                curie_prefixes,
+                messages,
+            )
+            errors.extend(f"prefix '{prefix}': {msg}" for msg in messages)
+            if options and not messages and iris[prefix]:
+                self.prefixes[prefix] = Namespace(iris[prefix], **options)
+                self.prefix_options[prefix] = options
+            else:
+                self.prefixes[prefix] = iris[prefix]
+
     def get_prefixes(self) -> dict:
-        """Return all known prefixes, including the builtin prefixes."""
+        """Return all known prefixes, including the builtin prefixes.
+
+        The namespaces are either strings or `tripper.Namespace` objects
+        (for prefixes with options).
+        """
         return {**BUILTIN_PREFIXES, **self.prefixes}
 
+    def _iri_prefixes(self) -> "dict[str, str]":
+        """Return all known prefixes, with the namespaces as strings."""
+        return {k: str(v) for k, v in self.get_prefixes().items()}
+
     def expand(self, iri: str) -> str:
-        """Expand a prefixed IRI.  Other values are returned unchanged."""
-        return expand_iri(iri, self.get_prefixes())
+        """Expand a prefixed IRI.  Other values are returned unchanged.
+
+        Labels are not resolved, see `resolve_iri()` for that.
+        """
+        return expand_iri(iri, self._iri_prefixes())
 
     # ------------------------------------------------------------------
     # Validation
@@ -629,8 +723,10 @@ class Profile:
 
         Arguments:
             check_units: Whether to also check that unit symbols can be
-                resolved and that their dimension matches `range`.  This
-                requires `tripper.units` and may load EMMO.
+                resolved, that their dimension matches `range` and that
+                labels in `mapsTo` and `range` can be resolved.  This
+                requires `tripper.units` and may load EMMO and the
+                ontologies of prefixes with label lookup.
 
         Raises:
             ProfileError: If the profile is invalid.  All errors are listed.
@@ -646,7 +742,7 @@ class Profile:
                 )
             if check_units:
                 errors.extend(
-                    f"{where}: {msg}" for msg in self._check_emmo_labels(hdr)
+                    f"{where}: {msg}" for msg in self._check_labels(hdr)
                 )
         if errors:
             raise ProfileError(
@@ -852,18 +948,19 @@ class Profile:
                 report.error(str(exc), value=unit, **loc)
             return unit
 
-    def _check_emmo_labels(self, hdr: Header) -> "list[str]":
-        """Return a list of error messages for EMMO labels in `mapsTo`
-        and `range` of `hdr` that cannot be resolved."""
-        if getattr(self._get_units(), "ns", None) is None:
-            return []
+    def _check_labels(self, hdr: Header) -> "list[str]":
+        """Return a list of error messages for labels in `mapsTo` and
+        `range` of `hdr` that cannot be resolved."""
         errors = []
         for name in ("mapsTo", "range"):
             value = getattr(hdr, name)
             if not value or value.startswith("@"):
                 continue
-            if self._resolve_emmo_label(self.expand(value)) is None:
-                errors.append(f"unknown EMMO term in `{name}`: {value}")
+            expanded = self.expand(value)
+            if self._resolve_label(expanded) is None:
+                errors.append(
+                    f"unknown {_term_kind(expanded)} in `{name}`: {value}"
+                )
         return errors
 
     def _check_unit(self, hdr: Header) -> "list[str]":
@@ -896,34 +993,84 @@ class Profile:
         return str(info.emmoIRI) if info else self.resolve_iri(iri)
 
     def resolve_iri(self, iri: str) -> str:
-        """Return `iri` expanded, with EMMO labels resolved.
+        """Return `iri` expanded, with labels resolved.
 
-        Terms in EMMO may be referred to by their label, e.g.
-        `emmo:hasProperty`.  They are resolved to their real IRI (like
-        `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`) using the EMMO
-        ontology that the units are loaded from.  Other IRIs, and EMMO
-        IRIs that cannot be resolved, are only expanded.
+        Terms may be referred to by their label, e.g. `emmo:hasProperty`,
+        if their prefix has label lookup, i.e. is a `tripper.Namespace`
+        object created with `label_annotations` (see the `options` column
+        of the prefixes table).  They are resolved to their real IRI
+        (like `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`).
+
+        EMMO terms are resolved using the EMMO ontology that the units
+        are loaded from, unless the `emmo` prefix has options.
+
+        Other IRIs, and labels that cannot be resolved, are only
+        expanded.
         """
         expanded = self.expand(iri)
-        resolved = self._resolve_emmo_label(expanded)
+        resolved = self._resolve_label(expanded)
         return resolved if resolved else expanded
 
     def _resolve_value(
         self, iri: str, report: "ValidationReport", **loc: "Any"
     ) -> str:
-        """Return IRI value `iri` of a cell expanded, with EMMO labels
+        """Return IRI value `iri` of a cell expanded, with labels
         resolved, like `resolve_iri()`.
 
-        An EMMO label that cannot be resolved is reported as an error,
-        unless the EMMO ontology is not available.
+        A label that cannot be resolved is reported as an error.
         """
         expanded = self.expand(iri)
-        resolved = self._resolve_emmo_label(expanded)
+        resolved = self._resolve_label(expanded)
         if resolved is not None:
             return resolved
-        if getattr(self._get_units(), "ns", None) is not None:
-            report.error("unknown EMMO term", value=iri, **loc)
+        report.error(f"unknown {_term_kind(expanded)}", value=iri, **loc)
         return expanded
+
+    def _label_namespace(self, iri: str) -> "Optional[Namespace]":
+        """Return the namespace object with label lookup or checking that
+        full IRI `iri` belongs to, or None.  The longest match wins."""
+        candidates = [
+            ns
+            for ns in self.prefixes.values()
+            if isinstance(ns, Namespace)
+            and (ns._label_annotations or ns._check)
+            and iri.startswith(str(ns))
+            and str(ns) not in self._failed_namespaces
+        ]
+        return max(candidates, key=lambda ns: len(str(ns)), default=None)
+
+    def _resolve_label(self, iri: str) -> "Optional[str]":
+        """Return the real IRI of full IRI `iri`, which may use a label.
+
+        Labels are looked up in the namespace objects of the prefixes.
+        EMMO labels are looked up in the EMMO ontology that the units are
+        loaded from, unless the `emmo` prefix has label lookup.
+
+        Returns None if `iri` is a label that cannot be resolved.  If
+        labels cannot be looked up, `iri` is returned.
+        """
+        ns = self._label_namespace(iri)
+        if ns is None:
+            if getattr(self._get_units(), "ns", None) is None:
+                return iri
+            return self._resolve_emmo_label(iri)
+        if iri not in self._iri_cache:
+            name = iri[len(str(ns)) :]
+            try:
+                resolved: Optional[str] = str(ns[name])
+            except NoSuchIRIError:
+                resolved = None
+            except Exception as exc:  # noqa: BLE001
+                # E.g. the ontology cannot be loaded
+                warnings.warn(
+                    f"cannot look up labels in namespace {ns}, labels are "
+                    f"not resolved: {exc}",
+                    ProfileWarning,
+                )
+                self._failed_namespaces.add(str(ns))
+                return self._resolve_label(iri)
+            self._iri_cache[iri] = resolved
+        return self._iri_cache[iri]
 
     def _resolve_emmo_label(self, iri: str) -> "Optional[str]":
         """Return the real IRI of EMMO IRI `iri`.
@@ -1041,7 +1188,7 @@ class Profile:
         field, so path-qualified headers (like "creator.name") give
         dotted term names.
         """
-        context: dict = dict(self.prefixes)
+        context: dict = {k: str(v) for k, v in self.prefixes.items()}
         for name, hdr in self.headers.items():
             if name in PREDEFINED_HEADERS or not hdr.mapsTo:
                 continue
@@ -1472,7 +1619,14 @@ class Profile:
         """Return the profile as a JSON-serialisable dict."""
         return {
             "about": dict(self.about),
-            "prefixes": dict(self.prefixes),
+            "prefixes": {
+                prefix: (
+                    {"namespace": str(ns), **self.prefix_options[prefix]}
+                    if self.prefix_options.get(prefix)
+                    else str(ns)
+                )
+                for prefix, ns in self.prefixes.items()
+            },
             "headers": [h.asdict() for h in self.headers.values()],
         }
 
@@ -1693,9 +1847,13 @@ class Profile:
                     f"prefixes row {i + 2}: both 'prefix' and "
                     "'namespace' must be given"
                 )
-            prefixes[_to_str(r["prefix"]).strip()] = _to_str(
-                r["namespace"]
-            ).strip()
+            namespace = _to_str(r["namespace"]).strip()
+            options = _to_str(r.get("options")).strip()
+            prefixes[_to_str(r["prefix"]).strip()] = (
+                {"namespace": namespace, "options": options}
+                if options
+                else namespace
+            )
 
         return cls(
             headers=tables.get("headers", ()),
@@ -1745,15 +1903,31 @@ class Profile:
                 ["keyword", "value"],
                 *([k, v] for k, v in self.about.items()),
             ],
-            "prefixes": [
-                ["prefix", "namespace"],
-                *([p, str(ns)] for p, ns in self.prefixes.items()),
-            ],
+            "prefixes": self._prefixes_table(),
             "headers": [
                 names,
                 *([_excel_value(r.get(n)) for n in names] for r in rows),
             ],
         }
+
+    def _prefixes_table(self) -> "list[list]":
+        """Return the prefixes table as a list of rows."""
+        if not any(self.prefix_options.values()):
+            return [
+                ["prefix", "namespace"],
+                *([p, str(ns)] for p, ns in self.prefixes.items()),
+            ]
+        return [
+            ["prefix", "namespace", "options"],
+            *(
+                [
+                    p,
+                    str(ns),
+                    _format_namespace_options(self.prefix_options.get(p, {})),
+                ]
+                for p, ns in self.prefixes.items()
+            ),
+        ]
 
     def write_sheets(self, wb: "Any") -> None:
         """Add the sheets `about`, `prefixes` and `headers` to `wb`.
@@ -1988,6 +2162,112 @@ def _is_full_iri(value: str) -> bool:
         or value.split(":", 1)[0] in _URI_SCHEMES
         or value.startswith("_:")
     )
+
+
+def _term_kind(iri: str) -> str:
+    """Return "EMMO term" for IRIs in the EMMO namespace and otherwise
+    "term".  Used in messages."""
+    return "EMMO term" if iri.startswith(f"{_EMMO_NAMESPACE}#") else "term"
+
+
+def _parse_namespace_options(
+    options: dict, prefixes: dict, errors: "list[str]"
+) -> dict:
+    """Return the arguments for creating a `tripper.Namespace` object.
+
+    Arguments:
+        options: Dict with arguments, see `NAMESPACE_OPTIONS`.  Values
+            may be strings, as in the `options` column of the prefixes
+            table.  The key "options" may hold a string with all
+            arguments, e.g. "label_annotations=true&check=true".
+        prefixes: Prefixes for expanding CURIEs in `label_annotations`.
+        errors: List that error messages are appended to.
+
+    Returns:
+        Dict with the arguments.  `label_annotations` is either a bool or
+        a list of IRIs, `check` and `reload` are bools and the other
+        arguments are strings.
+    """
+    options = dict(options)
+    spec = options.pop("options", None)
+    if spec is not None and _to_str(spec).strip():
+        for opt in _to_str(spec).split("&"):
+            key, sep, value = opt.partition("=")
+            if not sep or not key.strip():
+                errors.append(
+                    f"invalid option '{opt}'. Should be written as key=value"
+                )
+                continue
+            options[key.strip()] = value.strip()
+
+    result: dict = {}
+    for key, value in options.items():
+        if key not in NAMESPACE_OPTIONS:
+            errors.append(
+                f"unknown option '{key}'. Should be one of: "
+                f"{', '.join(NAMESPACE_OPTIONS)}"
+            )
+        elif value is None or value == "":
+            continue
+        elif key == "label_annotations":
+            if isinstance(value, bool) or _to_str(value).strip().lower() in (
+                "true",
+                "false",
+            ):
+                result[key] = _parse_bool(value, ProfileError)
+            else:
+                values = (
+                    value
+                    if isinstance(value, (list, tuple))
+                    else _to_str(value).split("|")
+                )
+                result[key] = [
+                    expand_iri(_to_str(v).strip(), prefixes) for v in values
+                ]
+        elif key in ("check", "reload"):
+            try:
+                result[key] = _parse_bool(value, ProfileError)
+            except ProfileError as exc:
+                errors.append(f"option '{key}': {exc}")
+        else:
+            result[key] = _to_str(value).strip()
+    return result
+
+
+def _namespace_options(ns: Namespace) -> dict:
+    """Return the serialisable arguments that namespace object `ns` was
+    created with."""
+    options: dict = {}
+    labels = [str(a) for a in ns._label_annotations]
+    if labels:
+        options["label_annotations"] = (
+            True if tuple(labels) == _DEFAULT_LABEL_ANNOTATIONS else labels
+        )
+    if ns._check:
+        options["check"] = True
+    if ns._reload is not None:
+        options["reload"] = ns._reload
+    if isinstance(ns._triplestore, str):
+        options["triplestore"] = ns._triplestore
+    if ns._format:
+        options["format"] = ns._format
+    if ns._cachename:
+        options["cachename"] = ns._cachename
+    return options
+
+
+def _format_namespace_options(options: dict) -> str:
+    """Format namespace arguments as in the `options` column of the
+    prefixes table, e.g. "label_annotations=true&check=true"."""
+
+    def fmt(value: "Any") -> str:
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        if isinstance(value, (list, tuple)):
+            return "|".join(str(v) for v in value)
+        return str(value)
+
+    return "&".join(f"{k}={fmt(v)}" for k, v in options.items())
 
 
 def _expand(iri: str, profile: "Optional[Profile]") -> str:

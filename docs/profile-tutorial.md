@@ -1,11 +1,11 @@
 <!-- markdownlint-disable MD007 -->
 
-Profile tutorial
-================
+Profile tutorial - documenting a measurement
+============================================
 
 ![Measuring the density of a beer with a hydrometer](figs/beer-density.svg)
 
-This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile to check the tables, generate RDF from them and generate documentation, Excel templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
+This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the [user guide for profiles].
 
 > [!NOTE]
@@ -57,7 +57,7 @@ The example shows some key concepts:
 - The two measurement participants (beer and hydrometer) are documented on their own rows.
 - The density is in units of kg/m³ (see [headers table]).
 - The dotted header `creator.name` documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.
-- For convenience, EMMO terms may be written with their preferred label, e.g. `emmo:hasProperty` instead of `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`.
+- For convenience, EMMO terms may be written with their label, e.g. `emmo:hasProperty` instead of `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`.
 
 To get there, tripper needs to know what each header means.
 This is what a profile describes.
@@ -101,15 +101,20 @@ Step 3: Add prefixes and metadata
 The prefixes used in the documentation and headers tables, like `dcterms:` and `emmo:`
 must be defined in a *prefixes* table:
 
-| prefix  | namespace                  | comment                        |
-|---------|----------------------------|--------------------------------|
-| kb      | https://example.com/kb/    | Our knowledge base.            |
-| dcterms | http://purl.org/dc/terms/  |                                |
-| emmo    | https://w3id.org/emmo#     | Used for quantities and units. |
-| foaf    | http://xmlns.com/foaf/0.1/ |                                |
+| prefix  | namespace                  | options                           | comment                        |
+|---------|----------------------------|-----------------------------------|--------------------------------|
+| kb      | https://example.com/kb/    |                                   | Our knowledge base.            |
+| dcterms | http://purl.org/dc/terms/  |                                   |                                |
+| emmo    | https://w3id.org/emmo#     | label_annotations=true&check=true | Used for quantities and units. |
+| foaf    | http://xmlns.com/foaf/0.1/ |                                   |                                |
+
+The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
+
+The `options` column is optional.
+It is used to e.g. enable *label lookup* such that terms can be written with their labels, like `emmo:Density`.
+The options are arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`.
 
 The `comment` column is optional and is only for humans.
-The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
 
 Finally, an *about* table holds metadata for the profile as keyword-value pairs:
 
@@ -152,6 +157,7 @@ profile = Profile.load(
 Profiles loaded from a URL are cached, so they also work offline.
 
 In this tutorial we create the profile directly in Python instead.
+A prefix with options is given as a dict with the namespace IRI and the options.
 The headers are given as a list of dicts, one for each row of the headers table:
 
 ```python
@@ -165,7 +171,11 @@ The headers are given as a list of dicts, one for each row of the headers table:
 ...     prefixes={
 ...         "kb": "https://example.com/kb/",
 ...         "dcterms": "http://purl.org/dc/terms/",
-...         "emmo": "https://w3id.org/emmo#",
+...         "emmo": {
+...             "namespace": "https://w3id.org/emmo#",
+...             "label_annotations": True,
+...             "check": True,
+...         },
 ...         "foaf": "http://xmlns.com/foaf/0.1/",
 ...     },
 ...     headers=[
@@ -451,6 +461,7 @@ See the [user guide for profiles] for details about what is generated.
 [Profile.validate()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
 [Profile.process()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.process
 [ValidationReport]: api_reference/datadoc/profile.md#tripper.datadoc.profile.ValidationReport
+[tripper.Namespace]: api_reference/namespace.md#tripper.namespace.Namespace
 [TableDoc]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [datadoc]: tools/datadoc.md
 [headers table]: #step-2-describe-the-headers

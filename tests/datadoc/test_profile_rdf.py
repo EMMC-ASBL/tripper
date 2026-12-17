@@ -17,7 +17,7 @@ from tripper.datadoc import TableDoc
 from tripper.datadoc.errors import ProfileError, ValidationError
 from tripper.datadoc.profile import Header, Profile, QuantityValue
 from tripper.literal import Literal
-from tripper.namespace import OWL, XSD
+from tripper.namespace import OWL, SKOS, XSD
 
 PROFILE = indir / "profiles" / "wooden_box.json"
 EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "examples"
@@ -758,6 +758,7 @@ def test_csv_profile():
             Profile.load(directory, units=False)
 
 
+@pytest.mark.network  # loads EMMO for label lookup
 def test_example_profile():
     """Test the CSV profile and documentation table in docs/examples."""
     pytest.importorskip("tablestack")
@@ -797,6 +798,131 @@ def test_example_profile():
         agent = g.value(rdflib.URIRef(f"{kb}{resource}"), creator)
         assert str(g.value(agent, name)) == expected
     assert g.value(rdflib.URIRef(f"{kb}measurement"), creator) is None
+
+
+def test_prefix_options():
+    """Test prefixes with options for creating Namespace objects."""
+    from tripper import Namespace
+
+    onto = "http://example.com/onto#"
+    p = Profile(
+        prefixes={
+            "kb": "https://example.com/kb/",
+            "skos": "http://www.w3.org/2004/02/skos/core#",
+            "onto": {
+                "namespace": onto,
+                "options": "label_annotations=skos:prefLabel&check=true",
+            },
+            "emmo": {"namespace": EMMO, "label_annotations": True},
+        },
+        units=False,
+    )
+
+    # Prefixes with options give Namespace objects, others strings
+    assert p.prefixes["kb"] == "https://example.com/kb/"
+    assert isinstance(p.prefixes["onto"], Namespace)
+    assert isinstance(p.prefixes["emmo"], Namespace)
+    assert p.prefix_options["onto"] == {
+        "label_annotations": ["http://www.w3.org/2004/02/skos/core#prefLabel"],
+        "check": True,
+    }
+
+    # Prefixes are expanded without label lookup
+    assert p.expand("onto:Box") == f"{onto}Box"
+    assert p.get_context()["onto"] == onto
+
+    # The options are kept when the profile is serialised
+    d = p.asdict()
+    assert d["prefixes"]["kb"] == "https://example.com/kb/"
+    assert d["prefixes"]["emmo"] == {
+        "namespace": EMMO,
+        "label_annotations": True,
+    }
+    assert Profile.from_dict(d, units=False).asdict() == d
+    assert p.tables()["prefixes"][0] == ["prefix", "namespace", "options"]
+    assert ["emmo", EMMO, "label_annotations=true"] in p.tables()["prefixes"]
+
+    # Namespace objects are accepted as they are
+    ns = Namespace(onto, label_annotations=True, check=True)
+    p2 = Profile(prefixes={"onto": ns}, units=False)
+    assert p2.prefixes["onto"] is ns
+    assert p2.prefix_options["onto"] == {
+        "label_annotations": True,
+        "check": True,
+    }
+
+    # Invalid options are reported
+    with pytest.raises(ProfileError) as excinfo:
+        Profile(
+            prefixes={
+                "a": {"namespace": onto, "options": "labels=true"},
+                "b": {"namespace": onto, "options": "check=yes"},
+                "c": {"namespace": onto, "options": "check"},
+                "d": {"label_annotations": True},
+            },
+        )
+    msg = str(excinfo.value)
+    assert "prefix 'a': unknown option 'labels'" in msg
+    assert "prefix 'b': option 'check': expected 'true' or 'false'" in msg
+    assert "prefix 'c': invalid option 'check'" in msg
+    assert "prefix 'd': missing namespace" in msg
+
+
+def test_prefix_label_lookup():
+    """Test resolving labels with a Namespace object with label lookup."""
+    from tripper import Namespace
+
+    # Use a unique namespace and reload, to not use a cached label lookup
+    onto = "http://example.com/profile-label-lookup#"
+    ts = Triplestore("rdflib")
+    ts.add((f"{onto}ONTO_123", str(SKOS.prefLabel), Literal("Hydrometer")))
+    ns = Namespace(
+        onto, label_annotations=True, check=True, triplestore=ts, reload=True
+    )
+    p = Profile(
+        prefixes={"kb": "https://example.com/kb/", "onto": ns}, units=False
+    )
+
+    # Labels in cells are resolved
+    assert p.resolve_iri("onto:Hydrometer") == f"{onto}ONTO_123"
+    [d] = p.table_to_dicts(["@id", "@type"], [["kb:h", "onto:Hydrometer"]])
+    assert d["@type"] == f"{onto}ONTO_123"
+
+    # Unknown labels are reported
+    with pytest.raises(ValidationError, match="unknown term"):
+        p.table_to_dicts(["@id", "@type"], [["kb:h", "onto:Thermometer"]])
+
+    # Labels in `mapsTo` and `range` are checked by validate()
+    p2 = Profile(
+        prefixes={"onto": ns},
+        headers=[{"header": "a", "mapsTo": "onto:hasNoSuchProperty"}],
+        units=False,
+    )
+    with pytest.raises(ProfileError, match="unknown term in `mapsTo`"):
+        p2.validate()
+
+
+def test_csv_profile_with_prefix_options():
+    """Test that prefix options are kept in CSV profiles."""
+    p = Profile(
+        prefixes={
+            "kb": "https://example.com/kb/",
+            "emmo": {
+                "namespace": EMMO,
+                "options": "label_annotations=true&check=true",
+            },
+        },
+        units=False,
+    )
+    with tempfile.TemporaryDirectory() as tmpdir:
+        p.save(Path(tmpdir) / "profile", format="csv")
+        text = (Path(tmpdir) / "profile" / "prefixes.csv").read_text()
+        assert (
+            "emmo,https://w3id.org/emmo#,label_annotations=true&check=true"
+            in (text)
+        )
+        p2 = Profile.load(Path(tmpdir) / "profile", units=False)
+    assert p2.asdict() == p.asdict()
 
 
 def test_unknown_emmo_term_in_cell():
