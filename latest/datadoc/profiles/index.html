@@ -1,0 +1,3543 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the Tripper package">
+      
+      
+      
+        <link rel="canonical" href="https://EMMC-ASBL.github.io/tripper/latest/datadoc/profiles/">
+      
+      
+        <link rel="prev" href="../fetching-resources-from-a-triplestore/">
+      
+      
+        <link rel="next" href="../customisation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Profiles - Tripper</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../css/reference.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#profiles" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Tripper" class="md-header__button md-logo" aria-label="Tripper" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.5 9V1.5h-3V9h-3V1.5h-3V9h-3V1.5H4.65V9H3v1.5h18V9zm0 4.5h-3V21h-3v-7.5h-3V21h-3v-7.5H4.65V21H3v1.5h18V21h-1.5z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Tripper
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Profiles
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/EMMC-ASBL/tripper" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tripper
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Tripper" class="md-nav__button md-logo" aria-label="Tripper" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.5 9V1.5h-3V9h-3V1.5h-3V9h-3V1.5H4.65V9H3v1.5h18V9zm0 4.5h-3V21h-3v-7.5h-3V21h-3v-7.5H4.65V21H3v1.5h18V21h-1.5z"/></svg>
+
+    </a>
+    Tripper
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/EMMC-ASBL/tripper" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tripper
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../profile-tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../profile-python-tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile Python tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backend_discovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend discovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tools
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tools/datadoc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    datadoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data documentation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Data documentation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../documenting-a-resource/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documenting a resource
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../classdoc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documenting abstract resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fetching-resources-from-a-triplestore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Searching for and fetching resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-profile-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a profile is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Documentation table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bracket-options-and-labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bracket options and labels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nested-headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested headers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structure-of-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure of a profile
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure of a profile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#about" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        About
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prefixes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prefixes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Headers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Headers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#range-and-property-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Range and property type
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#processing-of-cell-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Processing of cell values
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generating-rdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating RDF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generating-documentation-and-other-artefacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating documentation and other artefacts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generating documentation and other artefacts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#excel-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Excel template
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shacl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SHACL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#json-ld-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON-LD context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#r2rml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        R2RML
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#publishing-profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publishing profiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appendix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Appendix
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Appendix">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminology
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Patterns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../customisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prefixes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predefined prefixes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../keywords/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predefined keywords
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../units/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Units and quantities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../session/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/literal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    literal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/namespace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    namespace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/session/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    session
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/testutils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    testutils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/triplestore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    triplestore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/triplestore_extend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    triplestore_extend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    utils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_10" id="__nav_10_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    backends
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    backends
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/backends/collection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    collection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/backends/ontopy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ontopy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/backends/rdflib/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    rdflib
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/backends/sparqlwrapper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    sparqlwrapper
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_11" id="__nav_10_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    convert
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    convert
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/convert/convert/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    convert
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_12" id="__nav_10_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    datadoc
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    datadoc
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/clitool/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    clitool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/dataaccess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dataaccess
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/keywords/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    keywords
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/pattern/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pattern
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/prefixes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    prefixes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/profile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/tabledoc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    tabledoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    utils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_12_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_12_12" id="__nav_10_12_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    generate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_10_12_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_12_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    generate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/excel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    excel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/html/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    html
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/markdown/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    markdown
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/r2rml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    r2rml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/shacl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    shacl
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_13" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_13" id="__nav_10_13_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mappings
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_13">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    mappings
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/mappings/mappings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mappings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_14" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_14" id="__nav_10_14_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    units
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    units
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/units/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../developers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    For developers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../known-issues/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Known issues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/EMMC-ASBL/tripper/releases" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../LICENSE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-profile-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a profile is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Documentation table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bracket-options-and-labels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bracket options and labels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nested-headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nested headers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structure-of-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure of a profile
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structure of a profile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#about" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        About
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prefixes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prefixes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Headers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Headers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#range-and-property-type" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Range and property type
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#processing-of-cell-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Processing of cell values
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generating-rdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating RDF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generating-documentation-and-other-artefacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating documentation and other artefacts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generating documentation and other artefacts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#excel-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Excel template
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shacl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SHACL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#json-ld-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON-LD context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#r2rml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        R2RML
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#publishing-profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publishing profiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appendix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Appendix
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Appendix">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminology
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Patterns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="profiles">Profiles<a class="headerlink" href="#profiles" title="Permanent link">&para;</a></h1>
+<!-- markdownlint-disable MD007 MD033 -->
+
+<p>A <em>profile</em> describes the headers of <em>documentation tables</em>: what each column represents, how it maps to RDF and what values it accepts.
+This page describes the concepts behind profiles.
+For a hands-on introduction, see the <a href="../../profile-tutorial/">profile tutorial</a> (with the command-line tool) and the <a href="../../profile-python-tutorial/">profile Python tutorial</a>.
+The terms used on this page are defined in the <a href="#terminology">Terminology</a> appendix.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Profiles replace keywords and themes.</strong>
+Profiles will replace the keywords module and the selection of mappings with <em>theme</em>, which will be deprecated (see <a href="https://github.com/EMMC-ASBL/tripper/issues/606">issue #606</a>).</p>
+</div>
+<h2 id="what-a-profile-is-for">What a profile is for<a class="headerlink" href="#what-a-profile-is-for" title="Permanent link">&para;</a></h2>
+<p>A profile is a single source of truth for a set of documentation tables.
+From it, tripper can:</p>
+<ul>
+<li>document the headers for humans, in Markdown and HTML</li>
+<li>map the headers to RDF properties and control what the produced RDF looks like</li>
+<li>validate documentation tables</li>
+<li>generate an Excel template for new documentation tables</li>
+<li>generate SHACL shapes for validation of the produced RDF</li>
+<li>generate a JSON-LD context</li>
+<li>generate R2RML mappings for virtualisation of SQL databases</li>
+</ul>
+<p>One profile can apply to many documentation tables.</p>
+<h2 id="documentation-table">Documentation table<a class="headerlink" href="#documentation-table" title="Permanent link">&para;</a></h2>
+<p>A <em>documentation table</em> documents data or other resources.
+Each row describes one resource, and each column one of its properties.
+The labels in the first row are the <em>headers</em>.</p>
+<p>The following table, from the <a href="../../profile-tutorial/">profile tutorial</a>, documents the density measurement of a beer with a hydrometer (also available as <a href="../../examples/measurement.csv">measurement.csv</a>):</p>
+<table>
+<thead>
+<tr>
+<th>@id</th>
+<th>@type</th>
+<th>hasParticipant</th>
+<th>density</th>
+<th>density.std</th>
+<th>creator.name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kb:beer</td>
+<td>emmo:Liquid</td>
+<td></td>
+<td>1052</td>
+<td>5</td>
+<td>Carlsberg</td>
+</tr>
+<tr>
+<td>kb:hydrometer</td>
+<td>emmo:MeasuringInstrument</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Acme Inc</td>
+</tr>
+<tr>
+<td>kb:measurement</td>
+<td>emmo:Measurement</td>
+<td>kb:beer; kb:hydrometer</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The profile tells what each header means.
+Here it says, for example, that <code>hasParticipant</code> may hold several values, that <code>density</code> is given in kg/m³, and that <code>density.std</code> is its standard deviation.
+See the tutorial for the RDF that the table produces.</p>
+<p>A header in a documentation table must be described in the profile, be a full IRI or be a CURIE with a known prefix.
+The last two produce literals.</p>
+<h3 id="bracket-options-and-labels">Bracket options and labels<a class="headerlink" href="#bracket-options-and-labels" title="Permanent link">&para;</a></h3>
+<p>Bracket options are written as <code>[label?key1=value1&amp;key2=value2]</code> at the end of the header.
+Both the label and the options are optional.
+The question mark may be left out when there is no label, e.g. <code>keyword[sep=|]</code>.
+Without a question mark, the brackets contain options if they contain <code>=</code>, otherwise a label.</p>
+<p>Only <code>unit</code>, <code>sep</code>, <code>strip</code> and <code>conformance</code> may be given as bracket options.</p>
+<p>A label may be any string that does not contain <code>?</code>, <code>=</code> or <code>]</code>.
+It makes headers unique, e.g. <code>@type[1]</code> and <code>@type[2]</code>.
+In a dotted header, each name may have a label, e.g. <code>creator[a].name</code>.
+Only the brackets at the end of the header may contain options, e.g. <code>creator[a].name[sep=;]</code>.</p>
+<h3 id="nested-headers">Nested headers<a class="headerlink" href="#nested-headers" title="Permanent link">&para;</a></h3>
+<p>A dotted header like <code>distribution.downloadURL</code> describes a nested resource.
+It is described with two rows in the headers table, one for <code>distribution</code> and one for <code>downloadURL</code>.</p>
+<ul>
+<li>The range of the parent gives the type of the nested resource.</li>
+<li>A nested resource is a blank node unless an <code>@id</code> is given (e.g. <code>distribution.@id</code>).</li>
+<li>Nested headers with the same parents and the same labels belong to the same node.
+  For example, <code>creator[a].name</code> and <code>creator[a].@id</code> describe one creator, while <code>creator[b].name</code> describes another.</li>
+<li>The conformance of a nested header applies only when its parent exists.</li>
+<li>Nested headers of a header with a unit are added to its quantity node.
+  For example, with a <code>std</code> header mapped to <code>emmo:standardUncertainty</code>, <code>density.std</code> gives the standard deviation of the density, in the unit of the density.
+  Labels connect them if there are several densities, e.g. <code>density[a]</code> and <code>density[a].std</code>.
+  It is an error to fill in <code>density.std</code> without exactly one value for <code>density</code>.</li>
+</ul>
+<p>A dotted path in the <code>header</code> field of the headers table is reserved for <em>path-qualified headers</em>, e.g. a <code>creator.name</code> row that overrides the <code>name</code> row for creators.
+The most specific match wins.</p>
+<h2 id="structure-of-a-profile">Structure of a profile<a class="headerlink" href="#structure-of-a-profile" title="Permanent link">&para;</a></h2>
+<p>A profile has three parts:</p>
+<ul>
+<li><strong><em>about</em></strong>: metadata as keyword-value pairs (see <a href="#about">About</a>).</li>
+<li><strong><em>prefixes</em></strong>: prefix-namespace pairs, with optional <em>options</em> for label lookup (see <a href="#prefixes">Prefixes</a>).
+  The prefixes <code>rdf</code>, <code>rdfs</code>, <code>owl</code> and <code>xsd</code> are always known.</li>
+<li><strong><em>headers</em></strong>: one row per header, with the fields described below (see <a href="#headers">Headers</a>).</li>
+</ul>
+<p>A profile is authored in Excel, with the sheets <code>about</code>, <code>prefixes</code> and <code>headers</code>.
+The <em>prefixes</em> sheet may have a <code>comment</code> column, which is only for humans and is not kept when the profile is converted to JSON.
+Any other sheets in the workbook (e.g. documentation tables) are ignored by the profile.</p>
+<p>A profile may also be stored as CSV, as a directory with the files <code>about.csv</code>, <code>prefixes.csv</code> and <code>headers.csv</code> (only <code>headers.csv</code> is required).
+Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
+CSV files are easy to review in pull requests and are rendered as tables on GitHub.
+See <a href="../../examples/density/headers.csv">docs/examples/density/</a> for an example.</p>
+<p>A profile is published as a single JSON document with the keys <code>about</code>, <code>prefixes</code> and <code>headers</code>.</p>
+<h3 id="about">About<a class="headerlink" href="#about" title="Permanent link">&para;</a></h3>
+<p>The <em>about</em> table has the following keys:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>iri</td>
+<td>IRI of the profile. May be a CURIE using the profile's prefixes. Required for published profiles.</td>
+<td></td>
+</tr>
+<tr>
+<td>versionIri</td>
+<td>IRI of this version of the profile. Required for published profiles.</td>
+<td></td>
+</tr>
+<tr>
+<td>title</td>
+<td>Title of the profile.</td>
+<td></td>
+</tr>
+<tr>
+<td>version</td>
+<td>Version number of the profile.</td>
+<td></td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description of the profile.</td>
+<td></td>
+</tr>
+<tr>
+<td>dialect</td>
+<td>Name of the dialect.</td>
+<td>the built-in dialect</td>
+</tr>
+<tr>
+<td>emmoVersion</td>
+<td>The EMMO version the produced RDF should be valid for: "registry" (the EMMO version of the unit registry), "triplestore" (the EMMO version loaded into the triplestore) or an explicit version like "1.0.3".</td>
+<td>"registry"</td>
+</tr>
+<tr>
+<td>lookup</td>
+<td>Whether to look up vocabularies and ontologies, e.g. for a default <code>propertyType</code> or <code>description</code>. Not implemented yet.</td>
+<td>false</td>
+</tr>
+</tbody>
+</table>
+<p>Other keys are kept as metadata of the profile, but are not interpreted by tripper.</p>
+<h3 id="prefixes">Prefixes<a class="headerlink" href="#prefixes" title="Permanent link">&para;</a></h3>
+<p>The <em>prefixes</em> table has the columns:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>prefix</td>
+<td>The prefix, e.g. <code>emmo</code>.</td>
+</tr>
+<tr>
+<td>namespace</td>
+<td>The namespace IRI, e.g. <code>https://w3id.org/emmo#</code>.</td>
+</tr>
+<tr>
+<td>options</td>
+<td>Optional arguments to <a href="../../api_reference/namespace/#tripper.namespace.Namespace">tripper.Namespace</a>, written as <code>key=value</code> pairs separated by <code>&amp;</code>, e.g. <code>label_annotations=true&amp;check=true</code>.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>Optional comment, only for humans.</td>
+</tr>
+</tbody>
+</table>
+<p>A prefix with options becomes a <a href="../../api_reference/namespace/#tripper.namespace.Namespace">tripper.Namespace</a> object in <code>Profile.prefixes</code> and <code>Profile.get_prefixes()</code>, created with the given arguments.
+Other prefixes are strings.
+The allowed options are:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>label_annotations</td>
+<td><code>true</code> to look up terms by their labels (<code>skos:prefLabel</code>, <code>rdfs:label</code> and <code>skos:altLabel</code>), or the label annotations to use, separated by <code>\|</code>, e.g. <code>skos:prefLabel\|rdfs:label</code>.</td>
+</tr>
+<tr>
+<td>check</td>
+<td><code>true</code> to report terms that are not in the ontology as errors.</td>
+</tr>
+<tr>
+<td>triplestore</td>
+<td>URL to load the ontology from. Defaults to the namespace IRI.</td>
+</tr>
+<tr>
+<td>format</td>
+<td>Format of the ontology loaded from <code>triplestore</code>.</td>
+</tr>
+<tr>
+<td>reload</td>
+<td><code>true</code> to reload the ontology, even if the labels are cached.</td>
+</tr>
+<tr>
+<td>cachename</td>
+<td>Name of the cache file for the labels.</td>
+</tr>
+</tbody>
+</table>
+<p>Label lookup makes it possible to refer to terms by their labels, both in the profile and in documentation tables, e.g. <code>emmo:Density</code> instead of <code>emmo:EMMO_06448f64_8db6_4304_8b2c_e785dba82044</code>.
+The labels are resolved when generating RDF and by <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.validate">Profile.validate()</a>, which loads the ontology.
+Creating a profile and expanding prefixes never load ontologies.</p>
+<p>Without options for the <code>emmo</code> prefix, EMMO labels are still resolved, using the EMMO ontology that the units are loaded from (see <code>emmoVersion</code> in <a href="#about">About</a>).</p>
+<p>In JSON, a prefix with options is written as an object with the namespace IRI and the options:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="nt">"prefixes"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"kb"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://example.com/kb/"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"emmo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"namespace"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://w3id.org/emmo#"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"label_annotations"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"check"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="headers">Headers<a class="headerlink" href="#headers" title="Permanent link">&para;</a></h3>
+<p>A row in the headers table does not need to specify all fields.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>header</td>
+<td>The header described by this row, without bracket options.</td>
+<td></td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description of the property that the header represents. Typically copied from the ontology or vocabulary we map to.</td>
+<td></td>
+</tr>
+<tr>
+<td>usageNote</td>
+<td>A note about how this header is intended to be used in the current context.</td>
+<td></td>
+</tr>
+<tr>
+<td>example</td>
+<td>Example value(s) for this header.</td>
+<td></td>
+</tr>
+<tr>
+<td>mapsTo</td>
+<td>IRI of the property that this header maps to. Corresponds to <code>@id</code> in JSON-LD.</td>
+<td></td>
+</tr>
+<tr>
+<td>range</td>
+<td>What the cell value is (see <a href="#range-and-property-type">Range and property type</a>). If not given, the value is an IRI.</td>
+<td></td>
+</tr>
+<tr>
+<td>inverse</td>
+<td>Whether <code>mapsTo</code> refers to the inverse property. Corresponds to <code>@reverse</code> in JSON-LD.</td>
+<td>false</td>
+</tr>
+<tr>
+<td>propertyType</td>
+<td>"object", "data" or "annotation". See <a href="#range-and-property-type">Range and property type</a>.</td>
+<td></td>
+</tr>
+<tr>
+<td>restrictionType</td>
+<td>The type of restriction created when <code>range=owl:Class</code>: "some", "only", "value", a number <code>n</code> (exact cardinality), "min <code>n</code>" or "max <code>n</code>".</td>
+<td>some</td>
+</tr>
+<tr>
+<td>conformance</td>
+<td>"mandatory", "recommended" or "optional". A missing value for a mandatory header is an error and for a recommended header a warning.</td>
+<td>optional</td>
+</tr>
+<tr>
+<td>unit</td>
+<td>A unit symbol (e.g. <code>h</code>, <code>°C</code>) or an IRI to an EMMO, QUDT or OM unit. <code>1</code>, <code>-</code> or <code>emmo:UnitOne</code> means dimensionless.</td>
+<td></td>
+</tr>
+<tr>
+<td>sep</td>
+<td>If given, the cell is multivalued and is split with this separator.</td>
+<td></td>
+</tr>
+<tr>
+<td>maxCount</td>
+<td>Maximum number of values. Checked after splitting.</td>
+<td></td>
+</tr>
+<tr>
+<td>strip</td>
+<td>Whether to strip white-spaces from the cell and from each value after splitting.</td>
+<td>true</td>
+</tr>
+<tr>
+<td>pattern</td>
+<td>A simple pattern that the value must match (see <a href="#patterns">Patterns</a>).</td>
+<td></td>
+</tr>
+<tr>
+<td>regex</td>
+<td>A regular expression that the value must match (with Python <code>re.fullmatch()</code>).</td>
+<td></td>
+</tr>
+<tr>
+<td>default</td>
+<td>A value used when the cell is empty or the header is missing. It must pass the checks.</td>
+<td></td>
+</tr>
+<tr>
+<td>choices</td>
+<td>Allowed values, separated with <code>\|</code>. IRIs are compared after prefix expansion.</td>
+<td></td>
+</tr>
+<tr>
+<td>iri</td>
+<td>IRI template applied to values that are not IRIs, e.g. <code>https://orcid.org/{}</code>.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h4 id="range-and-property-type">Range and property type<a class="headerlink" href="#range-and-property-type" title="Permanent link">&para;</a></h4>
+<p>The <code>range</code> field tells what the cell value is:</p>
+<ul>
+<li>For an <strong>object property</strong>: the class of the referenced resource, or <code>owl:Class</code> if the cell value is a class.
+  The value is an IRI.</li>
+<li>For a <strong>data or annotation property</strong>: the datatype of the literal, e.g. <code>xsd:double</code>.</li>
+<li>For a <strong>localised string</strong>: an @-sign followed by the language code, e.g. <code>@en</code>.</li>
+<li>If <strong><code>unit</code></strong> is given: the quantity class, e.g. <code>emmo:Length</code>.
+  The value becomes a quantity node with the numerical value and the unit.
+  The datatype of the numerical value is given by the quantity convention (<code>xsd:double</code> for EMMO).</li>
+</ul>
+<p>If <code>propertyType</code> is not given, it defaults to "data" if <code>range</code> is a language tag, a datatype in the XSD namespace, <code>rdfs:Literal</code> or one of <code>rdf:langString</code>, <code>rdf:HTML</code>, <code>rdf:JSON</code> and <code>rdf:XMLLiteral</code>.
+Otherwise it is "object".
+Set <code>propertyType</code> to "data" if <code>range</code> is another datatype (e.g. <code>geo:wktLiteral</code>), since tripper cannot recognise it without an ontology lookup.
+Annotation properties must always be marked explicitly.</p>
+<p>It is an error to give a <code>unit</code> together with a datatype or language tag as range, or to combine <code>range=owl:Class</code> with <code>propertyType=data</code>.</p>
+<h2 id="processing-of-cell-values">Processing of cell values<a class="headerlink" href="#processing-of-cell-values" title="Permanent link">&para;</a></h2>
+<p>The fields are applied in the following order:</p>
+<ol>
+<li>For the whole cell: <code>strip</code> → <code>default</code> (if the cell is empty or the header is missing) → conformance check.</li>
+<li>The cell is split with <code>sep</code>.
+   For each value: <code>strip</code> → CURIE expansion → IRI template → checks (<code>pattern</code>, <code>regex</code>, <code>choices</code>) → type conversion → unit/quantity construction.
+   CURIE expansion and the IRI template only apply to values that are IRIs.</li>
+<li>The number of values is checked against <code>maxCount</code>.</li>
+</ol>
+<p>IRI values can be written as full IRIs or as CURIEs.
+Without an <code>iri</code> template, it is an error if a CURIE has an undefined prefix.
+With an <code>iri</code> template, values that already are IRIs, or CURIEs with a known prefix, are kept as they are.
+Hence, a column with the template <code>https://orcid.org/{}</code> may contain both <code>0000-0002-1825-0097</code> and <code>https://orcid.org/0000-0002-1825-0097</code>.</p>
+<p>Boolean fields only accept "true" or "false" (not case sensitive).</p>
+<h2 id="generating-rdf">Generating RDF<a class="headerlink" href="#generating-rdf" title="Permanent link">&para;</a></h2>
+<p>A documentation table is converted to RDF by passing the profile to <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="s2">"boxes.xlsx"</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="s2">"wooden_box.json"</span><span class="p">)</span>
+<span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+</code></pre></div>
+<p>If the workbook has the sheets <code>about</code>, <code>prefixes</code> and <code>headers</code>, the profile is read from them and <code>profile</code> can be left out.</p>
+<p>The conversion goes via JSON-LD:</p>
+<ol>
+<li>The profile generates a JSON-LD context (<a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.get_context">Profile.get_context()</a>) with the prefixes and one term per header.
+   The term name is the <code>header</code> field.</li>
+<li>Each row of the table is converted to a nested JSON-LD dict (<a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.table_to_dicts">Profile.table_to_dicts()</a>).
+   All cells are processed and checked as described above, and all problems in the table are reported together.</li>
+<li>The dicts are stored with <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.store">store()</a>, with restrictions from <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.get_restrictions">Profile.get_restrictions()</a>.</li>
+</ol>
+<p>Some details:</p>
+<ul>
+<li><strong>Quantities</strong>: A header with a <code>unit</code> gives an anonymous instance of the quantity class (the <code>range</code>), with the numerical value and the unit.
+  How the value and unit are represented depends on the EMMO version selected with <code>emmoVersion</code> in <em>about</em>.
+  Dimensionless quantities get the unit <code>emmo:UnitOne</code> and, without a range, the type <code>emmo:ISQDimensionlessQuantity</code>.
+  Nested headers, like <code>density.std</code>, add properties to the quantity node.</li>
+<li><strong>Labels</strong>: Terms may be referred to by their labels, like <code>emmo:hasProperty</code> or <code>emmo:Length</code>, if their prefix has label lookup (see <a href="#prefixes">Prefixes</a>).
+  EMMO labels are always resolved.
+  They are resolved to their real IRIs (e.g. <code>emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204</code>), both in the profile fields and in the cell values.
+  <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.validate">Profile.validate()</a> reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.</li>
+<li><strong>Nested resources</strong>: The range of the parent header gives the type of a nested resource.
+  A nested resource is only created if at least one of its cells is filled.</li>
+<li><strong>Inverse properties</strong>: With <code>inverse=true</code>, the cell value is the subject and the documented resource is the object.</li>
+<li><strong>Classes as values</strong>: For object properties with <code>range=owl:Class</code>, the resource is related to the class with an OWL restriction of type <code>restrictionType</code>.
+  For annotation properties, the class is referred to directly.</li>
+<li><strong>Conformance</strong> is checked per resource, so a mandatory header is satisfied if any of its columns (e.g. <code>length</code> and <code>length[unit=mm]</code>) has a value.
+  Headers in the profile that are missing in the table are checked as well, and their <code>default</code> is used.</li>
+<li><strong>User context</strong>: A JSON-LD context may be given with the <code>context</code> argument of TableDoc.
+  Headers that are not described in the profile are then accepted if they are defined in the context.
+  The profile takes precedence over the context.</li>
+</ul>
+<h2 id="generating-documentation-and-other-artefacts">Generating documentation and other artefacts<a class="headerlink" href="#generating-documentation-and-other-artefacts" title="Permanent link">&para;</a></h2>
+<p>The <code>tripper.datadoc.generate</code> subpackage generates the following from a profile.
+They are also available with the <code>datadoc profile</code> command (see <a href="../../tools/datadoc/">datadoc</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Command</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../api_reference/datadoc/generate/markdown/#tripper.datadoc.generate.markdown.generate_markdown">generate_markdown()</a></td>
+<td><code>datadoc profile doc</code></td>
+<td>Markdown documentation</td>
+</tr>
+<tr>
+<td><a href="../../api_reference/datadoc/generate/html/#tripper.datadoc.generate.html.generate_html">generate_html()</a></td>
+<td><code>datadoc profile doc</code></td>
+<td>Standalone HTML page</td>
+</tr>
+<tr>
+<td><a href="../../api_reference/datadoc/generate/excel/#tripper.datadoc.generate.excel.generate_template">generate_template()</a></td>
+<td><code>datadoc profile template</code></td>
+<td>Excel template for documentation tables</td>
+</tr>
+<tr>
+<td><a href="../../api_reference/datadoc/generate/shacl/#tripper.datadoc.generate.shacl.generate_shacl">generate_shacl()</a></td>
+<td><code>datadoc profile shacl</code></td>
+<td>SHACL shapes</td>
+</tr>
+<tr>
+<td><a href="../../api_reference/datadoc/generate/context/#tripper.datadoc.generate.context.generate_context">generate_context()</a></td>
+<td><code>datadoc profile context</code></td>
+<td>JSON-LD context</td>
+</tr>
+<tr>
+<td><a href="../../api_reference/datadoc/generate/r2rml/#tripper.datadoc.generate.r2rml.generate_r2rml">generate_r2rml()</a></td>
+<td><code>datadoc profile r2rml</code></td>
+<td>R2RML mapping</td>
+</tr>
+</tbody>
+</table>
+<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<p>The Markdown documentation starts with the <em>about</em> metadata and the prefixes, followed by an overview table with the most important fields (<code>header</code>, <code>description</code>, <code>mapsTo</code>, <code>range</code>, <code>conformance</code> and <code>unit</code>) and one section per header with all its fields.
+An inferred <code>propertyType</code> is marked as "(inferred)".
+Table cells are written with inline HTML, so the documentation renders the same on GitHub and with MkDocs.</p>
+<p>The HTML page shows all fields of all headers in one wide table, which is convenient for reviewing a profile.
+The Markdown documentation links to it, if it is generated at the same time.</p>
+<h3 id="excel-template">Excel template<a class="headerlink" href="#excel-template" title="Permanent link">&para;</a></h3>
+<p>The template is an empty documentation table with one column per header.
+Mandatory headers are highlighted in bold with a red background and recommended headers with a yellow background.
+Headers with <code>choices</code> get a dropdown.
+For multivalued headers (with <code>sep</code>) other values are also accepted, since a cell may combine several choices.
+Each header has a comment with its <code>usageNote</code>.
+Use the <code>fields</code> argument (<code>--field</code> on the command line) to show other fields, and <code>headers</code> (<code>--header</code>) to select the columns.</p>
+<p>With <code>include_profile=True</code> (<code>--include-profile</code>), the sheets <code>about</code>, <code>prefixes</code> and <code>headers</code> are added, such that the filled-in template can be read with <code>TableDoc.parse_excel()</code> without giving the profile.</p>
+<h3 id="shacl">SHACL<a class="headerlink" href="#shacl" title="Permanent link">&para;</a></h3>
+<p>The shapes validate the RDF produced from documentation tables.
+The documented resources are targeted with <code>sh:targetClass</code>.
+The target classes are by default the <code>default</code> and <code>choices</code> of the <code>@type</code> header, and may be given explicitly (<code>--target-class</code>).
+The fields are mapped as follows:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>SHACL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mapsTo</code></td>
+<td><code>sh:path</code>, or <code>[sh:inversePath ...]</code> with <code>inverse</code></td>
+</tr>
+<tr>
+<td><code>conformance=mandatory</code></td>
+<td><code>sh:minCount 1</code></td>
+</tr>
+<tr>
+<td><code>conformance=recommended</code></td>
+<td><code>sh:minCount 1</code> in a separate shape with <code>sh:severity sh:Warning</code></td>
+</tr>
+<tr>
+<td><code>maxCount</code></td>
+<td><code>sh:maxCount</code></td>
+</tr>
+<tr>
+<td><code>pattern</code>, <code>regex</code></td>
+<td><code>sh:pattern</code></td>
+</tr>
+<tr>
+<td><code>choices</code></td>
+<td><code>sh:in</code></td>
+</tr>
+<tr>
+<td><code>range</code></td>
+<td><code>sh:datatype</code> for datatypes, <code>sh:languageIn</code> for language tags and <code>sh:class</code> for quantities</td>
+</tr>
+<tr>
+<td>nested headers</td>
+<td><code>sh:node</code> with a shape for the nested resource</td>
+</tr>
+</tbody>
+</table>
+<p>Headers with <code>range=owl:Class</code> are left out, since their values are written as OWL restrictions.</p>
+<h3 id="json-ld-context">JSON-LD context<a class="headerlink" href="#json-ld-context" title="Permanent link">&para;</a></h3>
+<p>The context is the one used for generating RDF (see <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.get_context">Profile.get_context()</a>).
+It is generated from the profile when needed and should not be published alongside the profile, since the profile is the single source of truth.</p>
+<h3 id="r2rml">R2RML<a class="headerlink" href="#r2rml" title="Permanent link">&para;</a></h3>
+<p>The R2RML mapping maps a SQL table with one column per header to the same RDF as a documentation table with the same content.
+This allows virtualisation of a database, e.g. with <a href="https://ontop-vkg.org/">Ontop</a>.
+The subject is taken from the <code>@id</code> column, using the <code>iri</code> template of the <code>@id</code> header if it is given.
+Quantities give blank nodes whose labels include the value, so that no node is created for empty values.
+Values are not expanded, so IRIs must be stored as full IRIs (or as values for an <code>iri</code> template), not as CURIEs.</p>
+<p>Multivalued headers (with <code>sep</code>), nested headers, headers with <code>inverse</code> and headers with <code>range=owl:Class</code> are not supported.
+They are listed in a <code>ProfileWarning</code> and in an <code>rdfs:comment</code> on the triples map.</p>
+<h2 id="publishing-profiles">Publishing profiles<a class="headerlink" href="#publishing-profiles" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Profiles are authored in Excel and published as a single JSON document.</li>
+<li>A published profile version should never change.
+  Its IRI and version IRI are given in <em>about</em>.</li>
+<li>A profile can be loaded from a file path, a URL or a CURIE.
+  For a CURIE the caller must provide the prefix, since the prefixes of the profile are not known before it is loaded.</li>
+<li>Profiles loaded from a URL are cached, so they also work offline.</li>
+</ul>
+<h2 id="appendix">Appendix<a class="headerlink" href="#appendix" title="Permanent link">&para;</a></h2>
+<h3 id="terminology">Terminology<a class="headerlink" href="#terminology" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>documentation table</strong>: A table that documents data or other resources.
+  Each row describes one resource and each column one of its properties.
+  It holds metadata, not the data itself.</li>
+<li><strong>header</strong>: The label of a column in a documentation table, e.g. <code>keyword</code>, <code>creator.name</code> or <code>keyword[sep=|]</code>.
+  It may contain a dotted path and bracket options.</li>
+<li><strong>headers</strong>: The table describing the headers that a profile supports, one header per row.</li>
+<li><strong>field</strong>: One attribute in the description of a header, such as <code>mapsTo</code> or <code>sep</code>.
+  It is a column in the <em>headers</em> table.</li>
+<li><strong>bracket options</strong>: Square brackets appended to a header, written as <code>[label?key1=value1&amp;key2=value2]</code>.
+  They override fields in the <em>headers</em> table for one documentation table only.</li>
+<li><strong>label</strong>: A string in brackets after a name in a header (e.g. <code>1</code> in <code>@type[1]</code> and <code>a</code> in <code>creator[a].name</code>).
+  It makes headers unique and tells which nested headers belong to the same node.</li>
+<li><strong>prefixes</strong>: Prefix-namespace pairs used in the profile.</li>
+<li><strong>about</strong>: Metadata for the profile as keyword-value pairs.</li>
+<li><strong>semantic pattern</strong>: Something we want to describe that recurs across data, e.g. a quantity with value and unit.</li>
+<li><strong>convention</strong>: A rule for how a semantic pattern is expressed in RDF.</li>
+<li><strong>dialect</strong>: A named set of conventions.</li>
+<li><strong>check</strong>: A single test of a value, e.g. against <code>conformance</code>, <code>pattern</code>, <code>regex</code>, <code>choices</code> or <code>maxCount</code>.</li>
+<li><strong>validation</strong>: The whole process of validating a profile, or a documentation table against a profile.
+  It runs all checks and reports all problems together.</li>
+</ul>
+<h3 id="patterns">Patterns<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h3>
+<p>A pattern is a simple alternative to a regular expression.
+The whole value must match.
+The following characters are special:</p>
+<table>
+<thead>
+<tr>
+<th>Character</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#</code></td>
+<td>one digit (0-9)</td>
+</tr>
+<tr>
+<td><code>@</code></td>
+<td>one letter (a-z, A-Z)</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>any single character</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td>any sequence of characters, including none</td>
+</tr>
+<tr>
+<td><code>[...]</code></td>
+<td>one character in the set, e.g. <code>[0-9X]</code>. <code>a-z</code> gives a range and <code>[!...]</code> matches one character not in the set.</td>
+</tr>
+<tr>
+<td><code>(...)</code></td>
+<td>a group, typically to give alternatives for part of a pattern. Groups may be nested.</td>
+</tr>
+<tr>
+<td><code>\|</code></td>
+<td>separates alternatives. Inside parentheses it applies to the group, otherwise to the whole value.</td>
+</tr>
+</tbody>
+</table>
+<p>All other characters match themselves.
+Put a backslash in front of a special character to match it literally (e.g. <code>\#</code> or <code>\(</code>).
+Matching is case-sensitive.
+If both <code>pattern</code> and <code>regex</code> are given, the value must match both.</p>
+<table>
+<thead>
+<tr>
+<th>Value type</th>
+<th>pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email</td>
+<td><code>*\@*.*</code></td>
+</tr>
+<tr>
+<td>ISO date</td>
+<td><code>####-##-##</code></td>
+</tr>
+<tr>
+<td>DOI</td>
+<td><code>10.*/*</code></td>
+</tr>
+<tr>
+<td>CSV or Excel file</td>
+<td><code>*.(csv\|xlsx)</code></td>
+</tr>
+<tr>
+<td>Optional sign</td>
+<td><code>(+\|-\|)##</code></td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2025 SINTEF
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/EMMC-ASBL" target="_blank" rel="noopener" title="EMMC-ASBL on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M448 96c0-35.3-28.7-64-64-64H64C28.7 32 0 60.7 0 96v320c0 35.3 28.7 64 64 64h320c35.3 0 64-28.7 64-64zM265.8 407.7c0-1.8 0-6 .1-11.6.1-11.4.1-28.8.1-43.7 0-15.6-5.2-25.5-11.3-30.7 37-4.1 76-9.2 76-73.1 0-18.2-6.5-27.3-17.1-39 1.7-4.3 7.4-22-1.7-45-13.9-4.3-45.7 17.9-45.7 17.9-26.6-7.5-56.6-7.5-83.2 0 0 0-31.8-22.2-45.7-17.9-9.1 22.9-3.5 40.6-1.7 45-10.6 11.7-15.6 20.8-15.6 39 0 63.6 37.3 69 74.3 73.1-4.8 4.3-9.1 11.7-10.6 22.3-9.5 4.3-33.8 11.7-48.3-13.9-9.1-15.8-25.5-17.1-25.5-17.1-16.2-.2-1.1 10.2-1.1 10.2 10.8 5 18.4 24.2 18.4 24.2 9.7 29.7 56.1 19.7 56.1 19.7 0 9 .1 21.7.1 30.6 0 4.8.1 8.6.1 10 0 4.3-3 9.5-11.5 8-66-22.1-112.2-84.9-112.2-158.3 0-91.8 70.2-161.5 162-161.5S388 165.6 388 257.4c.1 73.4-44.7 136.3-110.7 158.3-8.4 1.5-11.5-3.7-11.5-8m-90.5-54.8c-.2-1.5 1.1-2.8 3-3.2 1.9-.2 3.7.6 3.9 1.9.3 1.3-1 2.6-3 3-1.9.4-3.7-.4-3.9-1.7m-9.1 3.2c-2.2.2-3.7-.9-3.7-2.4 0-1.3 1.5-2.4 3.5-2.4 1.9-.2 3.7.9 3.7 2.4 0 1.3-1.5 2.4-3.5 2.4m-14.3-2.2c-1.9-.4-3.2-1.9-2.8-3.2s2.4-1.9 4.1-1.5c2 .6 3.3 2.1 2.8 3.4-.4 1.3-2.4 1.9-4.1 1.3m-12.5-7.3c-1.5-1.3-1.9-3.2-.9-4.1.9-1.1 2.8-.9 4.3.6 1.3 1.3 1.8 3.3.9 4.1-.9 1.1-2.8.9-4.3-.6m-8.5-10c-1.1-1.5-1.1-3.2 0-3.9 1.1-.9 2.8-.2 3.7 1.3 1.1 1.5 1.1 3.3 0 4.1-.9.6-2.6 0-3.7-1.5m-6.3-8.8c-1.1-1.3-1.3-2.8-.4-3.5.9-.9 2.4-.4 3.5.6 1.1 1.3 1.3 2.8.4 3.5-.9.9-2.4.4-3.5-.6m-6-6.4c-1.3-.6-1.9-1.7-1.5-2.6.4-.6 1.5-.9 2.8-.4 1.3.7 1.9 1.8 1.5 2.6-.4.9-1.7 1.1-2.8.4"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.top", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

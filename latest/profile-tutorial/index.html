@@ -1,0 +1,2818 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the Tripper package">
+      
+      
+      
+        <link rel="canonical" href="https://EMMC-ASBL.github.io/tripper/latest/profile-tutorial/">
+      
+      
+        <link rel="prev" href="../tutorial/">
+      
+      
+        <link rel="next" href="../profile-python-tutorial/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Profile tutorial - Tripper</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../css/reference.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="cyan" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#profile-tutorial-documenting-a-measurement" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Tripper" class="md-header__button md-logo" aria-label="Tripper" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.5 9V1.5h-3V9h-3V1.5h-3V9h-3V1.5H4.65V9H3v1.5h18V9zm0 4.5h-3V21h-3v-7.5h-3V21h-3v-7.5H4.65V21H3v1.5h18V21h-1.5z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Tripper
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Profile tutorial
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/EMMC-ASBL/tripper" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tripper
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Tripper" class="md-nav__button md-logo" aria-label="Tripper" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.5 9V1.5h-3V9h-3V1.5h-3V9h-3V1.5H4.65V9H3v1.5h18V9zm0 4.5h-3V21h-3v-7.5h-3V21h-3v-7.5H4.65V21H3v1.5h18V21h-1.5z"/></svg>
+
+    </a>
+    Tripper
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/EMMC-ASBL/tripper" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    tripper
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile tutorial
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#step-1-start-with-your-documentation-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1: Start with your documentation table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-2-describe-the-headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 2: Describe the headers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-3-add-prefixes-and-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 3: Add prefixes and metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-4-validate-the-profile-and-the-documentation-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 4: Validate the profile and the documentation table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-5-generate-rdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 5: Generate RDF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-6-generate-documentation-and-other-artefacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 6: Generate documentation and other artefacts
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../profile-python-tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profile Python tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend_discovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend discovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tools
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/datadoc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    datadoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data documentation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Data documentation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/documenting-a-resource/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documenting a resource
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/classdoc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documenting abstract resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/fetching-resources-from-a-triplestore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Searching for and fetching resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/customisation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/prefixes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predefined prefixes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/keywords/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predefined keywords
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Units and quantities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/literal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    literal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/namespace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    namespace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/session/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    session
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/testutils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    testutils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/triplestore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    triplestore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/triplestore_extend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    triplestore_extend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    utils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_10" id="__nav_10_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    backends
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    backends
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/backends/collection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    collection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/backends/ontopy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ontopy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/backends/rdflib/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    rdflib
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/backends/sparqlwrapper/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    sparqlwrapper
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_11" id="__nav_10_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    convert
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    convert
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/convert/convert/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    convert
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_12" id="__nav_10_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    datadoc
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    datadoc
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/clitool/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    clitool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/dataaccess/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dataaccess
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/keywords/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    keywords
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/pattern/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pattern
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/prefixes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    prefixes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/profile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/tabledoc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    tabledoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/utils/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    utils
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_12_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_12_12" id="__nav_10_12_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    generate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_10_12_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_12_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    generate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/generate/context/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/generate/excel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    excel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/generate/html/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    html
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/generate/markdown/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    markdown
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/generate/r2rml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    r2rml
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/datadoc/generate/shacl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    shacl
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_13" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_13" id="__nav_10_13_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mappings
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_13">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    mappings
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/mappings/mappings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mappings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_14" >
+        
+          
+          <label class="md-nav__link" for="__nav_10_14" id="__nav_10_14_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    units
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_10_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    units
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_reference/units/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    For developers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../known-issues/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Known issues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/EMMC-ASBL/tripper/releases" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LICENSE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#step-1-start-with-your-documentation-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1: Start with your documentation table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-2-describe-the-headers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 2: Describe the headers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-3-add-prefixes-and-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 3: Add prefixes and metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-4-validate-the-profile-and-the-documentation-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 4: Validate the profile and the documentation table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-5-generate-rdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 5: Generate RDF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-6-generate-documentation-and-other-artefacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 6: Generate documentation and other artefacts
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<!-- markdownlint-disable MD007 -->
+
+<h1 id="profile-tutorial-documenting-a-measurement">Profile tutorial — documenting a measurement<a class="headerlink" href="#profile-tutorial-documenting-a-measurement" title="Permanent link">&para;</a></h1>
+<p><img alt="Measuring the density of a beer with a hydrometer" src="../figs/beer-density.svg" /></p>
+<p>This tutorial shows step by step how to describe the headers of your documentation tables with a <em>profile</em>, and how to use the profile with the <a href="../tools/datadoc/">datadoc</a> command-line tool to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
+The concepts behind profiles are explained in the <a href="../datadoc/profiles/">user guide for profiles</a>.
+The <a href="../profile-python-tutorial/">profile Python tutorial</a> shows how to do the same from Python.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Profiles replace keywords and themes.</strong>
+Profiles will replace the keywords module and the selection of mappings with <em>theme</em>, which will be deprecated (see <a href="https://github.com/EMMC-ASBL/tripper/issues/606">issue #606</a>).</p>
+</div>
+<h2 id="step-1-start-with-your-documentation-table">Step 1: Start with your documentation table<a class="headerlink" href="#step-1-start-with-your-documentation-table" title="Permanent link">&para;</a></h2>
+<p>A <em>documentation table</em> documents data or other resources.
+Each row describes one resource and each column one of its properties.</p>
+<p>As an example, assume that you have measured the density of a beer with a hydrometer, and documented the measurement with the following table (also available as the CSV file <a href="../examples/measurement.csv">measurement.csv</a>):</p>
+<table>
+<thead>
+<tr>
+<th>@id</th>
+<th>@type</th>
+<th>hasParticipant</th>
+<th>density</th>
+<th>density.std</th>
+<th>creator.name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kb:beer</td>
+<td>emmo:Liquid</td>
+<td></td>
+<td>1052</td>
+<td>5</td>
+<td>Carlsberg</td>
+</tr>
+<tr>
+<td>kb:hydrometer</td>
+<td>emmo:MeasuringInstrument</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Acme Inc</td>
+</tr>
+<tr>
+<td>kb:measurement</td>
+<td>emmo:Measurement</td>
+<td>kb:beer; kb:hydrometer</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The labels in the first row (<code>@id</code>, <code>@type</code>, <code>hasParticipant</code>, ...) are the <em>headers</em>.
+We want the table to produce the following RDF:</p>
+<div class="language-turtle highlight"><pre><span></span><code><span class="nn">kb</span><span class="p">:</span><span class="nt">beer</span> <span class="kt">a</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">Liquid</span> <span class="p">;</span>
+    <span class="nn">emmo</span><span class="p">:</span><span class="nt">hasProperty</span> <span class="p">[</span>
+        <span class="kt">a</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">Density</span> <span class="p">;</span>
+        <span class="nn">emmo</span><span class="p">:</span><span class="nt">dataValue</span> <span class="s">"1052"</span><span class="p">^^</span><span class="nn">xsd</span><span class="p">:</span><span class="nt">double</span> <span class="p">;</span>
+        <span class="nn">emmo</span><span class="p">:</span><span class="nt">standardUncertainty</span> <span class="s">"5"</span><span class="p">^^</span><span class="nn">xsd</span><span class="p">:</span><span class="nt">double</span> <span class="p">;</span>
+        <span class="nn">emmo</span><span class="p">:</span><span class="nt">hasMeasurementUnit</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">KilogramPerCubicMetre</span>
+    <span class="p">]</span> <span class="p">;</span>
+    <span class="nn">dcterms</span><span class="p">:</span><span class="nt">creator</span> <span class="p">[</span>
+        <span class="kt">a</span> <span class="nn">foaf</span><span class="p">:</span><span class="nt">Agent</span> <span class="p">;</span>
+        <span class="nn">foaf</span><span class="p">:</span><span class="nt">name</span> <span class="s">"Carlsberg"</span>
+    <span class="p">]</span> <span class="p">.</span>
+
+<span class="nn">kb</span><span class="p">:</span><span class="nt">hydrometer</span> <span class="kt">a</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">MeasuringInstrument</span> <span class="p">;</span>
+    <span class="nn">dcterms</span><span class="p">:</span><span class="nt">creator</span> <span class="p">[</span>
+        <span class="kt">a</span> <span class="nn">foaf</span><span class="p">:</span><span class="nt">Agent</span> <span class="p">;</span>
+        <span class="nn">foaf</span><span class="p">:</span><span class="nt">name</span> <span class="s">"Acme Inc"</span>
+    <span class="p">]</span> <span class="p">.</span>
+
+<span class="nn">kb</span><span class="p">:</span><span class="nt">measurement</span> <span class="kt">a</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">Measurement</span> <span class="p">;</span>
+    <span class="nn">emmo</span><span class="p">:</span><span class="nt">hasParticipant</span> <span class="nn">kb</span><span class="p">:</span><span class="nt">beer</span> <span class="p">,</span> <span class="nn">kb</span><span class="p">:</span><span class="nt">hydrometer</span> <span class="p">.</span>
+</code></pre></div>
+<p>The example shows some key concepts:</p>
+<ul>
+<li>The <code>hasParticipant</code> cell of the measurement holds two values, which are split.</li>
+<li>The two measurement participants (beer and hydrometer) are documented on their own rows.</li>
+<li>The density is in units of kg/m³ (see <a href="#step-2-describe-the-headers">headers table</a>).</li>
+<li>The dotted header <code>density.std</code> gives the standard deviation of the density.
+  It is added to the same node as the density value, and is given in the same unit as the density.</li>
+<li>The dotted header <code>creator.name</code> documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.</li>
+<li>For convenience, EMMO terms may be written with their label, e.g. <code>emmo:hasProperty</code> instead of <code>emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204</code>.</li>
+</ul>
+<p>To get there, tripper needs to know what each header means.
+This is what a profile describes.</p>
+<h2 id="step-2-describe-the-headers">Step 2: Describe the headers<a class="headerlink" href="#step-2-describe-the-headers" title="Permanent link">&para;</a></h2>
+<p>Create a <em>headers</em> table with one row per header.
+The columns are the <em>fields</em> of a header.
+You only need to fill in the fields that you need:</p>
+<table>
+<thead>
+<tr>
+<th>header</th>
+<th>description</th>
+<th>mapsTo</th>
+<th>range</th>
+<th>unit</th>
+<th>sep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hasParticipant</td>
+<td>A participant in a process.</td>
+<td>emmo:hasParticipant</td>
+<td></td>
+<td></td>
+<td>;</td>
+</tr>
+<tr>
+<td>density</td>
+<td>Mass per unit volume.</td>
+<td>emmo:hasProperty</td>
+<td>emmo:Density</td>
+<td>kg/m3</td>
+<td></td>
+</tr>
+<tr>
+<td>std</td>
+<td>Standard deviation.</td>
+<td>emmo:standardUncertainty</td>
+<td>xsd:double</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>creator</td>
+<td>An entity responsible for making the resource.</td>
+<td>dcterms:creator</td>
+<td>foaf:Agent</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>name</td>
+<td>A name for some thing.</td>
+<td>foaf:name</td>
+<td>xsd:string</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Some things to note:</p>
+<ul>
+<li><code>@id</code> and <code>@type</code> are predefined and need no row.
+  Add a row for them only to set fields like <code>conformance</code> or <code>default</code>.</li>
+<li><code>mapsTo</code> is the RDF property that the header maps to.</li>
+<li><code>range</code> says what the cell value is:<ul>
+<li>Without a range, the value is an IRI, like <code>kb:beer</code>.</li>
+<li><code>foaf:Agent</code> means that the value is an agent.
+  For the nested header <code>creator.name</code>, it is the type of the nested resource.</li>
+<li><code>xsd:string</code> means a string literal.</li>
+<li><code>emmo:Density</code> means that the value is a density (which is a physical quantity).</li>
+</ul>
+</li>
+<li>The <code>unit</code> specifies that the density value is in units of kg/m³.
+  Without it, the documentation table would need two columns with dotted headers, <code>hasProperty[1].dataValue</code> and <code>hasProperty[1].hasMeasurementUnit</code>, and headers describing <code>hasProperty</code>, <code>dataValue</code> and <code>hasMeasurementUnit</code>.</li>
+<li><code>std</code> has no unit, since it can be used for any quantity, like <code>density.std</code> or <code>temperature.std</code>.
+  Its value is in the unit of the quantity it belongs to.</li>
+<li><code>sep</code> says that a <code>hasParticipant</code> cell can hold several values separated by <code>;</code>.</li>
+<li><code>creator</code> and <code>name</code> are described separately.
+  The dotted header <code>creator.name</code> combines them, and <code>name</code> can be reused in other nested headers.</li>
+</ul>
+<p>All fields are described in the <a href="../datadoc/profiles/#headers">fields of a header</a> table in the user guide for profiles.</p>
+<h2 id="step-3-add-prefixes-and-metadata">Step 3: Add prefixes and metadata<a class="headerlink" href="#step-3-add-prefixes-and-metadata" title="Permanent link">&para;</a></h2>
+<p>The prefixes used in the documentation and headers tables, like <code>dcterms:</code> and <code>emmo:</code>
+must be defined in a <em>prefixes</em> table:</p>
+<table>
+<thead>
+<tr>
+<th>prefix</th>
+<th>namespace</th>
+<th>options</th>
+<th>comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kb</td>
+<td>https://example.com/kb/</td>
+<td></td>
+<td>Our knowledge base.</td>
+</tr>
+<tr>
+<td>dcterms</td>
+<td>http://purl.org/dc/terms/</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>emmo</td>
+<td>https://w3id.org/emmo#</td>
+<td>label_annotations=true&amp;check=true</td>
+<td>Used for quantities and units.</td>
+</tr>
+<tr>
+<td>foaf</td>
+<td>http://xmlns.com/foaf/0.1/</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The prefixes <code>rdf</code>, <code>rdfs</code>, <code>owl</code> and <code>xsd</code> are always known.</p>
+<p>The <code>options</code> column is optional.
+It is used to e.g. enable <em>label lookup</em> such that terms can be written with their labels, like <code>emmo:Density</code>.
+The options are arguments to <a href="../api_reference/namespace/#tripper.namespace.Namespace">tripper.Namespace</a>, written as <code>key=value</code> pairs separated by <code>&amp;</code>.</p>
+<p>The <code>comment</code> column is optional and is only for humans.</p>
+<p>Finally, an <em>about</em> table holds metadata for the profile as keyword-value pairs:</p>
+<table>
+<thead>
+<tr>
+<th>keyword</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>iri</td>
+<td>https://example.com/profiles/density</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Density measurement profile</td>
+</tr>
+<tr>
+<td>version</td>
+<td>0.1.0</td>
+</tr>
+<tr>
+<td>emmoVersion</td>
+<td>registry</td>
+</tr>
+</tbody>
+</table>
+<p>An full list and explanation of the known keywords in <em>about</em> can be found <a href="../datadoc/profiles/#about">here</a>.</p>
+<p>The three tables can be stored in two ways:</p>
+<ul>
+<li><strong>Excel</strong>: Put the tables in sheets named <code>about</code>, <code>prefixes</code> and <code>headers</code>.
+  Sheets with your documentation tables may follow in the same workbook.</li>
+<li><strong>CSV</strong>: Put the tables in the files <code>about.csv</code>, <code>prefixes.csv</code> and <code>headers.csv</code> in a directory.
+  CSV files are easy to review in pull requests and are rendered as tables on GitHub.
+  The profile of this tutorial is available in the <a href="https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/density">docs/examples/density/</a> directory.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Documentation tables can be stored together with the profile.</strong>
+An Excel workbook with a profile may have additional sheets with one or more documentation tables.
+Likewise, the directory with the CSV files of a profile may contain additional CSV files with documentation tables.
+The profile only reads the sheets or files <code>about</code>, <code>prefixes</code> and <code>headers</code>, and ignores the rest.</p>
+</div>
+<h2 id="step-4-validate-the-profile-and-the-documentation-table">Step 4: Validate the profile and the documentation table<a class="headerlink" href="#step-4-validate-the-profile-and-the-documentation-table" title="Permanent link">&para;</a></h2>
+<p>The <a href="../tools/datadoc/">datadoc</a> command-line tool has a <code>profile</code> subcommand for working with profiles.
+In the following, we assume that the profile is stored as CSV files in the directory <code>density/</code> and the documentation table in the file <code>measurement.csv</code>, as in <a href="https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples">docs/examples/</a>.</p>
+<p>Validate the profile and, optionally, documentation tables against it:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>validate<span class="w"> </span>density/<span class="w"> </span>measurement.csv
+<span class="go">Profile density/: ok</span>
+<span class="go">Table measurement.csv: ok</span>
+</code></pre></div>
+<p>The profile is checked first, including that the units are known, that they match the range and that labels like <code>emmo:Density</code> can be resolved.
+Then each documentation table is checked against the profile.
+All problems are listed, and the exit status is non-zero if there are errors.
+For example, a table with a misspelled density, an unknown EMMO class and a participant without a prefix gives:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>validate<span class="w"> </span>density/<span class="w"> </span>errors.csv
+<span class="go">Profile density/: ok</span>
+<span class="go">errors.csv: error: row 2, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')</span>
+<span class="go">errors.csv: error: row 3, header '@type': unknown EMMO term (value: 'emmo:Hydrometer')</span>
+<span class="go">errors.csv: error: row 4, header 'hasParticipant': value is neither an IRI nor a CURIE (value: 'beer')</span>
+<span class="go">ValidationError: documentation tables have errors</span>
+</code></pre></div>
+<p>Terms are looked up in a local cache of the ontology.
+If a term was added to EMMO after the cache was created, the error message tells which cache file to remove.</p>
+<h2 id="step-5-generate-rdf">Step 5: Generate RDF<a class="headerlink" href="#step-5-generate-rdf" title="Permanent link">&para;</a></h2>
+<p>Populate a triplestore from a documentation table and dump the result to a turtle file:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>datadoc<span class="w"> </span>add<span class="w"> </span>--profile<span class="w"> </span>density/<span class="w"> </span>measurement.csv<span class="w"> </span>--dump<span class="w"> </span>measurement.ttl
+</code></pre></div>
+<p>The generated file <a href="../examples/generated/measurement.ttl">measurement.ttl</a> now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. <code>emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a</code> for <code>emmo:hasParticipant</code>.
+The table is validated against the profile before anything is added to the triplestore.</p>
+<p>For an Excel workbook with the sheets <code>about</code>, <code>prefixes</code> and <code>headers</code>, <code>--profile</code> can be left out.
+Use the <code>--backend</code> and <code>--triplestore</code> options of <a href="../tools/datadoc/">datadoc</a> to add the RDF to a persistent triplestore instead of an in-memory store.</p>
+<p>Some things to note about the generated RDF:</p>
+<ul>
+<li>The quantity node for <code>density</code> follows the EMMO version given by <code>emmoVersion</code> in <em>about</em>.
+  With <code>emmoVersion</code> set to "triplestore", the version of EMMO loaded into the triplestore is used.</li>
+<li>Labels tell which nested headers belong to the same resource, e.g. <code>creator[a].name</code> and <code>creator[a].@id</code>.</li>
+<li>A header with <code>range=owl:Class</code> relates the resource to a class with an OWL restriction (see <code>restrictionType</code>), unless it is an annotation property.</li>
+</ul>
+<h2 id="step-6-generate-documentation-and-other-artefacts">Step 6: Generate documentation and other artefacts<a class="headerlink" href="#step-6-generate-documentation-and-other-artefacts" title="Permanent link">&para;</a></h2>
+<p>A profile is a single source of truth from which several things can be generated:</p>
+<div class="language-console highlight"><pre><span></span><code><span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>doc<span class="w"> </span>density/<span class="w">                        </span><span class="c1"># density.md and density.html</span>
+<span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>template<span class="w"> </span>density/<span class="w"> </span>-o<span class="w"> </span>measurement.xlsx
+<span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>shacl<span class="w"> </span>density/<span class="w"> </span>-o<span class="w"> </span>shapes.ttl
+<span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>context<span class="w"> </span>density/<span class="w"> </span>-o<span class="w"> </span>context.json
+<span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>r2rml<span class="w"> </span>density/<span class="w"> </span>--table<span class="o">=</span>measurement<span class="w"> </span>-o<span class="w"> </span>mapping.ttl
+<span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>convert<span class="w"> </span>density/<span class="w"> </span>density.xlsx
+<span class="gp">$ </span>datadoc<span class="w"> </span>profile<span class="w"> </span>convert<span class="w"> </span>density/<span class="w"> </span>density.json
+</code></pre></div>
+<p>The generated files are available in <a href="https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/generated">docs/examples/generated/</a>:</p>
+<ul>
+<li><code>doc</code> generates Markdown documentation of the headers (<a href="../examples/generated/density/">density.md</a>), with an overview table and one section for each header, and a standalone HTML page with all fields in one wide table (<a href="../examples/generated/density.html">density.html</a>).</li>
+<li><code>template</code> generates an empty documentation table in Excel (<a href="../examples/generated/measurement.xlsx">measurement.xlsx</a>), with dropdowns for headers with <code>choices</code>, comments with the <code>usageNote</code> of each header and highlighted mandatory headers.
+  This is where the users see the documentation, while they fill in data.</li>
+<li><code>shacl</code> generates SHACL shapes for validating the produced RDF (<a href="../examples/generated/shapes.ttl">shapes.ttl</a>).</li>
+<li><code>context</code> generates a JSON-LD context for documentation tables (<a href="../examples/generated/context.json">context.json</a>).</li>
+<li><code>r2rml</code> generates an R2RML mapping for a SQL table with the same columns as a documentation table, e.g. for virtualisation with Ontop (<a href="../examples/generated/mapping.ttl">mapping.ttl</a>).</li>
+<li><code>convert</code> converts a profile between Excel, JSON and CSV (<a href="../examples/generated/density.xlsx">density.xlsx</a>, <a href="../examples/generated/density.json">density.json</a>).
+  Profiles are typically authored in Excel or CSV and published as JSON.</li>
+</ul>
+<p>See the <a href="../datadoc/profiles/">user guide for profiles</a> for details about what is generated.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2022-2025 SINTEF
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/EMMC-ASBL" target="_blank" rel="noopener" title="EMMC-ASBL on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M448 96c0-35.3-28.7-64-64-64H64C28.7 32 0 60.7 0 96v320c0 35.3 28.7 64 64 64h320c35.3 0 64-28.7 64-64zM265.8 407.7c0-1.8 0-6 .1-11.6.1-11.4.1-28.8.1-43.7 0-15.6-5.2-25.5-11.3-30.7 37-4.1 76-9.2 76-73.1 0-18.2-6.5-27.3-17.1-39 1.7-4.3 7.4-22-1.7-45-13.9-4.3-45.7 17.9-45.7 17.9-26.6-7.5-56.6-7.5-83.2 0 0 0-31.8-22.2-45.7-17.9-9.1 22.9-3.5 40.6-1.7 45-10.6 11.7-15.6 20.8-15.6 39 0 63.6 37.3 69 74.3 73.1-4.8 4.3-9.1 11.7-10.6 22.3-9.5 4.3-33.8 11.7-48.3-13.9-9.1-15.8-25.5-17.1-25.5-17.1-16.2-.2-1.1 10.2-1.1 10.2 10.8 5 18.4 24.2 18.4 24.2 9.7 29.7 56.1 19.7 56.1 19.7 0 9 .1 21.7.1 30.6 0 4.8.1 8.6.1 10 0 4.3-3 9.5-11.5 8-66-22.1-112.2-84.9-112.2-158.3 0-91.8 70.2-161.5 162-161.5S388 165.6 388 257.4c.1 73.4-44.7 136.3-110.7 158.3-8.4 1.5-11.5-3.7-11.5-8m-90.5-54.8c-.2-1.5 1.1-2.8 3-3.2 1.9-.2 3.7.6 3.9 1.9.3 1.3-1 2.6-3 3-1.9.4-3.7-.4-3.9-1.7m-9.1 3.2c-2.2.2-3.7-.9-3.7-2.4 0-1.3 1.5-2.4 3.5-2.4 1.9-.2 3.7.9 3.7 2.4 0 1.3-1.5 2.4-3.5 2.4m-14.3-2.2c-1.9-.4-3.2-1.9-2.8-3.2s2.4-1.9 4.1-1.5c2 .6 3.3 2.1 2.8 3.4-.4 1.3-2.4 1.9-4.1 1.3m-12.5-7.3c-1.5-1.3-1.9-3.2-.9-4.1.9-1.1 2.8-.9 4.3.6 1.3 1.3 1.8 3.3.9 4.1-.9 1.1-2.8.9-4.3-.6m-8.5-10c-1.1-1.5-1.1-3.2 0-3.9 1.1-.9 2.8-.2 3.7 1.3 1.1 1.5 1.1 3.3 0 4.1-.9.6-2.6 0-3.7-1.5m-6.3-8.8c-1.1-1.3-1.3-2.8-.4-3.5.9-.9 2.4-.4 3.5.6 1.1 1.3 1.3 2.8.4 3.5-.9.9-2.4.4-3.5-.6m-6-6.4c-1.3-.6-1.9-1.7-1.5-2.6.4-.6 1.5-.9 2.8-.4 1.3.7 1.9 1.8 1.5 2.6-.4.9-1.7 1.1-2.8.4"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.top", "content.tabs.link"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
