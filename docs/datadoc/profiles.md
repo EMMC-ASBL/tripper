@@ -342,24 +342,25 @@ Publishing profiles
 Appendix
 --------
 ### Terminology
+
+- **about**: Metadata for the profile as keyword-value pairs.
+- **bracket options**: Square brackets appended to a header, written as `[label?key1=value1&key2=value2]`.
+  They override fields in the *headers* table for one documentation table only.
+- **check**: A single test of a value, e.g. against `conformance`, `pattern`, `regex`, `choices` or `maxCount`.
+- **convention**: A rule for how a semantic pattern is expressed in RDF.
+- **dialect**: A named set of conventions.
 - **documentation table**: A table that documents data or other resources.
   Each row describes one resource and each column one of its properties.
   It holds metadata, not the data itself.
+- **field**: One attribute in the description of a header, such as `mapsTo` or `sep`.
+  It is a column in the *headers* table.
 - **header**: The label of a column in a documentation table, e.g. `keyword`, `creator.name` or `keyword[sep=|]`.
   It may contain a dotted path and bracket options.
 - **headers**: The table describing the headers that a profile supports, one header per row.
-- **field**: One attribute in the description of a header, such as `mapsTo` or `sep`.
-  It is a column in the *headers* table.
-- **bracket options**: Square brackets appended to a header, written as `[label?key1=value1&key2=value2]`.
-  They override fields in the *headers* table for one documentation table only.
 - **label**: A string in brackets after a name in a header (e.g. `1` in `@type[1]` and `a` in `creator[a].name`).
   It makes headers unique and tells which nested headers belong to the same node.
 - **prefixes**: Prefix-namespace pairs used in the profile.
-- **about**: Metadata for the profile as keyword-value pairs.
 - **semantic pattern**: Something we want to describe that recurs across data, e.g. a quantity with value and unit.
-- **convention**: A rule for how a semantic pattern is expressed in RDF.
-- **dialect**: A named set of conventions.
-- **check**: A single test of a value, e.g. against `conformance`, `pattern`, `regex`, `choices` or `maxCount`.
 - **validation**: The whole process of validating a profile, or a documentation table against a profile.
   It runs all checks and reports all problems together.
 
