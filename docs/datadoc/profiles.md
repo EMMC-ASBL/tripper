@@ -28,8 +28,24 @@ From it, tripper can:
 One profile can apply to many documentation tables.
 
 
-Headers in a documentation table
---------------------------------
+Documentation table
+-------------------
+A *documentation table* documents data or other resources.
+Each row describes one resource, and each column one of its properties.
+The labels in the first row are the *headers*.
+
+The following table, from the [profile tutorial], documents the density measurement of a beer with a hydrometer (also available as [measurement.csv]):
+
+| @id            | @type                    | hasParticipant         | density | density.std | creator.name |
+|----------------|--------------------------|------------------------|---------|-------------|--------------|
+| kb:beer        | emmo:Liquid              |                        | 1052    | 5           | Carlsberg    |
+| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             | Acme Inc     |
+| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |              |
+
+The profile tells what each header means.
+Here it says, for example, that `hasParticipant` may hold several values, that `density` is given in kg/m³, and that `density.std` is its standard deviation.
+See the tutorial for the RDF that the table produces.
+
 A header in a documentation table must be described in the profile, be a full IRI or be a CURIE with a known prefix.
 The last two produce literals.
 
@@ -377,6 +393,7 @@ If both `pattern` and `regex` are given, the value must match both.
 
 
 [profile tutorial]: ../profile-tutorial.md
+[measurement.csv]: ../examples/measurement.csv
 [profile Python tutorial]: ../profile-python-tutorial.md
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
