@@ -574,7 +574,8 @@ class Profile:
             arguments are listed in `NAMESPACE_OPTIONS`.  The arguments
             may also be given as a string with the key "options", e.g.
             `"label_annotations=true&check=true"`, as in the `options`
-            column of the prefixes table.
+            column of the prefixes table.  The key "iri" is accepted as
+            an alias for "namespace".
         about: Dict with metadata for the profile.
         units: Object used for resolving unit symbols, normally a
             `tripper.units.units.Units` instance.  If None, a `Units`
@@ -668,7 +669,14 @@ class Profile:
         iris = {}
         for prefix, value in prefixes.items():
             if isinstance(value, dict):
-                iris[prefix] = _to_str(value.get("namespace")).strip()
+                # "iri" is accepted as an alias, like the first argument
+                # of tripper.Namespace
+                if "namespace" in value and "iri" in value:
+                    errors.append(
+                        f"prefix '{prefix}': both 'namespace' and 'iri' given"
+                    )
+                iri = value.get("namespace", value.get("iri"))
+                iris[prefix] = _to_str(iri).strip()
                 if not iris[prefix]:
                     errors.append(f"prefix '{prefix}': missing namespace")
             else:
@@ -685,7 +693,11 @@ class Profile:
                 continue
             messages: list[str] = []
             options = _parse_namespace_options(
-                {k: v for k, v in value.items() if k != "namespace"},
+                {
+                    k: v
+                    for k, v in value.items()
+                    if k not in ("namespace", "iri")
+                },
                 curie_prefixes,
                 messages,
             )

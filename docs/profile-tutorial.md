@@ -131,7 +131,7 @@ The three tables can be stored in two ways:
   Sheets with your documentation tables may follow in the same workbook.
 - **CSV**: Put the tables in the files `about.csv`, `prefixes.csv` and `headers.csv` in a directory.
   CSV files are easy to review in pull requests and are rendered as tables on GitHub.
-  The profile of this tutorial is available in the directory [examples/density/][density profile].
+  The profile of this tutorial is available in the [docs/examples/density/] directory.
 
 
 Step 4: Load the profile
@@ -172,7 +172,7 @@ The headers are given as a list of dicts, one for each row of the headers table:
 ...         "kb": "https://example.com/kb/",
 ...         "dcterms": "http://purl.org/dc/terms/",
 ...         "emmo": {
-...             "namespace": "https://w3id.org/emmo#",
+...             "iri": "https://w3id.org/emmo#",
 ...             "label_annotations": True,
 ...             "check": True,
 ...         },
@@ -357,16 +357,17 @@ The triplestore now contains the RDF shown in step 1:
 
 ```python
 >>> KB = ts.namespaces["kb"]
->>> HAS_PARTICIPANT = "https://w3id.org/emmo#EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a"
->>> sorted(ts.objects(KB.measurement, HAS_PARTICIPANT))
+>>> EMMO = ts.namespaces["emmo"]
+>>> sorted(ts.objects(KB.measurement, EMMO.hasParticipant))
 ['https://example.com/kb/beer', 'https://example.com/kb/hydrometer']
 
->>> HAS_PROPERTY = "https://w3id.org/emmo#EMMO_e1097637_70d2_4895_973f_2396f04fa204"
->>> quantity = ts.value(KB.beer, HAS_PROPERTY)
->>> ts.value(quantity, "https://w3id.org/emmo#EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569")
+>>> quantity = ts.value(KB.beer, EMMO.hasProperty)
+>>> ts.value(quantity, EMMO.hasMeasurementUnit)
 'https://w3id.org/emmo#KilogramPerCubicMetre'
 
 ```
+
+Since the `emmo` prefix has label lookup (see step 3), `ts.namespaces["emmo"]` is the namespace object of the profile, and `EMMO.hasParticipant` gives the real IRI of `emmo:hasParticipant`.
 
 The table is validated against the profile before anything is written to the triplestore.
 All problems are reported together in a `ValidationError`.
@@ -456,6 +457,7 @@ See the [user guide for profiles] for details about what is generated.
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
 [measurement.csv]: examples/measurement.csv
 [density profile]: examples/density/headers.csv
+[docs/examples/density/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/density
 [Profile.load()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
 [Profile.save()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
 [Profile.validate()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate

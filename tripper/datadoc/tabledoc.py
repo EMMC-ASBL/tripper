@@ -13,7 +13,7 @@ import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tripper import Triplestore
+from tripper import Namespace, Triplestore
 from tripper.datadoc.context import get_context
 from tripper.datadoc.dataset import infer_restriction_types, store, told
 from tripper.datadoc.errors import InvalidKeywordError
@@ -151,6 +151,15 @@ class TableDoc:
 
         for prefix, ns in self.context.get_prefixes().items():
             ts.bind(prefix, ns)
+
+        # Keep the namespace objects of the profile (e.g. with label
+        # lookup), such that `ts.namespaces["emmo"].hasParticipant` gives
+        # the real IRI.  Triplestore.bind() would create a new plain
+        # Namespace object
+        if self.profile is not None:
+            for prefix, ns in self.profile.prefixes.items():
+                if isinstance(ns, Namespace):
+                    ts.namespaces[prefix] = ns
 
         dicts = self.asdicts(ts=ts)
         restrictions = None

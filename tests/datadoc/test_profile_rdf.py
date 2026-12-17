@@ -851,6 +851,14 @@ def test_prefix_options():
         "check": True,
     }
 
+    # "iri" is an alias for "namespace", like in tripper.Namespace
+    p3 = Profile(
+        prefixes={"emmo": {"iri": EMMO, "label_annotations": True}},
+        units=False,
+    )
+    assert isinstance(p3.prefixes["emmo"], Namespace)
+    assert p3.asdict()["prefixes"]["emmo"]["namespace"] == EMMO
+
     # Invalid options are reported
     with pytest.raises(ProfileError) as excinfo:
         Profile(
@@ -859,6 +867,7 @@ def test_prefix_options():
                 "b": {"namespace": onto, "options": "check=yes"},
                 "c": {"namespace": onto, "options": "check"},
                 "d": {"label_annotations": True},
+                "e": {"namespace": onto, "iri": onto},
             },
         )
     msg = str(excinfo.value)
@@ -866,6 +875,7 @@ def test_prefix_options():
     assert "prefix 'b': option 'check': expected 'true' or 'false'" in msg
     assert "prefix 'c': invalid option 'check'" in msg
     assert "prefix 'd': missing namespace" in msg
+    assert "prefix 'e': both 'namespace' and 'iri' given" in msg
 
 
 def test_prefix_label_lookup():
@@ -900,6 +910,41 @@ def test_prefix_label_lookup():
     )
     with pytest.raises(ProfileError, match="unknown term in `mapsTo`"):
         p2.validate()
+
+
+def test_save_keeps_namespace_objects():
+    """Test that TableDoc.save() binds the namespace objects of the
+    profile in the triplestore."""
+    from tripper import Namespace
+
+    # Use a unique namespace and reload, to not use a cached label lookup
+    onto = "http://example.com/profile-save-namespaces#"
+    labels = Triplestore("rdflib")
+    labels.add((f"{onto}ONTO_123", str(SKOS.prefLabel), Literal("Hydrometer")))
+    ns = Namespace(
+        onto,
+        label_annotations=True,
+        check=True,
+        triplestore=labels,
+        reload=True,
+    )
+    profile = Profile(
+        prefixes={"kb": "https://example.com/kb/", "onto": ns}, units=False
+    )
+    td = TableDoc(
+        headers=["@id", "@type"],
+        data=[["kb:h", "onto:Hydrometer"]],
+        profile=profile,
+    )
+    ts = Triplestore("rdflib")
+    td.save(ts)
+
+    # The namespace object with label lookup is kept
+    assert ts.namespaces["onto"] is ns
+    assert ts.namespaces["onto"].Hydrometer == f"{onto}ONTO_123"
+
+    # Other prefixes are bound as usual
+    assert ts.namespaces["kb"].h == "https://example.com/kb/h"
 
 
 def test_csv_profile_with_prefix_options():
