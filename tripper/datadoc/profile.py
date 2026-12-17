@@ -20,7 +20,7 @@ import io
 import json
 import re
 import warnings
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, Optional, Union
 
@@ -491,11 +491,25 @@ class QuantityValue:
         unit: The unit.  An IRI if it could be resolved, otherwise the
             unit as given in the profile.  "1" means dimensionless.
         quantity: IRI of the quantity class (the `range` of the header).
+        properties: Dict with the values of nested headers of the
+            quantity, e.g. `std` for the header `density.std`.  A key
+            maps to a single value or, for several values, a list.  The
+            properties can also be accessed as attributes.  See
+            `Profile.process_cells()`.
     """
 
     value: Literal
     unit: str
     quantity: Optional[str] = None
+    properties: dict = field(default_factory=dict, hash=False)
+
+    def __getattr__(self, name: str) -> "Any":
+        properties = self.__dict__.get("properties", {})
+        if name.startswith("_") or name not in properties:
+            raise AttributeError(
+                f"'{type(self).__name__}' object has no attribute '{name}'"
+            )
+        return properties[name]
 
 
 @dataclass
@@ -1199,6 +1213,99 @@ class Profile:
             cell, profile=self, report=report, row=row, header=header
         )
 
+    def process_cells(
+        self,
+        cells: dict,
+        row: "Optional[int]" = None,
+        report: "Optional[ValidationReport]" = None,
+    ) -> "dict[str, list]":
+        """Process several cells of a row in a documentation table.
+
+        Each cell is processed with `process()`.  In addition, nested
+        headers of a header with a unit, like `density.std`, are added to
+        the `properties` of its `QuantityValue`, such that the standard
+        deviation is available as `density.std`.  Like in
+        `table_to_dicts()`, a label connects a nested header to the
+        header with the same label, e.g. `density.std[a]` to `density[a]`.
+
+        Arguments:
+            cells: Dict mapping headers (as written in the documentation
+                table) to cell values.
+            row: Row number in the documentation table.  Only used in
+                messages.
+            report: A report to add issues to.  If not given, errors are
+                raised and warnings are emitted.
+
+        Returns:
+            Dict mapping the headers to lists of values.  Nested headers
+            of headers with a unit are left out, since their values are
+            added to the quantity values.
+        """
+        own_report = report is None
+        rep = ValidationReport() if report is None else report
+
+        result = {}
+        quantities: dict = {}  # maps node keys to quantity value headers
+        for header, cell in cells.items():
+            try:
+                values = self.process(header, cell, row=row, report=rep)
+            except (NoSuchHeaderError, ValidationError) as exc:
+                rep.error(str(exc), header=header, row=row)
+                continue
+            result[header] = values
+            if values and isinstance(values[0], QuantityValue):
+                quantities[_node_key(parse_header(header))] = header
+
+        for header in list(result):
+            parsed = parse_header(header)
+            parent = _parent_key(parsed)
+            if not parent or not self._is_quantity_path(parent):
+                continue
+            values = result.pop(header)
+            if not values:
+                continue
+            target = quantities.get(parent)
+            if target is None or len(result[target]) != 1:
+                self._report_no_quantity(parent, header, rep, row)
+                continue
+            [qv] = result[target]
+            properties = dict(qv.properties)
+            for value in values:
+                _add(properties, parsed.path[-1], value)
+            result[target] = [replace(qv, properties=properties)]
+
+        if own_report:
+            rep.emit()
+        return result
+
+    def _is_quantity_path(self, key: tuple) -> bool:
+        """Return whether the nested node with the given key corresponds
+        to a header with a unit, i.e. is a quantity node."""
+        try:
+            hdr = self.lookup(".".join(name for name, _ in key))
+        except NoSuchHeaderError:
+            return False
+        return hdr.value_kind(self) == "quantity"
+
+    @staticmethod
+    def _report_no_quantity(
+        key: tuple,
+        header: "Optional[str]",
+        report: "ValidationReport",
+        row: "Optional[int]",
+    ) -> None:
+        """Report that there is not exactly one quantity value for the
+        nested header `header`."""
+        name = ".".join(name for name, _ in key)
+        label = key[-1][1]
+        if label:
+            name += f"[{label}]"
+        report.error(
+            f"requires exactly one value for '{name}'",
+            header=header,
+            row=row,
+        )
+
     # ------------------------------------------------------------------
     # RDF generation
     # ------------------------------------------------------------------
@@ -1409,6 +1516,11 @@ class Profile:
             if "." not in name and name not in present
         ]
 
+        # Keys of the quantity nodes created by the columns.  Nested
+        # headers of a header with a unit (like `density.std`) are added
+        # to its quantity node.
+        node_keys = [_node_key(parse_header(c.header)) for c in columns]
+
         result = []
         for i, row in enumerate(rows):
             rownum = first_row + i
@@ -1424,9 +1536,10 @@ class Profile:
                         existing.add(column.parents[:n])
 
             nodes: dict = {(): {}}
+            quantity_nodes: dict = {}  # maps node keys to quantity nodes
             # Maps (parents, key) to [conformance, filled, header]
             conformance: dict = {}
-            for column, cell in zip(columns, cells):
+            for column, cell, node_key in zip(columns, cells, node_keys):
                 if column.parents and column.parents not in existing:
                     continue
                 node = nodes.setdefault(column.parents, {})
@@ -1460,6 +1573,7 @@ class Profile:
                         if emmo_version is None:
                             emmo_version = self.resolve_emmo_version(ts)
                         value = self.quantity_node(value, emmo_version)
+                        quantity_nodes.setdefault(node_key, []).append(value)
                     elif isinstance(value, Literal):
                         value = str(value)
                     elif column.hdr is not None:  # IRI
@@ -1512,6 +1626,19 @@ class Profile:
             for key in sorted(nodes, key=len, reverse=True):
                 if not key:
                     continue
+                if self._is_quantity_path(key):
+                    # Add the properties to the quantity node
+                    targets = quantity_nodes.get(key, [])
+                    if len(targets) == 1:
+                        for k, v in nodes[key].items():
+                            _add(targets[0], k, v)
+                    else:
+                        header = next(
+                            (c.header for c in columns if c.parents == key),
+                            None,
+                        )
+                        self._report_no_quantity(key, header, rep, rownum)
+                    continue
                 parent = nodes.setdefault(key[:-1], {})
                 term, nodetype = self._nested_term(key, context)
                 node = nodes[key]
@@ -1555,9 +1682,7 @@ class Profile:
         leaf = parsed.path[-1]
 
         # The label belongs to the node that the header is a property of
-        parents: tuple = tuple((name, None) for name in names)
-        if parents:
-            parents = parents[:-1] + ((names[-1], parsed.label),)
+        parents = _parent_key(parsed)
 
         # Check that the parents are described
         for n in range(1, len(names) + 1):
@@ -2050,6 +2175,32 @@ class _Column(NamedTuple):
     parents: tuple  # ((name, label), ...) of the node it belongs to
     options: dict  # bracket options
     conformance: str = "optional"  # checked per node, not per column
+
+
+def _parent_key(parsed: ParsedHeader) -> tuple:
+    """Return the key of the nested node that a header is a property of.
+
+    The key is a tuple of `(name, label)` pairs, one for each parent in
+    the path.  The label belongs to the last parent.  The key is empty
+    for headers without dots.
+    """
+    names = parsed.path[:-1]
+    parents: tuple = tuple((name, None) for name in names)
+    if parents:
+        parents = parents[:-1] + ((names[-1], parsed.label),)
+    return parents
+
+
+def _node_key(parsed: ParsedHeader) -> tuple:
+    """Return the key of the nested node that a header with a unit
+    creates, i.e. the key that its nested headers have as parent key.
+
+    Since a label belongs to the parent of a nested header, only headers
+    without dots can have a label, e.g. `density[a]` and `density.std[a]`.
+    """
+    parents = _parent_key(parsed)
+    label = None if parents else parsed.label
+    return parents + ((parsed.path[-1], label),)
 
 
 def _add(d: dict, key: str, value: "Any") -> None:

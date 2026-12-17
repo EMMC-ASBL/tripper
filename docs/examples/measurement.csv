@@ -1,4 +1,4 @@
-@id,@type,hasParticipant,density,creator.name
-kb:beer,emmo:Liquid,,1052,Carlsberg
-kb:hydrometer,emmo:MeasuringInstrument,,,Acme Inc
-kb:measurement,emmo:Measurement,kb:beer; kb:hydrometer,,
+@id,@type,hasParticipant,density,density.std,creator.name
+kb:beer,emmo:Liquid,,1052,5,Carlsberg
+kb:hydrometer,emmo:MeasuringInstrument,,,,Acme Inc
+kb:measurement,emmo:Measurement,kb:beer; kb:hydrometer,,,

@@ -1023,3 +1023,105 @@ def test_resolve_iri():
     assert d["@type"] == mass
     [d] = p4.table_to_dicts(["@id"], [["kb:a"]])  # default
     assert d["@type"] == LENGTH
+
+
+# ----------------------------------------------------------------------
+# Nested headers of quantities
+# ----------------------------------------------------------------------
+STD_PROFILE = Profile(
+    prefixes={
+        "kb": "https://example.com/kb/",
+        "ex": "http://example.com/",
+        "emmo": EMMO,
+    },
+    headers=[
+        {
+            "header": "length",
+            "mapsTo": "emmo:hasProperty",
+            "range": "emmo:Length",
+            "unit": "m",
+        },
+        {"header": "std", "mapsTo": "ex:std", "range": "xsd:double"},
+    ],
+)
+
+
+def test_quantity_nested_header():
+    """Test that `length.std` is added to the quantity node of `length`."""
+    ts = save(
+        STD_PROFILE, ["@id", "length", "length.std"], [["kb:a", "2", "1"]]
+    )
+    assert_isomorphic(
+        ts,
+        f"""
+        kb:a a owl:NamedIndividual ;
+            emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 [
+                a emmo:EMMO_cd2cd0de_e0cc_4ef1_b27e_2e88db027bac ;
+                <{HAS_MEASUREMENT_UNIT}> emmo:Metre ;
+                <{DATA_VALUE}> "2"^^xsd:double ;
+                ex:std "1"^^xsd:double
+            ] .
+        """,
+    )
+
+
+def test_quantity_nested_header_labels():
+    """Test that labels connect nested headers to their quantity."""
+    [d] = STD_PROFILE.table_to_dicts(
+        ["@id", "length[a]", "length.std[a]", "length[b]", "length.std[b]"],
+        [["kb:a", "2", "1", "3", "4"]],
+    )
+    stds = {q[DATA_VALUE]: q["std"] for q in d["length"]}
+    assert stds == {2.0: "1.0", 3.0: "4.0"}
+
+
+def test_quantity_nested_header_without_quantity():
+    """Test that `length.std` without a length value is an error."""
+    with pytest.raises(
+        ValidationError,
+        match=r"row 2, header 'length.std': requires exactly one value for "
+        r"'length'",
+    ):
+        STD_PROFILE.table_to_dicts(
+            ["@id", "length", "length.std"], [["kb:a", "", "1"]]
+        )
+
+
+def test_process_cells():
+    """Test that process_cells() adds nested headers to quantity values."""
+    cells = STD_PROFILE.process_cells(
+        {"@id": "kb:a", "length": "2", "length.std": "1"}
+    )
+
+    # The nested header is added to the quantity value
+    assert set(cells) == {"@id", "length"}
+    assert cells["@id"] == ["https://example.com/kb/a"]
+    [length] = cells["length"]
+    assert length.std == Literal("1", datatype=XSD.double)
+    assert length.properties == {"std": length.std}
+
+    # Labels connect nested headers to their quantity
+    cells = STD_PROFILE.process_cells(
+        {"length[a]": "2", "length.std[a]": "1", "length[b]": "3"}
+    )
+    assert cells["length[a]"][0].std == Literal("1", datatype=XSD.double)
+    assert cells["length[b]"][0].properties == {}
+
+
+def test_process_cells_without_quantity():
+    """Test that process_cells() reports a nested header without quantity."""
+    with pytest.raises(
+        ValidationError,
+        match=r"header 'length.std': requires exactly one value for 'length'",
+    ):
+        STD_PROFILE.process_cells({"length": "", "length.std": "1"})
+
+
+def test_quantity_value_attributes():
+    """Test attribute access to the properties of a QuantityValue."""
+    qv = QuantityValue(
+        Literal("2", datatype=XSD.double), "m", properties={"std": 1}
+    )
+    assert qv.std == 1
+    with pytest.raises(AttributeError):
+        qv.mean  # noqa: B018

@@ -187,6 +187,10 @@ It is described with two rows in the headers table, one for `distribution` and o
 - Nested headers with the same parent path and the same label belong to the same node.
   For example, `creator.name[a]` and `creator.@id[a]` describe one creator, while `creator.name[b]` describes another.
 - The conformance of a nested header applies only when its parent exists.
+- Nested headers of a header with a unit are added to its quantity node.
+  For example, with a `std` header mapped to `emmo:standardUncertainty`, `density.std` gives the standard deviation of the density, in the unit of the density.
+  A label connects them if there are several densities, e.g. `density[a]` and `density.std[a]`.
+  It is an error to fill in `density.std` without exactly one value for `density`.
 
 A dotted path in the `header` field of the headers table is reserved for *path-qualified headers*, e.g. a `creator.name` row that overrides the `name` row for creators.
 The most specific match wins.
@@ -234,6 +238,7 @@ Some details:
 - **Quantities**: A header with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
   How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *about*.
   Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
+  Nested headers, like `density.std`, add properties to the quantity node.
 - **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes](#prefixes)).
   EMMO labels are always resolved.
   They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.

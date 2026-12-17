@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD007 -->
 
-Profile tutorial - documenting a measurement
+Profile tutorial — documenting a measurement
 ============================================
 
 ![Measuring the density of a beer with a hydrometer](figs/beer-density.svg)
@@ -21,11 +21,11 @@ Each row describes one resource and each column one of its properties.
 
 As an example, assume that you have measured the density of a beer with a hydrometer, and documented the measurement with the following table (also available as the CSV file [measurement.csv]):
 
-| @id            | @type                    | hasParticipant         | density | creator.name |
-|----------------|--------------------------|------------------------|---------|--------------|
-| kb:beer        | emmo:Liquid              |                        | 1052    | Carlsberg    |
-| kb:hydrometer  | emmo:MeasuringInstrument |                        |         | Acme Inc     |
-| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |              |
+| @id            | @type                    | hasParticipant         | density | density.std | creator.name |
+|----------------|--------------------------|------------------------|---------|-------------|--------------|
+| kb:beer        | emmo:Liquid              |                        | 1052    | 5           | Carlsberg    |
+| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             | Acme Inc     |
+| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |              |
 
 The labels in the first row (`@id`, `@type`, `hasParticipant`, ...) are the *headers*.
 We want the table to produce the following RDF:
@@ -34,8 +34,9 @@ We want the table to produce the following RDF:
 kb:beer a emmo:Liquid ;
     emmo:hasProperty [
         a emmo:Density ;
-        emmo:hasMeasurementUnit emmo:KilogramPerCubicMetre ;
-        emmo:dataValue "1052"^^xsd:double
+        emmo:dataValue "1052"^^xsd:double ;
+        emmo:standardUncertainty "5"^^xsd:double ;
+        emmo:hasMeasurementUnit emmo:KilogramPerCubicMetre
     ] ;
     dcterms:creator [
         a foaf:Agent ;
@@ -57,6 +58,8 @@ The example shows some key concepts:
 - The `hasParticipant` cell of the measurement holds two values, which are split.
 - The two measurement participants (beer and hydrometer) are documented on their own rows.
 - The density is in units of kg/m³ (see [headers table]).
+- The dotted header `density.std` gives the standard deviation of the density.
+  It is added to the same node as the density value, and is given in the same unit as the density.
 - The dotted header `creator.name` documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.
 - For convenience, EMMO terms may be written with their label, e.g. `emmo:hasProperty` instead of `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`.
 
@@ -70,12 +73,13 @@ Create a *headers* table with one row per header.
 The columns are the *fields* of a header.
 You only need to fill in the fields that you need:
 
-| header         | description                                    | mapsTo              | range        | unit  | sep |
-|----------------|------------------------------------------------|---------------------|--------------|-------|-----|
-| hasParticipant | A participant in a process.                    | emmo:hasParticipant |              |       | ;   |
-| density        | Mass per unit volume.                          | emmo:hasProperty    | emmo:Density | kg/m3 |     |
-| creator        | An entity responsible for making the resource. | dcterms:creator     | foaf:Agent   |       |     |
-| name           | A name for some thing.                         | foaf:name           | xsd:string   |       |     |
+| header         | description                                    | mapsTo                   | range        | unit  | sep |
+|----------------|------------------------------------------------|--------------------------|--------------|-------|-----|
+| hasParticipant | A participant in a process.                    | emmo:hasParticipant      |              |       | ;   |
+| density        | Mass per unit volume.                          | emmo:hasProperty         | emmo:Density | kg/m3 |     |
+| std            | Standard deviation.                            | emmo:standardUncertainty | xsd:double   |       |     |
+| creator        | An entity responsible for making the resource. | dcterms:creator          | foaf:Agent   |       |     |
+| name           | A name for some thing.                         | foaf:name                | xsd:string   |       |     |
 
 Some things to note:
 
@@ -90,6 +94,8 @@ Some things to note:
     - `emmo:Density` means that the value is a density (which is a physical quantity).
 - The `unit` specifies that the density value is in units of kg/m³.
   Without it, the documentation table would need two columns with dotted headers, `hasProperty[1].dataValue` and `hasProperty[1].hasMeasurementUnit`, and headers describing `hasProperty`, `dataValue` and `hasMeasurementUnit`.
+- `std` has no unit, since it can be used for any quantity, like `density.std` or `temperature.std`.
+  Its value is in the unit of the quantity it belongs to.
 - `sep` says that a `hasParticipant` cell can hold several values separated by `;`.
 - `creator` and `name` are described separately.
   The dotted header `creator.name` combines them, and `name` can be reused in other nested headers.
@@ -102,18 +108,19 @@ Step 3: Add prefixes and metadata
 The prefixes used in the documentation and headers tables, like `dcterms:` and `emmo:`
 must be defined in a *prefixes* table:
 
-| prefix  | namespace                  | options                           | comment                        |
-|---------|----------------------------|-----------------------------------|--------------------------------|
-| kb      | https://example.com/kb/    |                                   | Our knowledge base.            |
-| dcterms | http://purl.org/dc/terms/  |                                   |                                |
-| emmo    | https://w3id.org/emmo#     | label_annotations=true&check=true | Used for quantities and units. |
-| foaf    | http://xmlns.com/foaf/0.1/ |                                   |                                |
+| prefix  | namespace                  | options                                                                                        | comment                        |
+|---------|----------------------------|------------------------------------------------------------------------------------------------|--------------------------------|
+| kb      | https://example.com/kb/    |                                                                                                | Our knowledge base.            |
+| dcterms | http://purl.org/dc/terms/  |                                                                                                |                                |
+| emmo    | https://w3id.org/emmo#     | label_annotations=true&check=true&triplestore=https://w3id.org/emmo/1.1.0&cachename=emmo-1.1.0 | Used for quantities and units. |
+| foaf    | http://xmlns.com/foaf/0.1/ |                                                                                                |                                |
 
 The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
 
 The `options` column is optional.
 It is used to e.g. enable *label lookup* such that terms can be written with their labels, like `emmo:Density`.
 The options are arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`.
+Here `triplestore` says that the labels are looked up in EMMO 1.1.0, which is the first version with `emmo:standardUncertainty`, and `cachename` gives the labels of this version their own cache file.
 
 The `comment` column is optional and is only for humans.
 
@@ -218,6 +225,6 @@ See the [user guide for profiles] for details about what is generated.
 [tripper.Namespace]: api_reference/namespace.md#tripper.namespace.Namespace
 [datadoc]: tools/datadoc.md
 [headers table]: #step-2-describe-the-headers
-[fields of a header]: ../datadoc/profiles/#fields-of-a-header
+[fields of a header]: ../datadoc/profiles#fields-of-a-header
 [profile Python tutorial]: profile-python-tutorial.md
 [docs/examples/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples

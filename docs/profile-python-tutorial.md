@@ -1,11 +1,13 @@
 <!-- markdownlint-disable MD007 -->
 
-Profile Python tutorial - documenting a measurement
+Profile Python tutorial — documenting a measurement
 ===================================================
 
 This tutorial shows how the [profile tutorial] can be reproduced from Python.
 It uses the same example: the density of a beer measured with a hydrometer.
 Read steps 1–3 of the [profile tutorial] first, since they introduce the documentation table, the headers table and the prefixes and about tables.
+The steps below have the same numbers as in the profile tutorial, starting with step 3.
+Step 4 is split into substeps, since Python gives finer control over validation.
 
 The table below shows how the `datadoc` commands of the profile tutorial map to Python:
 
@@ -21,8 +23,8 @@ The table below shows how the `datadoc` commands of the profile tutorial map to 
 | `datadoc profile convert`         | [Profile.load()] and [Profile.save()]                    |
 
 
-Step 1: Load the profile
-------------------------
+Step 1-3: Load or create the profile
+------------------------------------
 A profile is loaded with [Profile.load()]:
 
 ```python
@@ -62,6 +64,8 @@ The headers are given as a list of dicts, one for each row of the headers table:
 ...             "iri": "https://w3id.org/emmo#",
 ...             "label_annotations": True,
 ...             "check": True,
+...             "triplestore": "https://w3id.org/emmo/1.1.0",
+...             "cachename": "emmo-1.1.0",
 ...         },
 ...         "foaf": "http://xmlns.com/foaf/0.1/",
 ...     },
@@ -78,6 +82,11 @@ The headers are given as a list of dicts, one for each row of the headers table:
 ...             "unit": "kg/m3",
 ...         },
 ...         {
+...             "header": "std",
+...             "mapsTo": "emmo:standardUncertainty",
+...             "range": "xsd:double",
+...         },
+...         {
 ...             "header": "creator",
 ...             "mapsTo": "dcterms:creator",
 ...             "range": "foaf:Agent",
@@ -90,7 +99,7 @@ The headers are given as a list of dicts, one for each row of the headers table:
 ...     ],
 ... )
 >>> profile
-<Profile 'Density measurement profile' with 4 headers>
+<Profile 'Density measurement profile' with 5 headers>
 
 ```
 
@@ -103,8 +112,8 @@ profile.save("density", format="csv")  # directory with CSV files
 ```
 
 
-Step 2: Validate the profile
-----------------------------
+Step 4a: Validate the profile
+-----------------------------
 A profile is checked when it is created.
 All problems are reported together, with the row in the headers table where they occur:
 
@@ -134,8 +143,8 @@ Call [Profile.validate()] to also check that the units are known, that they matc
 ```
 
 
-Step 3: Check the cells of a documentation table
-------------------------------------------------
+Step 4b: Check the cells of a documentation table
+-------------------------------------------------
 [Profile.process()] processes a cell value for a given header.
 It splits the cell, expands CURIEs, runs the checks and converts the values:
 
@@ -160,6 +169,18 @@ Literal('1052.0', datatype='http://www.w3.org/2001/XMLSchema#double')
 
 Note that the quantity class `emmo:Density` is resolved to its real IRI in EMMO.
 This is done for all EMMO terms referred to by their labels.
+
+`process()` only sees one cell, so it cannot know the standard deviation in the `density.std` column.
+[Profile.process_cells()] processes several cells of a row, given as a dict mapping headers to cells.
+Nested headers of a header with a unit, like `density.std`, are added to its quantity value:
+
+```python
+>>> cells = profile.process_cells({"density": "1052", "density.std": "5"})
+>>> [density] = cells["density"]
+>>> density.std
+Literal('5.0', datatype='http://www.w3.org/2001/XMLSchema#double')
+
+```
 
 A header in the documentation table may override some fields with *bracket options*.
 For example, `hasParticipant[sep=|]` uses `|` as separator and `density[unit=g/cm3]` gives the density in gram per cubic centimetre:
@@ -218,7 +239,34 @@ For example, the following header requires an ISO date:
 ```
 
 
-Step 4: Generate RDF
+Step 4c: Validate documentation tables
+--------------------------------------
+`datadoc profile validate` checks the profile with [Profile.validate()] and then each documentation table against it.
+In Python, a documentation table is validated when it is converted to RDF.
+[TableDoc.asdicts()] converts it to JSON-LD dicts without writing anything, and raises a `ValidationError` listing all problems:
+
+```python
+>>> from tripper.datadoc import TableDoc
+>>> from tripper.datadoc.errors import ValidationError
+>>> td = TableDoc(
+...     headers=["@id", "@type", "density"],
+...     data=[
+...         ["kb:beer", "emmo:Liquid", "heavy"],
+...         ["kb:hydrometer", "emmo:Hydrometer", ""],
+...     ],
+...     profile=profile,
+... )
+>>> try:
+...     td.asdicts()
+... except ValidationError as exc:
+...     print(exc)
+error: row 2, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')
+error: row 3, header '@type': unknown EMMO term (value: 'emmo:Hydrometer')
+
+```
+
+
+Step 5: Generate RDF
 --------------------
 Pass the profile to [TableDoc] with the `profile` argument.
 The headers and rows of the table are given as lists:
@@ -227,11 +275,14 @@ The headers and rows of the table are given as lists:
 >>> from tripper import Triplestore
 >>> from tripper.datadoc import TableDoc
 >>> td = TableDoc(
-...     headers=["@id", "@type", "hasParticipant", "density", "creator.name"],
+...     headers=[
+...         "@id", "@type", "hasParticipant", "density", "density.std",
+...         "creator.name",
+...     ],
 ...     data=[
-...         ["kb:beer", "emmo:Liquid", "", "1052", "Carlsberg"],
-...         ["kb:hydrometer", "emmo:MeasuringInstrument", "", "", "Acme Inc"],
-...         ["kb:measurement", "emmo:Measurement", "kb:beer; kb:hydrometer", "", ""],
+...         ["kb:beer", "emmo:Liquid", "", "1052", "5", "Carlsberg"],
+...         ["kb:hydrometer", "emmo:MeasuringInstrument", "", "", "", "Acme Inc"],
+...         ["kb:measurement", "emmo:Measurement", "kb:beer; kb:hydrometer", "", "", ""],
 ...     ],
 ...     profile=profile,
 ... )
@@ -252,12 +303,15 @@ The triplestore now contains the RDF shown in step 1 of the [profile tutorial]:
 >>> ts.value(quantity, EMMO.hasMeasurementUnit)
 'https://w3id.org/emmo#KilogramPerCubicMetre'
 
+>>> ts.value(quantity, EMMO.standardUncertainty)
+Literal('5.0', datatype='http://www.w3.org/2001/XMLSchema#double')
+
 ```
 
 Since the `emmo` prefix has label lookup (see step 3 of the [profile tutorial]), `ts.namespaces["emmo"]` is the namespace object of the profile, and `EMMO.hasParticipant` gives the real IRI of `emmo:hasParticipant`.
 
 The table is validated against the profile before anything is written to the triplestore.
-All problems are reported together in a `ValidationError`.
+All problems are reported together in a `ValidationError` (see step 4c).
 
 In practice, the documentation table is often a CSV file or an Excel sheet.
 Give the profile with the `profile` argument:
@@ -280,32 +334,6 @@ Some things to note about the generated RDF:
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
 - Labels tell which nested headers belong to the same resource, e.g. `creator.name[a]` and `creator.@id[a]`.
 - A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
-
-
-Step 5: Validate documentation tables
--------------------------------------
-`datadoc profile validate` checks the profile with [Profile.validate()] and then each documentation table against it.
-In Python, a documentation table is validated when it is converted to RDF.
-[TableDoc.asdicts()] converts it to JSON-LD dicts without writing anything, and raises a `ValidationError` listing all problems:
-
-```python
->>> from tripper.datadoc.errors import ValidationError
->>> td = TableDoc(
-...     headers=["@id", "@type", "density"],
-...     data=[
-...         ["kb:beer", "emmo:Liquid", "heavy"],
-...         ["kb:hydrometer", "emmo:Hydrometer", ""],
-...     ],
-...     profile=profile,
-... )
->>> try:
-...     td.asdicts()
-... except ValidationError as exc:
-...     print(exc)
-error: row 2, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')
-error: row 3, header '@type': unknown EMMO term (value: 'emmo:Hydrometer')
-
-```
 
 
 Step 6: Generate documentation and other artefacts
@@ -352,6 +380,7 @@ See the [user guide for profiles] for details about what is generated.
 [Profile.save()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
 [Profile.validate()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
 [Profile.process()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.process
+[Profile.process_cells()]: api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.process_cells
 [ValidationReport]: api_reference/datadoc/profile.md#tripper.datadoc.profile.ValidationReport
 [TableDoc]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [TableDoc.parse_csv()]: api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc.parse_csv
