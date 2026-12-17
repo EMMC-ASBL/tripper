@@ -1,6 +1,4 @@
-@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix emmo: <https://w3id.org/emmo#> .
-@prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix rr: <http://www.w3.org/ns/r2rml#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -13,13 +11,7 @@
             rr:predicate emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 ],
         [ rr:objectMap [ rr:column "std" ;
                     rr:datatype xsd:double ] ;
-            rr:predicate emmo:EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147 ],
-        [ rr:objectMap [ rr:column "creator" ;
-                    rr:termType rr:IRI ] ;
-            rr:predicate dcterms:creator ],
-        [ rr:objectMap [ rr:column "name" ;
-                    rr:datatype xsd:string ] ;
-            rr:predicate foaf:name ] ;
+            rr:predicate emmo:EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147 ] ;
     rr:subjectMap [ rr:column "\"@id\"" ] .
 
 <urn:tripper:r2rml:measurement/density> a rr:TriplesMap ;
