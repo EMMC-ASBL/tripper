@@ -788,16 +788,9 @@ def test_example_profile():
     )
     assert float(g.value(density, rdflib.URIRef(DATA_VALUE))) == 1052
 
-    # The beer and the hydrometer have creators, but not the measurement
-    creator = rdflib.URIRef("http://purl.org/dc/terms/creator")
-    name = rdflib.URIRef("http://xmlns.com/foaf/0.1/name")
-    for resource, expected in [
-        ("beer", "Carlsberg"),
-        ("hydrometer", "Acme Inc"),
-    ]:
-        agent = g.value(rdflib.URIRef(f"{kb}{resource}"), creator)
-        assert str(g.value(agent, name)) == expected
-    assert g.value(rdflib.URIRef(f"{kb}measurement"), creator) is None
+    # density.std is added to the density quantity node
+    std = rdflib.URIRef(f"{EMMO}EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147")
+    assert float(g.value(density, std)) == 5
 
 
 def test_prefix_options():

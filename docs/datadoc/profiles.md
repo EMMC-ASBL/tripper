@@ -36,11 +36,11 @@ The labels in the first row are the *headers*.
 
 The following table, from the [profile tutorial], documents the density measurement of a beer with a hydrometer (also available as [measurement.csv]):
 
-| @id            | @type                    | hasParticipant         | density | density.std | creator.name |
-|----------------|--------------------------|------------------------|---------|-------------|--------------|
-| kb:beer        | emmo:Liquid              |                        | 1052    | 5           | Carlsberg    |
-| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             | Acme Inc     |
-| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |              |
+| @id            | @type                    | hasParticipant         | density | density.std |
+|----------------|--------------------------|------------------------|---------|-------------|
+| kb:beer        | emmo:Liquid              |                        | 1052    | 5           |
+| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             |
+| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |
 
 The profile tells what each header means.
 Here it says, for example, that `hasParticipant` may hold several values, that `density` is given in kg/m³, and that `density.std` is its standard deviation.
@@ -59,8 +59,8 @@ Only `unit`, `sep`, `strip` and `conformance` may be given as bracket options.
 
 A label may be any string that does not contain `?`, `=` or `]`.
 It makes headers unique, e.g. `@type[1]` and `@type[2]`.
-In a dotted header, each name may have a label, e.g. `creator[a].name`.
-Only the brackets at the end of the header may contain options, e.g. `creator[a].name[sep=;]`.
+In a dotted header, each name may have a label, e.g. `density[a].std`.
+Only the brackets at the end of the header may contain options, e.g. `density[a].std[unit=g/cm³]`.
 
 ### Nested headers
 A dotted header like `distribution.downloadURL` describes a nested resource.
@@ -69,7 +69,7 @@ It is described with two rows in the headers table, one for `distribution` and o
 - The range of the parent gives the type of the nested resource.
 - A nested resource is a blank node unless an `@id` is given (e.g. `distribution.@id`).
 - Nested headers with the same parents and the same labels belong to the same node.
-  For example, `creator[a].name` and `creator[a].@id` describe one creator, while `creator[b].name` describes another.
+  For example, `density[a].std` and `density[a].@id` describe one density quantity, while `density[b].std` describes another.
 - The conformance of a nested header applies only when its parent exists.
 - Nested headers of a header with a unit are added to its quantity node.
   For example, with a `std` header mapped to `emmo:standardUncertainty`, `density.std` gives the standard deviation of the density, in the unit of the density.
@@ -342,24 +342,25 @@ Publishing profiles
 Appendix
 --------
 ### Terminology
+
+- **about**: Metadata for the profile as keyword-value pairs.
+- **bracket options**: Square brackets appended to a header, written as `[label?key1=value1&key2=value2]`.
+  They override fields in the *headers* table for one documentation table only.
+- **check**: A single test of a value, e.g. against `conformance`, `pattern`, `regex`, `choices` or `maxCount`.
+- **convention**: A rule for how a semantic pattern is expressed in RDF.
+- **dialect**: A named set of conventions.
 - **documentation table**: A table that documents data or other resources.
   Each row describes one resource and each column one of its properties.
   It holds metadata, not the data itself.
+- **field**: One attribute in the description of a header, such as `mapsTo` or `sep`.
+  It is a column in the *headers* table.
 - **header**: The label of a column in a documentation table, e.g. `keyword`, `creator.name` or `keyword[sep=|]`.
   It may contain a dotted path and bracket options.
 - **headers**: The table describing the headers that a profile supports, one header per row.
-- **field**: One attribute in the description of a header, such as `mapsTo` or `sep`.
-  It is a column in the *headers* table.
-- **bracket options**: Square brackets appended to a header, written as `[label?key1=value1&key2=value2]`.
-  They override fields in the *headers* table for one documentation table only.
 - **label**: A string in brackets after a name in a header (e.g. `1` in `@type[1]` and `a` in `creator[a].name`).
   It makes headers unique and tells which nested headers belong to the same node.
 - **prefixes**: Prefix-namespace pairs used in the profile.
-- **about**: Metadata for the profile as keyword-value pairs.
 - **semantic pattern**: Something we want to describe that recurs across data, e.g. a quantity with value and unit.
-- **convention**: A rule for how a semantic pattern is expressed in RDF.
-- **dialect**: A named set of conventions.
-- **check**: A single test of a value, e.g. against `conformance`, `pattern`, `regex`, `choices` or `maxCount`.
 - **validation**: The whole process of validating a profile, or a documentation table against a profile.
   It runs all checks and reports all problems together.
 
