@@ -1,0 +1,21 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix emmo: <https://w3id.org/emmo#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix kb: <https://example.com/kb/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kb:measurement a emmo:EMMO_463bcfda_867b_41d9_a967_211d4d437cfb ;
+    emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a kb:beer,
+        kb:hydrometer .
+
+kb:beer a emmo:EMMO_7509da43_56b1_4d7f_887a_65d1663df4ba ;
+    dcterms:creator [ a foaf:Agent ;
+            foaf:name "Carlsberg"^^xsd:string ] ;
+    emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 [ a emmo:EMMO_06448f64_8db6_4304_8b2c_e785dba82044 ;
+            emmo:EMMO_b6292331_94af_4f00_976b_ea55960c2f1c 1.052e+03 ;
+            emmo:EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147 5e+00 ;
+            emmo:EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569 emmo:KilogramPerCubicMetre ] .
+
+kb:hydrometer a emmo:EMMO_f2d5d3ad_2e00_417f_8849_686f3988d929 ;
+    dcterms:creator [ a foaf:Agent ;
+            foaf:name "Acme Inc"^^xsd:string ] .

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wooden box profile</title>
+<style>
+body { font-family: sans-serif; margin: 2em; color: #222; }
+table { border-collapse: collapse; margin-bottom: 2em; }
+th, td { border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: left;
+         vertical-align: top; }
+th { background: #eee; position: sticky; top: 0; }
+.wide { overflow-x: auto; }
+.wide td { min-width: 6em; }
+.wide td.description, .wide td.usageNote { min-width: 20em; }
+.wide th:first-child, .wide td:first-child {
+  position: sticky; left: 0; background: #f8f8f8; }
+code { white-space: nowrap; }
+tr.mandatory td:first-child { font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Wooden box profile</h1>
+<table>
+<tr><th>iri</th><td>ex:wooden_box</td></tr>
+<tr><th>versionIri</th><td>ex:wooden_box/0.2.0</td></tr>
+<tr><th>version</th><td>0.2.0</td></tr>
+<tr><th>description</th><td>Example profile from issue #606.</td></tr>
+<tr><th>emmoVersion</th><td>registry</td></tr>
+</table>
+<h2>Prefixes</h2>
+<table>
+<tr><th>Prefix</th><th>Namespace</th></tr>
+<tr><td>ex</td><td>https://example.com/profiles/</td></tr>
+<tr><td>kb</td><td>https://example.com/kb/</td></tr>
+<tr><td>onto</td><td>https://example.com/onto#</td></tr>
+<tr><td>dcat</td><td>http://www.w3.org/ns/dcat#</td></tr>
+<tr><td>dcterms</td><td>http://purl.org/dc/terms/</td></tr>
+<tr><td>emmo</td><td>https://w3id.org/emmo#</td></tr>
+<tr><td>foaf</td><td>http://xmlns.com/foaf/0.1/</td></tr>
+<tr><td>skos</td><td>http://www.w3.org/2004/02/skos/core#</td></tr>
+<tr><td>avail</td><td>http://data.europa.eu/r5r/availability/</td></tr>
+</table>
+<h2>Headers</h2>
+<div class="wide">
+<table>
+<tr><th>header</th><th>description</th><th>usageNote</th><th>mapsTo</th><th>range</th><th>conformance</th><th>unit</th><th>sep</th><th>maxCount</th><th>pattern</th><th>default</th><th>choices</th><th>iri</th></tr>
+<tr id="header-at-id" class="mandatory"><td class="header"><code>@id</code></td><td class="description">IRI of the documented resource.</td><td class="usageNote"></td><td class="mapsTo"></td><td class="range"></td><td class="conformance">mandatory</td><td class="unit"></td><td class="sep"></td><td class="maxCount"></td><td class="pattern"></td><td class="default"></td><td class="choices"></td><td class="iri"></td></tr>
+<tr id="header-at-type" class="recommended"><td class="header"><code>@type</code></td><td class="description">Class of the documented resource.</td><td class="usageNote"></td><td class="mapsTo"></td><td class="range"></td><td class="conformance">recommended</td><td class="unit"></td><td class="sep"></td><td class="maxCount"></td><td class="pattern"></td><td class="default"></td><td class="choices"></td><td class="iri"></td></tr>
+<tr id="header-keyword" class="optional"><td class="header"><code>keyword</code></td><td class="description">A keyword or tag describing a resource.</td><td class="usageNote"></td><td class="mapsTo"><code>dcat:keyword</code></td><td class="range"><code>@en</code></td><td class="conformance">optional</td><td class="unit"></td><td class="sep"><code>;</code></td><td class="maxCount"></td><td class="pattern"></td><td class="default"></td><td class="choices"></td><td class="iri"></td></tr>
+<tr id="header-length" class="mandatory"><td class="header"><code>length</code></td><td class="description">Extent of a spatial dimension.</td><td class="usageNote">Measured length in metre.</td><td class="mapsTo"><code>emmo:hasProperty</code></td><td class="range"><code>emmo:Length</code></td><td class="conformance">mandatory</td><td class="unit"><code>m</code></td><td class="sep"></td><td class="maxCount"></td><td class="pattern"></td><td class="default"></td><td class="choices"></td><td class="iri"></td></tr>
+<tr id="header-creator" class="optional"><td class="header"><code>creator</code></td><td class="description">An entity responsible for making the resource.</td><td class="usageNote"></td><td class="mapsTo"><code>dcterms:creator</code></td><td class="range"><code>foaf:Agent</code></td><td class="conformance">optional</td><td class="unit"></td><td class="sep"></td><td class="maxCount"></td><td class="pattern"></td><td class="default"></td><td class="choices"></td><td class="iri"></td></tr>
+<tr id="header-name" class="optional"><td class="header"><code>name</code></td><td class="description"></td><td class="usageNote"></td><td class="mapsTo"><code>foaf:name</code></td><td class="range"><code>xsd:string</code></td><td class="conformance">optional</td><td class="unit"></td><td class="sep"></td><td class="maxCount"></td><td class="pattern"></td><td class="default"></td><td class="choices"></td><td class="iri"></td></tr>
+<tr id="header-creator-name" class="mandatory"><td class="header"><code>creator.name</code></td><td class="description"></td><td class="usageNote"></td><td class="mapsTo"><code>foaf:name</code></td><td class="range"><code>xsd:string</code></td><td class="conformance">mandatory</td><td class="unit"></td><td class="sep"></td><td class="maxCount"></td><td class="pattern"></td><td class="default"></td><td class="choices"></td><td class="iri"></td></tr>
+<tr id="header-orcid" class="optional"><td class="header"><code>orcid</code></td><td class="description"></td><td class="usageNote"></td><td class="mapsTo"><code>dcterms:identifier</code></td><td class="range"></td><td class="conformance">optional</td><td class="unit"></td><td class="sep"></td><td class="maxCount"></td><td class="pattern"><code>https://orcid.org/####-####-####-###[0-9X]</code></td><td class="default"></td><td class="choices"></td><td class="iri"><code>https://orcid.org/{}</code></td></tr>
+<tr id="header-availability" class="optional"><td class="header"><code>availability</code></td><td class="description"></td><td class="usageNote"></td><td class="mapsTo"><code>dcat:availability</code></td><td class="range"><code>skos:Concept</code></td><td class="conformance">optional</td><td class="unit"></td><td class="sep"></td><td class="maxCount">1</td><td class="pattern"></td><td class="default"><code>avail:STABLE</code></td><td class="choices"><code>avail:STABLE</code>, <code>avail:EXPERIMENTAL</code></td><td class="iri"></td></tr>
+</table>
+</div>
+</body>
+</html>
