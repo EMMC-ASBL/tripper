@@ -17,6 +17,8 @@ from tripper.datadoc import (
     search,
     store,
 )
+from tripper.datadoc.errors import ValidationError
+from tripper.datadoc.profile import Profile, ValidationReport
 
 
 def subcommand_add(ts, args):
@@ -25,12 +27,28 @@ def subcommand_add(ts, args):
     extension = args.input_format if args.input_format else infile.suffix
     fmt = extension.lower().lstrip(".")
 
+    profile = _load_profile(ts, args.profile) if args.profile else None
+
     if fmt in ("yml", "yaml"):
+        if profile:
+            raise ValueError("--profile is not supported for YAML input")
         save_datadoc(ts, infile)
+    elif fmt in ("xlsx", "excel"):
+        td = TableDoc.parse_excel(
+            infile,
+            type=args.type,
+            keywords=args.keywords if args.keywords else None,
+            context=_get_context(args) if args.context else None,
+            redefine=args.redefine,
+            baseiri=args.base_iri,
+            profile=profile,
+        )
+        td.save(ts)
     elif fmt in ("csv",):
-        context = Context(theme=args.theme)
-        for ctx in args.context:
-            context.add_context(ctx)
+        if profile:
+            context = _get_context(args) if args.context else None
+        else:
+            context = _get_context(args)
         kw = {}
         if args.csv_option:
             for token in args.csv_option:
@@ -43,6 +61,7 @@ def subcommand_add(ts, args):
             context=context,
             redefine=args.redefine,
             baseiri=args.base_iri,
+            profile=profile,
             **kw,
         )
         td.save(ts)
@@ -51,6 +70,130 @@ def subcommand_add(ts, args):
 
     if args.dump:
         ts.serialize(args.dump, format=args.format)
+
+
+def _get_context(args):
+    """Return a context from the --theme and --context options."""
+    context = Context(theme=args.theme)
+    for ctx in args.context or ():
+        context.add_context(ctx)
+    return context
+
+
+def _load_profile(ts, source):
+    """Load a profile.  CURIEs are expanded with the prefixes of `ts`."""
+    prefixes = {k: str(v) for k, v in ts.namespaces.items()}
+    return Profile.load(source, prefixes=prefixes)
+
+
+def _write(output, content):
+    """Write `content` to file `output` or to standard output."""
+    if output:
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        mode = "wb" if isinstance(content, bytes) else "w"
+        kw = {} if isinstance(content, bytes) else {"encoding": "utf-8"}
+        with open(output, mode, **kw) as f:  # pylint: disable=unspecified-encoding
+            f.write(content)
+    else:
+        print(content, end="" if content.endswith("\n") else "\n")
+
+
+def subcommand_profile_validate(ts, args):
+    """Subcommand for validating a profile and documentation tables."""
+    profile = _load_profile(ts, args.profile)
+    profile.validate(check_units=not args.no_units)
+    print(f"Profile {args.profile}: ok")
+
+    failed = False
+    for table in args.tables or ():
+        report = ValidationReport()
+        suffix = Path(table).suffix.lower()
+        if suffix in (".xlsx", ".xlsm"):
+            sheet = args.sheet
+            if isinstance(sheet, str) and sheet.isdigit():
+                sheet = int(sheet)
+            td = TableDoc.parse_excel(table, profile=profile, sheet=sheet)
+        elif suffix == ".csv":
+            td = TableDoc.parse_csv(table, profile=profile)
+        else:
+            raise ValueError(f"unsupported table format: {table}")
+        profile.table_to_dicts(td.headers, td.data, ts=ts, report=report)
+        for issue in report.issues:
+            print(f"{table}: {issue}")
+        if report.ok:
+            print(f"Table {table}: ok")
+        else:
+            failed = True
+    if failed:
+        raise ValidationError("documentation tables have errors")
+    return profile
+
+
+def subcommand_profile_doc(ts, args):
+    """Subcommand for generating Markdown and HTML documentation."""
+    from tripper.datadoc.generate import generate_html, generate_markdown
+
+    profile = _load_profile(ts, args.profile)
+    stem = (
+        Path(args.profile).stem if Path(args.profile).exists() else "profile"
+    )
+    md = args.markdown or f"{stem}.md"
+    htmlfile = None if args.no_html else (args.html or f"{stem}.html")
+    link = None
+    if htmlfile:
+        link = os.path.relpath(htmlfile, Path(md).resolve().parent)
+        link = Path(link).as_posix()
+        _write(htmlfile, generate_html(profile))
+    _write(md, generate_markdown(profile, html_link=link))
+
+
+def subcommand_profile_template(ts, args):
+    """Subcommand for generating an Excel template."""
+    from tripper.datadoc.generate import generate_template
+
+    profile = _load_profile(ts, args.profile)
+    generate_template(
+        profile,
+        args.output,
+        headers=args.header,
+        fields=args.field or ("usageNote",),
+        include_profile=args.include_profile,
+    )
+
+
+def subcommand_profile_shacl(ts, args):
+    """Subcommand for generating SHACL shapes."""
+    from tripper.datadoc.generate import generate_shacl
+
+    profile = _load_profile(ts, args.profile)
+    shapes = generate_shacl(profile, target_classes=args.target_class)
+    _write(args.output, shapes.serialize(format=args.format))
+
+
+def subcommand_profile_context(ts, args):
+    """Subcommand for generating a JSON-LD context."""
+    from tripper.datadoc.generate import generate_context
+
+    profile = _load_profile(ts, args.profile)
+    _write(args.output, generate_context(profile))
+
+
+def subcommand_profile_r2rml(ts, args):
+    """Subcommand for generating an R2RML mapping."""
+    from tripper.datadoc.generate import generate_r2rml
+
+    profile = _load_profile(ts, args.profile)
+    columns = dict(c.split("=", 1) for c in args.column or ())
+    mapping = generate_r2rml(
+        profile, args.table, headers=args.header, columns=columns
+    )
+    _write(args.output, mapping.serialize(format=args.format))
+
+
+def subcommand_profile_convert(ts, args):
+    """Subcommand for converting a profile between Excel, JSON and CSV."""
+    profile = _load_profile(ts, args.input)
+    profile.save(args.output)
 
 
 def subcommand_delete(ts, args):
@@ -165,10 +308,20 @@ def maincommand(argv=None):
     parser_add.add_argument(
         "--input-format",
         "-i",
-        choices=["yaml", "csv"],
+        choices=["yaml", "csv", "xlsx"],
         help=(
             "Input format. By default it is inferred from the file "
             "extension of the `input` argument."
+        ),
+    )
+    parser_add.add_argument(
+        "--profile",
+        help=(
+            "Path, URL or CURIE of a profile describing the headers of a "
+            "CSV or Excel documentation table.  A CURIE is expanded with "
+            "the prefixes given with --prefix.  For Excel input, a profile "
+            "in the `about`, `prefixes` and `headers` sheets of the "
+            "workbook is used automatically."
         ),
     )
     parser_add.add_argument(
@@ -227,6 +380,154 @@ def maincommand(argv=None):
             "An error will be raised if relative IRIs are "
             "encountered without this option."
         ),
+    )
+
+    # Subcommand: profile
+    parser_profile = subparsers.add_parser(
+        "profile",
+        help=(
+            "Validate a profile or generate documentation, templates, "
+            "SHACL, JSON-LD context or R2RML from it."
+        ),
+    )
+    profile_subparsers = parser_profile.add_subparsers(
+        required=True, help="Profile subcommands:"
+    )
+    profile_help = "Path, URL or CURIE of the profile (JSON, Excel or CSV)."
+
+    p = profile_subparsers.add_parser(
+        "validate",
+        help="Validate a profile and optionally documentation tables.",
+    )
+    p.set_defaults(func=subcommand_profile_validate)
+    p.add_argument("profile", help=profile_help)
+    p.add_argument(
+        "tables",
+        nargs="*",
+        help="Documentation tables (CSV or Excel) to validate.",
+    )
+    p.add_argument(
+        "--sheet",
+        default=0,
+        help=(
+            "Name or index of the sheet with the documentation table in "
+            "Excel files."
+        ),
+    )
+    p.add_argument(
+        "--no-units",
+        action="store_true",
+        help="Don't check units (avoids loading EMMO).",
+    )
+
+    p = profile_subparsers.add_parser(
+        "doc", help="Generate Markdown and HTML documentation."
+    )
+    p.set_defaults(func=subcommand_profile_doc)
+    p.add_argument("profile", help=profile_help)
+    p.add_argument(
+        "--markdown",
+        "-m",
+        metavar="FILENAME",
+        help="Markdown output file.  Defaults to the profile name + '.md'.",
+    )
+    p.add_argument(
+        "--html",
+        metavar="FILENAME",
+        help="HTML output file.  Defaults to the profile name + '.html'.",
+    )
+    p.add_argument(
+        "--no-html",
+        action="store_true",
+        help="Don't generate the HTML page.",
+    )
+
+    p = profile_subparsers.add_parser(
+        "template", help="Generate an Excel template for documentation tables."
+    )
+    p.set_defaults(func=subcommand_profile_template)
+    p.add_argument("profile", help=profile_help)
+    p.add_argument(
+        "--output",
+        "-o",
+        required=True,
+        metavar="FILENAME",
+        help="Output file.",
+    )
+    p.add_argument(
+        "--header",
+        action="append",
+        help=(
+            "Header to include as a column.  May be given multiple times.  "
+            "The default is all headers in the profile."
+        ),
+    )
+    p.add_argument(
+        "--field",
+        action="append",
+        help=(
+            "Field to show in the header comments.  May be given multiple "
+            "times.  The default is `usageNote`."
+        ),
+    )
+    p.add_argument(
+        "--include-profile",
+        action="store_true",
+        help="Also include the profile sheets in the template.",
+    )
+
+    p = profile_subparsers.add_parser("shacl", help="Generate SHACL shapes.")
+    p.set_defaults(func=subcommand_profile_shacl)
+    p.add_argument("profile", help=profile_help)
+    p.add_argument("--output", "-o", metavar="FILENAME", help="Output file.")
+    p.add_argument("--format", "-f", default="turtle", help="Output format.")
+    p.add_argument(
+        "--target-class",
+        action="append",
+        help=(
+            "Class of the documented resources.  May be given multiple "
+            "times.  Defaults to the `default` and `choices` of `@type`."
+        ),
+    )
+
+    p = profile_subparsers.add_parser(
+        "context", help="Generate a JSON-LD context."
+    )
+    p.set_defaults(func=subcommand_profile_context)
+    p.add_argument("profile", help=profile_help)
+    p.add_argument("--output", "-o", metavar="FILENAME", help="Output file.")
+
+    p = profile_subparsers.add_parser(
+        "r2rml", help="Generate an R2RML mapping for a SQL table."
+    )
+    p.set_defaults(func=subcommand_profile_r2rml)
+    p.add_argument("profile", help=profile_help)
+    p.add_argument("--table", required=True, help="Name of the SQL table.")
+    p.add_argument("--output", "-o", metavar="FILENAME", help="Output file.")
+    p.add_argument("--format", "-f", default="turtle", help="Output format.")
+    p.add_argument(
+        "--header",
+        action="append",
+        help=(
+            "Header that is a column in the table.  May be given multiple "
+            "times.  The default is all headers that are not nested."
+        ),
+    )
+    p.add_argument(
+        "--column",
+        action="append",
+        metavar="HEADER=COLUMN",
+        help="Column name for a header, if it differs from the header.",
+    )
+
+    p = profile_subparsers.add_parser(
+        "convert", help="Convert a profile between Excel, JSON and CSV."
+    )
+    p.set_defaults(func=subcommand_profile_convert)
+    p.add_argument("input", help="Input profile.")
+    p.add_argument(
+        "output",
+        help="Output file.  The format is inferred from the extension.",
     )
 
     # Subcommand: delete

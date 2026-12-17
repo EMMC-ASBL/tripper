@@ -48,7 +48,8 @@ options:
                         option can be given multiple times.
 ```
 
-Currently, `datadoc` has currently three sub-commands, `add`, `find` and `load` for populating  the triplestore, searching  the triplestore and accessing a dataset documented the triplestore, respectively.
+Currently, `datadoc` has the sub-commands `add`, `find` and `fetch` for populating the triplestore, searching the triplestore and accessing a dataset documented in the triplestore, respectively.
+The `profile` sub-command works with [profiles].
 
 ### General options
 
@@ -97,6 +98,14 @@ The `--input-format`, `--csv-options` and `--context` options provide more detai
 
 The `--dump` and `--format` options allow to dump the populated triplestore to file.
 This is useful if you are working with an in-memory triplestore.
+
+The `--profile` option gives a [profile] describing the headers of a CSV or Excel documentation table.
+It may be a file path, a URL or a CURIE with a prefix given with `--prefix`.
+For an Excel workbook with the sheets `about`, `prefixes` and `headers`, the profile in the workbook is used automatically.
+
+```shell
+datadoc add --profile wooden_box.json boxes.csv --dump boxes.ttl
+```
 
 !!! example
 
@@ -427,6 +436,39 @@ The `--output` option allows to write the dataset to a local file.
 
 
 
+### profile
+Works with [profiles].
+It has the following sub-commands:
+
+| Sub-command | Description |
+|---|---|
+| `validate PROFILE [TABLE ...]` | Validate a profile, including its units, and optionally CSV or Excel documentation tables against it. All problems are listed and the exit status is non-zero if there are errors. `--no-units` skips the unit check, which requires loading EMMO. |
+| `doc PROFILE` | Generate Markdown (`--markdown`) and HTML (`--html`) documentation. The files are named after the profile by default. `--no-html` only generates Markdown. |
+| `template PROFILE -o FILE` | Generate an Excel template for documentation tables. `--header` selects the columns, `--field` the fields shown in the header comments and `--include-profile` adds the profile sheets. |
+| `shacl PROFILE` | Generate SHACL shapes. `--target-class` gives the class of the documented resources. |
+| `context PROFILE` | Generate a JSON-LD context. |
+| `r2rml PROFILE --table TABLE` | Generate an R2RML mapping for a SQL table. `--column HEADER=COLUMN` gives column names that differ from the headers. |
+| `convert INPUT OUTPUT` | Convert a profile between Excel, JSON and CSV. |
+
+The `shacl`, `context` and `r2rml` sub-commands write to standard output unless `--output` is given.
+Run `datadoc profile <sub-command> --help` for all options.
+
+!!! example
+
+    ```shell
+    datadoc profile validate wooden_box.xlsx boxes.csv
+    datadoc profile doc wooden_box.xlsx --markdown docs/wooden_box.md --html docs/wooden_box.html
+    datadoc profile template wooden_box.xlsx -o boxes.xlsx --include-profile
+    datadoc profile shacl wooden_box.xlsx --target-class onto:WoodenItem -o shapes.ttl
+    ```
+
+    See the [profile tutorial] for a complete example.
+
+
+
 [Predefined prefixes]: ../datadoc/prefixes.md
 [Predefined keywords]: ../datadoc/keywords.md
 [session]: ../session.md
+[profile]: ../datadoc/profiles.md
+[profiles]: ../datadoc/profiles.md
+[profile tutorial]: ../profile-tutorial.md

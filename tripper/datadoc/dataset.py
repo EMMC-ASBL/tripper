@@ -358,6 +358,11 @@ def _told(
     if not hasid and "@id" not in descr and "@graph" not in descr:
         raise InvalidDatadocError("Missing '@id' key in data documentation.")
 
+    # A node reference (a dict with only an "@id") refers to a resource
+    # documented elsewhere.  Don't add a type to it.
+    if not root and set(descr) == {"@id"}:
+        return dict(descr)
+
     # Create returned dict with @context, @id and @type as the first items
     d = {}
     for k in "@context", "@id":
@@ -874,11 +879,9 @@ def update_restrictions(
                 addrestriction(source, prop, val)
             return
 
-        restrictionType = None
-        if iri in restrictions:
-            restrictionType = restrictions[iri].get(propiri)
-        elif "*" in restrictions:
-            restrictionType = restrictions["*"].get(propiri)
+        restrictionType = restrictions.get(iri, {}).get(
+            propiri
+        ) or restrictions.get("*", {}).get(propiri)
 
         if not restrictionType:
             return
@@ -900,6 +903,8 @@ def update_restrictions(
                     "max": "owl:maxQualifiedCardinality",
                 }
                 d[ctypes[ctype]] = int(n)
+            elif restrictionType == "value":
+                d["owl:hasValue"] = asiri(value)
             else:  # default: some
                 d["owl:someValuesFrom"] = asiri(value)
         elif _isclass(source, context):
@@ -936,7 +941,7 @@ def update_restrictions(
         if isinstance(sources, dict):
             sources = [sources]
         for src in sources:
-            update_restrictions(src, context)
+            update_restrictions(src, context, restrictions)
         return source
 
     # Ensure that source is only of type owl:Class

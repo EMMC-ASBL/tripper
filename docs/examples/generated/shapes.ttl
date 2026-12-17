@@ -1,0 +1,30 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix emmo: <https://w3id.org/emmo#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.com/profiles/density#shape> a sh:NodeShape ;
+    rdfs:label "Density measurement profile" ;
+    sh:property [ sh:description "A participant in a process." ;
+            sh:name "hasParticipant" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a ],
+        [ sh:class emmo:EMMO_06448f64_8db6_4304_8b2c_e785dba82044 ;
+            sh:description "Mass per unit volume." ;
+            sh:name "density" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204 ],
+        [ sh:datatype xsd:double ;
+            sh:description "Standard deviation." ;
+            sh:name "std" ;
+            sh:path emmo:EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147 ],
+        [ sh:description "An entity responsible for making the resource." ;
+            sh:name "creator" ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:path dcterms:creator ],
+        [ sh:datatype xsd:string ;
+            sh:description "A name for some thing." ;
+            sh:name "name" ;
+            sh:path foaf:name ] .

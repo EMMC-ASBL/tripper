@@ -21,4 +21,5 @@ from .dataset import (  # deprecated
 )
 from .keywords import Keywords, get_keywords
 from .prefixes import load_prefixes, save_prefixes
+from .profile import Profile
 from .tabledoc import TableDoc
