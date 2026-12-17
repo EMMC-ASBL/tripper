@@ -332,11 +332,11 @@ from tripper.datadoc.generate import (
     generate_template,
 )
 
-html = generate_html(profile)                       # str
-generate_template(profile, "measurement.xlsx")      # Excel template
-shapes = generate_shacl(profile)                    # Triplestore
-context = generate_context(profile)                 # str with JSON
-mapping = generate_r2rml(profile, "measurement")    # Triplestore
+html = generate_html(profile)  # str
+generate_template(profile, "measurement.xlsx")  # Excel template
+shapes = generate_shacl(profile)  # Triplestore
+context = generate_context(profile)  # str with JSON
+mapping = generate_r2rml(profile, "measurement")  # Triplestore
 
 shapes.serialize("shapes.ttl")
 ```
