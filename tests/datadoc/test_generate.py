@@ -557,3 +557,111 @@ def test_r2rml_templates():
     assert (numerical, rdflib.RDF.type, RR.TriplesMap) in g
     template = str(g.value(g.value(numerical, RR.subjectMap), RR.template))
     assert template == '{"@id"}/mass/{mass}/1'
+
+
+# ----------------------------------------------------------------------
+# Coverage of less common paths
+# ----------------------------------------------------------------------
+def test_shacl_choices():
+    """Test sh:in for language-tagged, typed and plain literals."""
+    from rdflib.collection import Collection
+
+    profile = Profile(
+        [
+            {"header": "@type", "default": "ex:A"},
+            {
+                "header": "lang",
+                "mapsTo": "ex:lang",
+                "range": "@en",
+                "choices": ["red", "blue"],
+            },
+            {
+                "header": "num",
+                "mapsTo": "ex:num",
+                "range": "xsd:integer",
+                "choices": ["1", "2"],
+            },
+            {
+                "header": "plain",
+                "mapsTo": "ex:plain",
+                "propertyType": "data",
+                "choices": ["x"],
+            },
+        ],
+        prefixes={"ex": "http://example.com/"},
+        units=False,
+    )
+    g = graph(generate_shacl(profile))
+    choices = {}
+    for ps in g.subjects(SH.name, None):
+        lst = g.value(ps, SH["in"])
+        if lst is not None:
+            choices[str(g.value(ps, SH.name))] = list(Collection(g, lst))
+
+    # Each kind of literal keeps its language or datatype
+    assert choices["lang"] == [
+        rdflib.Literal("red", lang="en"),
+        rdflib.Literal("blue", lang="en"),
+    ]
+    assert choices["num"] == [
+        rdflib.Literal("1", datatype=rdflib.XSD.integer),
+        rdflib.Literal("2", datatype=rdflib.XSD.integer),
+    ]
+    assert choices["plain"] == [rdflib.Literal("x")]
+
+
+def test_r2rml_unsupported():
+    """Test that unsupported headers are reported."""
+    profile = Profile(
+        [
+            {"header": "@id"},
+            {"header": "nomap"},
+            {
+                "header": "kw",
+                "mapsTo": "ex:kw",
+                "propertyType": "data",
+                "sep": ";",
+            },
+            {"header": "part", "mapsTo": "ex:hasPart", "inverse": True},
+            {"header": "cls", "mapsTo": "ex:cls", "range": "owl:Class"},
+            {"header": "len", "mapsTo": "ex:len", "unit": "furlong"},
+        ],
+        prefixes={"ex": "http://example.com/"},
+        units=False,
+    )
+    with pytest.warns(ProfileWarning) as record:
+        g = graph(generate_r2rml(profile, "boxes"))
+
+    # All unsupported headers are listed in the warning and the comment
+    msg = str(record[0].message)
+    for expected in [
+        "nomap (no mapsTo)",
+        "kw (multivalued, `sep`)",
+        "part (inverse)",
+        "cls (range owl:Class)",
+        "len (unknown unit 'furlong')",
+    ]:
+        assert expected in msg
+    comment = str(next(g.objects(None, rdflib.RDFS.comment)))
+    assert "len (unknown unit 'furlong')" in comment
+
+
+def test_template_include_profile_with_choices():
+    """Test that the choices sheet is kept last with include_profile."""
+    pytest.importorskip("openpyxl")
+    choices = [f"value number {i}" for i in range(30)]  # too long for inline
+    profile = Profile(
+        [
+            {"header": "@id"},
+            {
+                "header": "colour",
+                "mapsTo": "ex:colour",
+                "propertyType": "data",
+                "choices": choices,
+            },
+        ],
+        prefixes={"ex": "http://example.com/"},
+        units=False,
+    )
+    wb = generate_template(profile, include_profile=True)
+    assert wb.sheetnames == ["data", "about", "prefixes", "headers", "choices"]

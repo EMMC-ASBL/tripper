@@ -1157,3 +1157,131 @@ def test_quantity_value_attributes():
     assert qv.std == 1
     with pytest.raises(AttributeError):
         qv.mean  # noqa: B018
+
+
+# ----------------------------------------------------------------------
+# Coverage of less common paths
+# ----------------------------------------------------------------------
+def test_csv_profile_from_url():
+    """Test loading a CSV profile from a URL."""
+    from unittest import mock
+
+    files = {
+        "https://example.com/density/headers.csv": (
+            b"header,mapsTo,propertyType\ntitle,http://example.com/t,data\n"
+        ),
+        "https://example.com/density/about.csv": (
+            b"keyword,value\ntitle,Density\n"
+        ),
+    }
+
+    def fetch(url, cache, timeout):
+        if url not in files:
+            raise OSError(f"not found: {url}")
+        return files[url]
+
+    # The optional prefixes.csv is missing
+    with mock.patch("tripper.datadoc.profile._fetch", side_effect=fetch):
+        profile = Profile.load("https://example.com/density/", units=False)
+    assert profile.about == {"title": "Density"}
+    assert profile.prefixes == {}
+    assert list(profile.headers) == ["title"]
+
+    # headers.csv is required
+    del files["https://example.com/density/headers.csv"]
+    with (
+        mock.patch("tripper.datadoc.profile._fetch", side_effect=fetch),
+        pytest.raises(OSError, match="headers.csv"),
+    ):
+        Profile.load("https://example.com/density/", units=False)
+
+
+def test_csv_profile_without_headers():
+    """Test that a CSV profile directory must have headers.csv."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        Path(tmpdir, "about.csv").write_text("keyword,value\ntitle,X\n")
+        with pytest.raises(ProfileError, match="CSV profile has no"):
+            Profile.load(Path(tmpdir), format="csv", units=False)
+
+
+def test_label_namespace_cannot_be_loaded():
+    """Test that labels are left unresolved if the ontology cannot be
+    loaded."""
+    from tripper import Namespace
+    from tripper.datadoc.errors import ProfileWarning
+
+    onto = "http://example.com/profile-missing-ontology#"
+    with tempfile.TemporaryDirectory() as tmpdir:
+        ns = Namespace(
+            onto,
+            label_annotations=True,
+            check=True,
+            triplestore=str(Path(tmpdir) / "missing.ttl"),
+            reload=True,
+        )
+        p = Profile(prefixes={"onto": ns}, units=False)
+
+        # The label is only expanded, with a warning
+        with pytest.warns(ProfileWarning, match="cannot look up labels"):
+            assert p.resolve_iri("onto:Hydrometer") == f"{onto}Hydrometer"
+
+        # The namespace is not tried again
+        assert p.resolve_iri("onto:Thermometer") == f"{onto}Thermometer"
+        ns._iris = None  # avoid saving the cache when ns is deleted
+
+
+def test_process_cells_details():
+    """Test process_cells() with an unknown header and an empty nested
+    cell."""
+    from tripper.datadoc.profile import ValidationReport
+
+    # An empty nested cell adds nothing
+    cells = STD_PROFILE.process_cells({"length": "2", "length.std": ""})
+    assert set(cells) == {"length"}
+    assert cells["length"][0].properties == {}
+
+    # An unknown header is reported
+    report = ValidationReport()
+    cells = STD_PROFILE.process_cells(
+        {"length": "2", "width": "3"}, row=4, report=report
+    )
+    assert set(cells) == {"length"}
+    assert "row 4, header 'width'" in str(report)
+
+
+def test_conformance_of_missing_and_empty_headers():
+    """Test a recommended header with an empty cell and a missing header
+    with a literal default."""
+    from tripper.datadoc.profile import ValidationReport
+
+    p = Profile(
+        prefixes={
+            "kb": "https://example.com/kb/",
+            "ex": "http://example.com/",
+        },
+        headers=[
+            {
+                "header": "status",
+                "mapsTo": "ex:status",
+                "propertyType": "data",
+                "conformance": "recommended",
+            },
+            {
+                "header": "language",
+                "mapsTo": "ex:language",
+                "range": "xsd:string",
+                "default": "en",
+            },
+        ],
+        units=False,
+    )
+    report = ValidationReport()
+    [d] = p.table_to_dicts(["@id", "status"], [["kb:a", ""]], report=report)
+
+    # The empty recommended cell gives a warning
+    [warning] = report.warnings
+    assert warning.message == "missing value for recommended header"
+    assert warning.header == "status"
+
+    # The default of the missing header is used
+    assert d["language"] == "en"

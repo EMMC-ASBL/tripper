@@ -229,3 +229,32 @@ def test_add_excel(tmp_path):
         rdflib.RDF.type,
         rdflib.URIRef("https://example.com/onto#WoodenItem"),
     ) in g
+
+
+def test_validate_excel_table():
+    """Validate an Excel documentation table and reject other formats."""
+    import tempfile
+    from pathlib import Path
+
+    from openpyxl import Workbook
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        path = Path(tmpdir) / "table.xlsx"
+        wb = Workbook()
+        wb.active.title = "boxes"
+        for line in TABLE.splitlines():
+            wb.active.append(line.split(","))
+        wb.save(path)
+
+        # The sheet may be given by index
+        assert main(["profile", "validate", PROFILE, str(path)]) == 0
+        args = ["profile", "validate", "--sheet=0", PROFILE, str(path)]
+        assert main(args) == 0
+
+        # Other table formats are not supported
+        other = Path(tmpdir) / "table.txt"
+        other.write_text(TABLE, encoding="utf-8")
+        with pytest.raises(ValueError, match="unsupported table format"):
+            maincommand(
+                ["--debug", "profile", "validate", PROFILE, str(other)]
+            )

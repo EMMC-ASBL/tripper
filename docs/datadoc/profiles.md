@@ -103,41 +103,43 @@ A profile is published as a single JSON document with the keys `about`, `prefixe
 ### About
 The *about* table has the following keys:
 
-| Key | Description | Default |
-|---|---|---|
-| iri | IRI of the profile. May be a CURIE using the profile's prefixes. Required for published profiles. | |
-| versionIri | IRI of this version of the profile. Required for published profiles. | |
-| title | Title of the profile. | |
-| version | Version number of the profile. | |
-| description | Description of the profile. | |
-| dialect | Name of the dialect. | the built-in dialect |
+| Key         | Description                                                                                                              | Default              |
+|-------------|--------------------------------------------------------------------------------------------------------------------------|----------------------|
+| iri         | IRI of the profile. May be a CURIE using the profile's prefixes. Required for published profiles.                        |                      |
+| versionIri  | IRI of this version of the profile. Required for published profiles.                                                     |                      |
+| title       | Title of the profile.                                                                                                    |                      |
+| version     | Version number of the profile.                                                                                           |                      |
+| description | Description of the profile.                                                                                              |                      |
+| dialect     | Name of the dialect.                                                                                                     | the built-in dialect |
 | emmoVersion | The EMMO version the produced RDF should be valid for: "registry" (the EMMO version of the unit registry), "triplestore" (the EMMO version loaded into the triplestore) or an explicit version like "1.0.3". | "registry" |
-| lookup | Whether to look up vocabularies and ontologies, e.g. for a default `propertyType` or `description`. Not implemented yet. | false |
+| lookup      | Whether to look up vocabularies and ontologies, e.g. for a default `propertyType` or `description`. Not implemented yet. | false                |
+
 
 Other keys are kept as metadata of the profile, but are not interpreted by tripper.
 
 ### Prefixes
 The *prefixes* table has the columns:
 
-| Column | Description |
-|--------|-------------|
-| prefix | The prefix, e.g. `emmo`. |
-| namespace | The namespace IRI, e.g. `https://w3id.org/emmo#`. |
-| options | Optional arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`, e.g. `label_annotations=true&check=true`. |
-| comment | Optional comment, only for humans. |
+| Column    | Description                                                                                                                         |
+|-----------|-------------------------------------------------------------------------------------------------------------------------------------|
+| prefix    | The prefix, e.g. `emmo`.                                                                                                            |
+| namespace | The namespace IRI, e.g. `https://w3id.org/emmo#`.                                                                                   |
+| options   | Optional arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`, e.g. `label_annotations=true&check=true`. |
+| comment   | Optional comment, only for humans.                                                                                                  |
 
 A prefix with options becomes a [tripper.Namespace] object in `Profile.prefixes` and `Profile.get_prefixes()`, created with the given arguments.
 Other prefixes are strings.
 The allowed options are:
 
-| Option | Description |
-|--------|-------------|
+
+| Option            | Description                                                    |
+|-------------------|----------------------------------------------------------------|
 | label_annotations | `true` to look up terms by their labels (`skos:prefLabel`, `rdfs:label` and `skos:altLabel`), or the label annotations to use, separated by `\|`, e.g. `skos:prefLabel\|rdfs:label`. |
-| check | `true` to report terms that are not in the ontology as errors. |
-| triplestore | URL to load the ontology from. Defaults to the namespace IRI. |
-| format | Format of the ontology loaded from `triplestore`. |
-| reload | `true` to reload the ontology, even if the labels are cached. |
-| cachename | Name of the cache file for the labels. |
+| check             | `true` to report terms that are not in the ontology as errors. |
+| triplestore       | URL to load the ontology from. Defaults to the namespace IRI.  |
+| format            | Format of the ontology loaded from `triplestore`.              |
+| reload            | `true` to reload the ontology, even if the labels are cached.  |
+| cachename         | Name of the cache file for the labels.                         |
 
 Label lookup makes it possible to refer to terms by their labels, both in the profile and in documentation tables, e.g. `emmo:Density` instead of `emmo:EMMO_06448f64_8db6_4304_8b2c_e785dba82044`.
 The labels are resolved when generating RDF and by [Profile.validate()], which loads the ontology.
@@ -161,27 +163,27 @@ In JSON, a prefix with options is written as an object with the namespace IRI an
 ### Headers
 A row in the headers table does not need to specify all fields.
 
-| Field | Description | Default |
-|---|---|---|
-| header | The header described by this row, without bracket options. |  |
-| description | Description of the property that the header represents. Typically copied from the ontology or vocabulary we map to. |  |
-| usageNote | A note about how this header is intended to be used in the current context. |  |
-| example | Example value(s) for this header. |  |
-| mapsTo | IRI of the property that this header maps to. Corresponds to `@id` in JSON-LD. |  |
-| range | What the cell value is (see [Range and property type](#range-and-property-type)). If not given, the value is an IRI. |  |
-| inverse | Whether `mapsTo` refers to the inverse property. Corresponds to `@reverse` in JSON-LD. | false |
-| propertyType | "object", "data" or "annotation". See [Range and property type](#range-and-property-type). |  |
-| restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some |
-| conformance | "mandatory", "recommended" or "optional". A missing value for a mandatory header is an error and for a recommended header a warning. | optional |
-| unit | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1`, `-` or `emmo:UnitOne` means dimensionless. | |
-| sep | If given, the cell is multivalued and is split with this separator. | |
-| maxCount | Maximum number of values. Checked after splitting. | |
-| strip | Whether to strip white-spaces from the cell and from each value after splitting. | true |
-| pattern | A simple pattern that the value must match (see [Patterns](#patterns)). | |
-| regex | A regular expression that the value must match (with Python `re.fullmatch()`). | |
-| default | A value used when the cell is empty or the header is missing. It must pass the checks. | |
-| choices | Allowed values, separated with `\|`. IRIs are compared after prefix expansion. | |
-| iri | IRI template applied to values that are not IRIs, e.g. `https://orcid.org/{}`. | |
+| Field           | Description                                                                                                                                | Default  |
+|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------|----------|
+| header          | The header described by this row, without bracket options.                                                                                 |          |
+| description     | Description of the property that the header represents. Typically copied from the ontology or vocabulary we map to.                        |          |
+| usageNote       | A note about how this header is intended to be used in the current context.                                                                |          |
+| example         | Example value(s) for this header.                                                                                                          |          |
+| mapsTo          | IRI of the property that this header maps to. Corresponds to `@id` in JSON-LD.                                                             |          |
+| range           | What the cell value is (see [Range and property type](#range-and-property-type)). If not given, the value is an IRI.                       |          |
+| inverse         | Whether `mapsTo` refers to the inverse property. Corresponds to `@reverse` in JSON-LD.                                                     | false    |
+| propertyType    | "object", "data" or "annotation". See [Range and property type](#range-and-property-type).                                                 |          |
+| restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some     |
+| conformance     | "mandatory", "recommended" or "optional". A missing value for a mandatory header is an error and for a recommended header a warning.       | optional |
+| unit            | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1`, `-` or `emmo:UnitOne` means dimensionless.                      |          |
+| sep             | If given, the cell is multivalued and is split with this separator.                                                                        |          |
+| maxCount        | Maximum number of values. Checked after splitting.                                                                                         |          |
+| strip           | Whether to strip white-spaces from the cell and from each value after splitting.                                                           | true     |
+| pattern         | A simple pattern that the value must match (see [Patterns](#patterns)).                                                                    |          |
+| regex           | A regular expression that the value must match (with Python `re.fullmatch()`).                                                             |          |
+| default         | A value used when the cell is empty or the header is missing. It must pass the checks.                                                     |          |
+| choices         | Allowed values, separated with `\|`. IRIs are compared after prefix expansion.                                                             |          |
+| iri             | IRI template applied to values that are not IRIs, e.g. `https://orcid.org/{}`.                                                             |          |
 
 #### Range and property type
 The `range` field tells what the cell value is:
@@ -266,14 +268,14 @@ Generating documentation and other artefacts
 The `tripper.datadoc.generate` subpackage generates the following from a profile.
 They are also available with the `datadoc profile` command (see [datadoc]).
 
-| Function | Command | Output |
-|---|---|---|
-| [generate_markdown()] | `datadoc profile doc` | Markdown documentation |
-| [generate_html()] | `datadoc profile doc` | Standalone HTML page |
+| Function              | Command                    | Output                                  |
+|-----------------------|----------------------------|-----------------------------------------|
+| [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                  |
+| [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                    |
 | [generate_template()] | `datadoc profile template` | Excel template for documentation tables |
-| [generate_shacl()] | `datadoc profile shacl` | SHACL shapes |
-| [generate_context()] | `datadoc profile context` | JSON-LD context |
-| [generate_r2rml()] | `datadoc profile r2rml` | R2RML mapping |
+| [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                            |
+| [generate_context()]  | `datadoc profile context`  | JSON-LD context                         |
+| [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                           |
 
 ### Documentation
 The Markdown documentation starts with the *about* metadata and the prefixes, followed by an overview table with the most important fields (`header`, `description`, `mapsTo`, `range`, `conformance` and `unit`) and one section per header with all its fields.
@@ -299,16 +301,16 @@ The documented resources are targeted with `sh:targetClass`.
 The target classes are by default the `default` and `choices` of the `@type` header, and may be given explicitly (`--target-class`).
 The fields are mapped as follows:
 
-| Field | SHACL |
-|---|---|
-| `mapsTo` | `sh:path`, or `[sh:inversePath ...]` with `inverse` |
-| `conformance=mandatory` | `sh:minCount 1` |
-| `conformance=recommended` | `sh:minCount 1` in a separate shape with `sh:severity sh:Warning` |
-| `maxCount` | `sh:maxCount` |
-| `pattern`, `regex` | `sh:pattern` |
-| `choices` | `sh:in` |
-| `range` | `sh:datatype` for datatypes, `sh:languageIn` for language tags and `sh:class` for quantities |
-| nested headers | `sh:node` with a shape for the nested resource |
+| Field                     | SHACL                                                                                        |
+|---------------------------|----------------------------------------------------------------------------------------------|
+| `mapsTo`                  | `sh:path`, or `[sh:inversePath ...]` with `inverse`                                          |
+| `conformance=mandatory`   | `sh:minCount 1`                                                                              |
+| `conformance=recommended` | `sh:minCount 1` in a separate shape with `sh:severity sh:Warning`                            |
+| `maxCount`                | `sh:maxCount`                                                                                |
+| `pattern`, `regex`        | `sh:pattern`                                                                                 |
+| `choices`                 | `sh:in`                                                                                      |
+| `range`                   | `sh:datatype` for datatypes, `sh:languageIn` for language tags and `sh:class` for quantities |
+| nested headers            | `sh:node` with a shape for the nested resource                                               |
 
 Headers with `range=owl:Class` are left out, since their values are written as OWL restrictions.
 
@@ -366,28 +368,28 @@ A pattern is a simple alternative to a regular expression.
 The whole value must match.
 The following characters are special:
 
-| Character | Matches |
-|---|---|
-| `#` | one digit (0-9) |
-| `@` | one letter (a-z, A-Z) |
-| `?` | any single character |
-| `*` | any sequence of characters, including none |
-| `[...]` | one character in the set, e.g. `[0-9X]`. `a-z` gives a range and `[!...]` matches one character not in the set. |
-| `(...)` | a group, typically to give alternatives for part of a pattern. Groups may be nested. |
-| `\|` | separates alternatives. Inside parentheses it applies to the group, otherwise to the whole value. |
+| Character | Matches                                                                                                         |
+|-----------|-----------------------------------------------------------------------------------------------------------------|
+| `#`       | one digit (0-9)                                                                                                 |
+| `@`       | one letter (a-z, A-Z)                                                                                           |
+| `?`       | any single character                                                                                            |
+| `*`       | any sequence of characters, including none                                                                      |
+| `[...]`   | one character in the set, e.g. `[0-9X]`. `a-z` gives a range and `[!...]` matches one character not in the set. |
+| `(...)`   | a group, typically to give alternatives for part of a pattern. Groups may be nested.                            |
+| `\|`      | separates alternatives. Inside parentheses it applies to the group, otherwise to the whole value.               |
 
 All other characters match themselves.
 Put a backslash in front of a special character to match it literally (e.g. `\#` or `\(`).
 Matching is case-sensitive.
 If both `pattern` and `regex` are given, the value must match both.
 
-| Value type        | pattern          |
-|-------------------|------------------|
-| Email             | `*\@*.*`         |
-| ISO date          | `####-##-##`     |
-| DOI               | `10.*/*`         |
-| CSV or Excel file | `*.(csv\|xlsx)`  |
-| Optional sign     | `(+\|-\|)##`     |
+| Value type        | pattern         |
+|-------------------|-----------------|
+| Email             | `*\@*.*`        |
+| ISO date          | `####-##-##`    |
+| DOI               | `10.*/*`        |
+| CSV or Excel file | `*.(csv\|xlsx)` |
+| Optional sign     | `(+\|-\|)##`    |
 
 
 
