@@ -64,8 +64,6 @@ The headers are given as a list of dicts, one for each row of the headers table:
 ...             "iri": "https://w3id.org/emmo#",
 ...             "label_annotations": True,
 ...             "check": True,
-...             "triplestore": "https://w3id.org/emmo/1.1.0",
-...             "cachename": "emmo-1.1.0",
 ...         },
 ...         "foaf": "http://xmlns.com/foaf/0.1/",
 ...     },
@@ -256,14 +254,16 @@ In Python, a documentation table is validated when it is converted to RDF.
 ...     ],
 ...     profile=profile,
 ... )
->>> try:
+>>> try:  # doctest: +ELLIPSIS
 ...     td.asdicts()
 ... except ValidationError as exc:
 ...     print(exc)
 error: row 2, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')
-error: row 3, header '@type': unknown EMMO term (value: 'emmo:Hydrometer')
+error: row 3, header '@type': unknown EMMO term (value: 'emmo:Hydrometer')...
 
 ```
+
+If the labels of a namespace were loaded from a cache file, the message for an unknown term ends with a hint about removing the cache file, in case the term was added to the ontology after the cache was created.
 
 
 Step 5: Generate RDF
@@ -332,7 +332,7 @@ Some things to note about the generated RDF:
 
 - The quantity node for `density` follows the EMMO version given by `emmoVersion` in *about*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
-- Labels tell which nested headers belong to the same resource, e.g. `creator.name[a]` and `creator.@id[a]`.
+- Labels tell which nested headers belong to the same resource, e.g. `creator[a].name` and `creator[a].@id`.
 - A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 

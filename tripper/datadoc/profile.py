@@ -521,6 +521,7 @@ class Issue:
     header: Optional[str] = None
     row: Optional[int] = None
     value: Optional[str] = None
+    hint: Optional[str] = None  # how the issue may be fixed
 
     def __str__(self) -> str:
         loc = []
@@ -530,7 +531,8 @@ class Issue:
             loc.append(f"header '{self.header}'")
         where = f"{', '.join(loc)}: " if loc else ""
         value = f" (value: {self.value!r})" if self.value is not None else ""
-        return f"{self.severity}: {where}{self.message}{value}"
+        hint = f". {self.hint}" if self.hint else ""
+        return f"{self.severity}: {where}{self.message}{value}{hint}"
 
 
 class ValidationReport:
@@ -990,8 +992,10 @@ class Profile:
                 continue
             expanded = self.expand(value)
             if self._resolve_label(expanded) is None:
+                hint = self._cache_hint(expanded)
                 errors.append(
                     f"unknown {_term_kind(expanded)} in `{name}`: {value}"
+                    + (f". {hint}" if hint else "")
                 )
         return errors
 
@@ -1058,9 +1062,28 @@ class Profile:
         report.error(
             f"unknown {_term_kind(expanded)}",
             value=prefix_iri(expanded, self._iri_prefixes()),
+            hint=self._cache_hint(expanded),
             **loc,
         )
         return expanded
+
+    def _cache_hint(self, iri: str) -> "Optional[str]":
+        """Return a hint about removing the label cache, if full IRI
+        `iri` was looked up in a namespace with a cache file.
+
+        A term added to an ontology after its labels were cached is not
+        found until the cache file is removed.
+        """
+        ns = self._label_namespace(iri)
+        if ns is None:
+            return None
+        try:
+            cachefile = ns._get_cachefile()
+            if not cachefile.exists():
+                return None
+        except OSError:
+            return None
+        return f"Maybe the label cache is outdated.  If so, remove {cachefile}"
 
     def _label_namespace(self, iri: str) -> "Optional[Namespace]":
         """Return the namespace object with label lookup or checking that
@@ -1225,8 +1248,8 @@ class Profile:
         headers of a header with a unit, like `density.std`, are added to
         the `properties` of its `QuantityValue`, such that the standard
         deviation is available as `density.std`.  Like in
-        `table_to_dicts()`, a label connects a nested header to the
-        header with the same label, e.g. `density.std[a]` to `density[a]`.
+        `table_to_dicts()`, labels tell which quantity a nested header
+        belongs to, e.g. `density[a].std` belongs to `density[a]`.
 
         Arguments:
             cells: Dict mapping headers (as written in the documentation
@@ -1296,10 +1319,7 @@ class Profile:
     ) -> None:
         """Report that there is not exactly one quantity value for the
         nested header `header`."""
-        name = ".".join(name for name, _ in key)
-        label = key[-1][1]
-        if label:
-            name += f"[{label}]"
+        name = _key_to_header(key)
         report.error(
             f"requires exactly one value for '{name}'",
             header=header,
@@ -1476,9 +1496,11 @@ class Profile:
         Each row is converted to a nested dict, using the term names of
         `get_context()` as keys.  Nested headers (like `creator.name`)
         give nested dicts, whose type is the range of the parent header.
-        Nested headers with the same parent path and label belong to the
-        same nested node.  A nested node is only created if at least one
-        of its cells is non-empty.
+        Nested headers with the same parent path and labels belong to the
+        same nested node, e.g. `creator[a].name` and `creator[a].@id`.
+        Nested headers of a header with a unit (like `density.std`) are
+        added to its quantity node.  A nested node is only created if at
+        least one of its cells is non-empty.
 
         Arguments:
             headers: The headers of the table.
@@ -1681,7 +1703,7 @@ class Profile:
         names = parsed.path[:-1]
         leaf = parsed.path[-1]
 
-        # The label belongs to the node that the header is a property of
+        # The labels of the parents tell which nodes the header belongs to
         parents = _parent_key(parsed)
 
         # Check that the parents are described
@@ -2095,22 +2117,36 @@ class ParsedHeader(NamedTuple):
     """A parsed header.  See `parse_header()`."""
 
     path: "list[str]"
-    label: Optional[str]
+    labels: "list[Optional[str]]"
     options: dict
+
+    @property
+    def label(self) -> "Optional[str]":
+        """The label of the last name in the path."""
+        return self.labels[-1]
+
+
+# A name in a dotted header, optionally followed by brackets
+_HEADER_PART_RE = re.compile(r"([^.\[\]]*)(?:\[([^\]]*)\])?")
 
 
 def parse_header(header: str) -> ParsedHeader:
     """Parse a header in a documentation table.
 
+    Each name in a dotted header may be followed by a label in brackets,
+    e.g. `creator[a].name`.  The brackets after the last name may also
+    contain bracket options, written as `[label?key1=value1&key2=value2]`.
+
     Arguments:
         header: The header, e.g. "distribution.downloadURL",
-            "keyword[sep=|]" or "creator.name[a?conformance=mandatory]".
+            "keyword[sep=|]" or "creator[a].name[?conformance=mandatory]".
 
     Returns:
-        A `(path, label, options)` named tuple, where `path` is a list of
-        the names in the header (split at dots), `label` is the label in
-        the bracket options (None if there is no label) and `options` is
-        a dict with the bracket options.
+        A `(path, labels, options)` named tuple, where `path` is a list
+        of the names in the header (split at dots), `labels` is a list
+        with the label of each name (None for names without a label) and
+        `options` is a dict with the bracket options.  The `label`
+        attribute is the label of the last name.
 
     Raises:
         ValidationError: If the header or a bracket option is malformed.
@@ -2118,10 +2154,10 @@ def parse_header(header: str) -> ParsedHeader:
     Example:
 
     ```python
-    >>> parse_header("creator.name[a]")
-    ParsedHeader(path=['creator', 'name'], label='a', options={})
+    >>> parse_header("creator[a].name")
+    ParsedHeader(path=['creator', 'name'], labels=['a', None], options={})
     >>> parse_header("keyword[sep=|]")
-    ParsedHeader(path=['keyword'], label=None, options={'sep': '|'})
+    ParsedHeader(path=['keyword'], labels=[None], options={'sep': '|'})
 
     ```
     """
@@ -2130,16 +2166,37 @@ def parse_header(header: str) -> ParsedHeader:
     base, spec = re.fullmatch(  # type: ignore[union-attr]
         r"(.*?)(?:\[([^\]]*)\])?", stripped, re.DOTALL
     ).groups()
-    if "[" in base or "]" in base:
-        raise ValidationError(
-            f"invalid header '{header}': brackets are only allowed at the "
-            "end of a header"
-        )
-    path = [base] if _is_full_iri(base) else base.split(".")
+
+    path: list[str] = []
+    labels: list[Optional[str]] = []
+    if _is_full_iri(base):
+        path.append(base)
+        labels.append(None)
+    else:
+        pos = 0
+        while True:
+            m = _HEADER_PART_RE.match(base, pos)
+            name, part_spec = m.groups()  # type: ignore[union-attr]
+            if part_spec and ("?" in part_spec or "=" in part_spec):
+                raise ValidationError(
+                    f"invalid header '{header}': bracket options are only "
+                    "allowed at the end of a header"
+                )
+            path.append(name)
+            labels.append(part_spec or None)
+            pos = m.end()  # type: ignore[union-attr]
+            if pos == len(base):
+                break
+            if base[pos] != ".":
+                raise ValidationError(
+                    f"invalid header '{header}': brackets must be followed "
+                    "by a dot or end the header"
+                )
+            pos += 1
     if not all(path):
         raise ValidationError(f"invalid header: '{header}'")
 
-    # The brackets may contain "label?options".  Without a "?", the
+    # The last brackets may contain "label?options".  Without a "?", the
     # brackets contain options if they contain a "=", otherwise a label.
     label: Optional[str] = None
     opts = ""
@@ -2152,6 +2209,7 @@ def parse_header(header: str) -> ParsedHeader:
             label = spec
     if "=" in (label or ""):
         raise ValidationError(f"invalid label '{label}' in header '{header}'")
+    labels[-1] = label or None
 
     options = {}
     if opts:
@@ -2162,7 +2220,7 @@ def parse_header(header: str) -> ParsedHeader:
                     f"invalid bracket option '{opt}' in header '{header}'"
                 )
             options[key.strip()] = value
-    return ParsedHeader(path, label or None, options)
+    return ParsedHeader(path, labels, options)
 
 
 class _Column(NamedTuple):
@@ -2181,26 +2239,28 @@ def _parent_key(parsed: ParsedHeader) -> tuple:
     """Return the key of the nested node that a header is a property of.
 
     The key is a tuple of `(name, label)` pairs, one for each parent in
-    the path.  The label belongs to the last parent.  The key is empty
-    for headers without dots.
+    the path, e.g. `(("creator", "a"),)` for `creator[a].name`.  The key
+    is empty for headers without dots.
     """
-    names = parsed.path[:-1]
-    parents: tuple = tuple((name, None) for name in names)
-    if parents:
-        parents = parents[:-1] + ((names[-1], parsed.label),)
-    return parents
+    return tuple(zip(parsed.path[:-1], parsed.labels[:-1]))
 
 
 def _node_key(parsed: ParsedHeader) -> tuple:
     """Return the key of the nested node that a header with a unit
     creates, i.e. the key that its nested headers have as parent key.
 
-    Since a label belongs to the parent of a nested header, only headers
-    without dots can have a label, e.g. `density[a]` and `density.std[a]`.
+    For example, `density[a]` and `density[a].std` both give
+    `(("density", "a"),)`.
     """
-    parents = _parent_key(parsed)
-    label = None if parents else parsed.label
-    return parents + ((parsed.path[-1], label),)
+    return tuple(zip(parsed.path, parsed.labels))
+
+
+def _key_to_header(key: tuple) -> str:
+    """Return the header corresponding to a node key, e.g.
+    "density[a]" for `(("density", "a"),)`."""
+    return ".".join(
+        f"{name}[{label}]" if label else name for name, label in key
+    )
 
 
 def _add(d: dict, key: str, value: "Any") -> None:

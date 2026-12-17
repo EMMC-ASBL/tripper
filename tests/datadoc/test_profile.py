@@ -441,45 +441,58 @@ def test_resolve_unit(profile):
 # Headers
 # ----------------------------------------------------------------------
 @pytest.mark.parametrize(
-    "header,path,label,options",
+    "header,path,labels,options",
     [
-        ("keyword", ["keyword"], None, {}),
-        (" keyword ", ["keyword"], None, {}),
-        ("keyword[sep=|]", ["keyword"], None, {"sep": "|"}),
-        ("keyword[sep=.]", ["keyword"], None, {"sep": "."}),
+        ("keyword", ["keyword"], [None], {}),
+        (" keyword ", ["keyword"], [None], {}),
+        ("keyword[sep=|]", ["keyword"], [None], {"sep": "|"}),
+        ("keyword[sep=.]", ["keyword"], [None], {"sep": "."}),
         (
             "keyword[?sep=;&strip=false]",
             ["keyword"],
-            None,
+            [None],
             {"sep": ";", "strip": "false"},
         ),
-        ("@type[1]", ["@type"], "1", {}),
-        ("@type[]", ["@type"], None, {}),
-        ("creator.name", ["creator", "name"], None, {}),
-        ("creator.name[a]", ["creator", "name"], "a", {}),
-        ("creator.name[a.b c]", ["creator", "name"], "a.b c", {}),
-        ("creator.name[a?unit=m]", ["creator", "name"], "a", {"unit": "m"}),
-        ("dcterms:title", ["dcterms:title"], None, {}),
+        ("@type[1]", ["@type"], ["1"], {}),
+        ("@type[]", ["@type"], [None], {}),
+        ("creator.name", ["creator", "name"], [None, None], {}),
+        ("creator[a].name", ["creator", "name"], ["a", None], {}),
+        ("creator[a.b c].name", ["creator", "name"], ["a.b c", None], {}),
+        (
+            "creator.name[a?unit=m]",
+            ["creator", "name"],
+            [None, "a"],
+            {"unit": "m"},
+        ),
+        (
+            "creator[a].name[?sep=;]",
+            ["creator", "name"],
+            ["a", None],
+            {"sep": ";"},
+        ),
+        ("a[x].b.c[y]", ["a", "b", "c"], ["x", None, "y"], {}),
+        ("dcterms:title", ["dcterms:title"], [None], {}),
         (
             "http://purl.org/dc/terms/title",
             ["http://purl.org/dc/terms/title"],
-            None,
+            [None],
             {},
         ),
         (
             "http://purl.org/dc/terms/title[en?sep=;]",
             ["http://purl.org/dc/terms/title"],
-            "en",
+            ["en"],
             {"sep": ";"},
         ),
     ],
 )
-def test_parse_header(header, path, label, options):
+def test_parse_header(header, path, labels, options):
     """Test parse_header()."""
     parsed = parse_header(header)
-    assert parsed == (path, label, options)
+    assert parsed == (path, labels, options)
     assert parsed.path == path
-    assert parsed.label == label
+    assert parsed.labels == labels
+    assert parsed.label == labels[-1]
     assert parsed.options == options
 
 
@@ -492,7 +505,9 @@ def test_parse_header_invalid():
     with pytest.raises(ValidationError, match="invalid header"):
         parse_header("creator..name")
     with pytest.raises(ValidationError, match="only allowed at the end"):
-        parse_header("creator[1].name")
+        parse_header("creator[sep=;].name")
+    with pytest.raises(ValidationError, match="followed by a dot"):
+        parse_header("creator[1]name")
     with pytest.raises(ValidationError, match="only allowed at the end"):
         parse_header("keyword[sep=;][a]")
     with pytest.raises(ValidationError, match="invalid label 'a=b'"):

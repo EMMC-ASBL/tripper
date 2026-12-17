@@ -108,19 +108,18 @@ Step 3: Add prefixes and metadata
 The prefixes used in the documentation and headers tables, like `dcterms:` and `emmo:`
 must be defined in a *prefixes* table:
 
-| prefix  | namespace                  | options                                                                                        | comment                        |
-|---------|----------------------------|------------------------------------------------------------------------------------------------|--------------------------------|
-| kb      | https://example.com/kb/    |                                                                                                | Our knowledge base.            |
-| dcterms | http://purl.org/dc/terms/  |                                                                                                |                                |
-| emmo    | https://w3id.org/emmo#     | label_annotations=true&check=true&triplestore=https://w3id.org/emmo/1.1.0&cachename=emmo-1.1.0 | Used for quantities and units. |
-| foaf    | http://xmlns.com/foaf/0.1/ |                                                                                                |                                |
+| prefix  | namespace                  | options                           | comment                        |
+|---------|----------------------------|-----------------------------------|--------------------------------|
+| kb      | https://example.com/kb/    |                                   | Our knowledge base.            |
+| dcterms | http://purl.org/dc/terms/  |                                   |                                |
+| emmo    | https://w3id.org/emmo#     | label_annotations=true&check=true | Used for quantities and units. |
+| foaf    | http://xmlns.com/foaf/0.1/ |                                   |                                |
 
 The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
 
 The `options` column is optional.
 It is used to e.g. enable *label lookup* such that terms can be written with their labels, like `emmo:Density`.
 The options are arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`.
-Here `triplestore` says that the labels are looked up in EMMO 1.1.0, which is the first version with `emmo:standardUncertainty`, and `cachename` gives the labels of this version their own cache file.
 
 The `comment` column is optional and is only for humans.
 
@@ -132,6 +131,8 @@ Finally, an *about* table holds metadata for the profile as keyword-value pairs:
 | title       | Density measurement profile          |
 | version     | 0.1.0                                |
 | emmoVersion | registry                             |
+
+An full list and explanation of the known keywords in *about* can be found [here][keys in about].
 
 The three tables can be stored in two ways:
 
@@ -145,13 +146,13 @@ The three tables can be stored in two ways:
 Step 4: Validate the profile and the documentation table
 --------------------------------------------------------
 The [datadoc] command-line tool has a `profile` subcommand for working with profiles.
-In the following, we assume that the profile is stored as CSV files in the directory `density` and the documentation table in the file `measurement.csv`, as in [docs/examples/].
+In the following, we assume that the profile is stored as CSV files in the directory `density/` and the documentation table in the file `measurement.csv`, as in [docs/examples/].
 
 Validate the profile and, optionally, documentation tables against it:
 
 ```console
-$ datadoc profile validate density measurement.csv
-Profile density: ok
+$ datadoc profile validate density/ measurement.csv
+Profile density/: ok
 Table measurement.csv: ok
 ```
 
@@ -161,13 +162,16 @@ All problems are listed, and the exit status is non-zero if there are errors.
 For example, a table with a misspelled density, an unknown EMMO class and a participant without a prefix gives:
 
 ```console
-$ datadoc profile validate density errors.csv
-Profile density: ok
+$ datadoc profile validate density/ errors.csv
+Profile density/: ok
 errors.csv: error: row 2, header 'density': invalid value: could not convert string to float: Literal('heavy', datatype='http://www.w3.org/2001/XMLSchema#double') (value: 'heavy')
 errors.csv: error: row 3, header '@type': unknown EMMO term (value: 'emmo:Hydrometer')
 errors.csv: error: row 4, header 'hasParticipant': value is neither an IRI nor a CURIE (value: 'beer')
 ValidationError: documentation tables have errors
 ```
+
+Terms are looked up in a local cache of the ontology.
+If a term was added to EMMO after the cache was created, the error message tells which cache file to remove.
 
 
 Step 5: Generate RDF
@@ -175,10 +179,10 @@ Step 5: Generate RDF
 Populate a triplestore from a documentation table and dump the result to a turtle file:
 
 ```console
-$ datadoc add --profile density measurement.csv --dump measurement.ttl
+$ datadoc add --profile density/ measurement.csv --dump measurement.ttl
 ```
 
-The file `measurement.ttl` now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. `emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a` for `emmo:hasParticipant`.
+The file [measurement.ttl] now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. `emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a` for `emmo:hasParticipant`.
 The table is validated against the profile before anything is added to the triplestore.
 
 For an Excel workbook with the sheets `about`, `prefixes` and `headers`, `--profile` can be left out.
@@ -188,7 +192,7 @@ Some things to note about the generated RDF:
 
 - The quantity node for `density` follows the EMMO version given by `emmoVersion` in *about*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
-- Labels tell which nested headers belong to the same resource, e.g. `creator.name[a]` and `creator.@id[a]`.
+- Labels tell which nested headers belong to the same resource, e.g. `creator[a].name` and `creator[a].@id`.
 - A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
@@ -197,21 +201,24 @@ Step 6: Generate documentation and other artefacts
 A profile is a single source of truth from which several things can be generated:
 
 ```console
-$ datadoc profile doc density                         # density.md and density.html
-$ datadoc profile template density -o measurement.xlsx
-$ datadoc profile shacl density -o shapes.ttl
-$ datadoc profile context density -o context.json
-$ datadoc profile r2rml density --table=measurement -o mapping.ttl
-$ datadoc profile convert density density.xlsx
+$ datadoc profile doc density/                        # density.md and density.html
+$ datadoc profile template density/ -o measurement.xlsx
+$ datadoc profile shacl density/ -o shapes.ttl
+$ datadoc profile context density/ -o context.json
+$ datadoc profile r2rml density/ --table=measurement -o mapping.ttl
+$ datadoc profile convert density/ density.xlsx
+$ datadoc profile convert density/ density.json
 ```
 
-- `doc` generates Markdown documentation of the headers, with an overview table and one section for each header, and a standalone HTML page with all fields in one wide table.
-- `template` generates an empty documentation table in Excel, with dropdowns for headers with `choices`, comments with the `usageNote` of each header and highlighted mandatory headers.
+The generated files are available in [docs/examples/generated/]:
+
+- `doc` generates Markdown documentation of the headers ([density.md]), with an overview table and one section for each header, and a standalone HTML page with all fields in one wide table ([density.html]).
+- `template` generates an empty documentation table in Excel ([measurement.xlsx]), with dropdowns for headers with `choices`, comments with the `usageNote` of each header and highlighted mandatory headers.
   This is where the users see the documentation, while they fill in data.
-- `shacl` generates SHACL shapes for validating the produced RDF.
-- `context` generates a JSON-LD context for documentation tables.
-- `r2rml` generates an R2RML mapping for a SQL table with the same columns as a documentation table, e.g. for virtualisation with Ontop.
-- `convert` converts a profile between Excel, JSON and CSV.
+- `shacl` generates SHACL shapes for validating the produced RDF ([shapes.ttl]).
+- `context` generates a JSON-LD context for documentation tables ([context.json]).
+- `r2rml` generates an R2RML mapping for a SQL table with the same columns as a documentation table, e.g. for virtualisation with Ontop ([mapping.ttl]).
+- `convert` converts a profile between Excel, JSON and CSV ([density.xlsx], [density.json]).
   Profiles are typically authored in Excel or CSV and published as JSON.
 
 See the [user guide for profiles] for details about what is generated.
@@ -225,6 +232,17 @@ See the [user guide for profiles] for details about what is generated.
 [tripper.Namespace]: api_reference/namespace.md#tripper.namespace.Namespace
 [datadoc]: tools/datadoc.md
 [headers table]: #step-2-describe-the-headers
-[fields of a header]: ../datadoc/profiles#fields-of-a-header
+[fields of a header]: datadoc/profiles.md#fields-of-a-header
+[keys in about]: datadoc/profiles.md#keys-in-about
 [profile Python tutorial]: profile-python-tutorial.md
 [docs/examples/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples
+[docs/examples/generated/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/generated
+[measurement.ttl]: examples/generated/measurement.ttl
+[density.md]: examples/generated/density.md
+[density.html]: examples/generated/density.html
+[measurement.xlsx]: examples/generated/measurement.xlsx
+[shapes.ttl]: examples/generated/shapes.ttl
+[context.json]: examples/generated/context.json
+[mapping.ttl]: examples/generated/mapping.ttl
+[density.xlsx]: examples/generated/density.xlsx
+[density.json]: examples/generated/density.json

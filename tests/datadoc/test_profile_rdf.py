@@ -333,9 +333,9 @@ def test_nested_headers():
         [
             "@id",
             "length",
-            "creator.name[a]",
-            "creator.@id[a]",
-            "creator.name[b?sep=;]",
+            "creator[a].name",
+            "creator[a].@id",
+            "creator[b].name[sep=;]",
             "creator",
         ],
         [
@@ -912,6 +912,38 @@ def test_prefix_label_lookup():
         p2.validate()
 
 
+def test_label_cache_hint():
+    """Test that unknown labels give a hint about an outdated cache."""
+    from tripper import Namespace
+
+    onto = "http://example.com/profile-cache-hint#"
+    ts = Triplestore("rdflib")
+    ts.add((f"{onto}ONTO_1", str(SKOS.prefLabel), Literal("Hydrometer")))
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cachename = str(Path(tmpdir) / "onto")
+        ns = Namespace(
+            onto,
+            label_annotations=True,
+            check=True,
+            triplestore=ts,
+            cachename=cachename,
+        )
+        p = Profile(
+            prefixes={"kb": "https://example.com/kb/", "onto": ns}, units=False
+        )
+
+        # No hint if there is no cache file
+        with pytest.raises(ValidationError) as excinfo:
+            p.table_to_dicts(["@id", "@type"], [["kb:h", "onto:Thermometer"]])
+        assert "cache" not in str(excinfo.value)
+
+        # A hint if there is a cache file
+        ns._save_cache()
+        with pytest.raises(ValidationError, match="label cache is outdated"):
+            p.table_to_dicts(["@id", "@type"], [["kb:h", "onto:Thermometer"]])
+        ns._iris = None  # avoid saving the cache when ns is deleted
+
+
 def test_save_keeps_namespace_objects():
     """Test that TableDoc.save() binds the namespace objects of the
     profile in the triplestore."""
@@ -1068,7 +1100,7 @@ def test_quantity_nested_header():
 def test_quantity_nested_header_labels():
     """Test that labels connect nested headers to their quantity."""
     [d] = STD_PROFILE.table_to_dicts(
-        ["@id", "length[a]", "length.std[a]", "length[b]", "length.std[b]"],
+        ["@id", "length[a]", "length[a].std", "length[b]", "length[b].std"],
         [["kb:a", "2", "1", "3", "4"]],
     )
     stds = {q[DATA_VALUE]: q["std"] for q in d["length"]}
@@ -1102,7 +1134,7 @@ def test_process_cells():
 
     # Labels connect nested headers to their quantity
     cells = STD_PROFILE.process_cells(
-        {"length[a]": "2", "length.std[a]": "1", "length[b]": "3"}
+        {"length[a]": "2", "length[a].std": "1", "length[b]": "3"}
     )
     assert cells["length[a]"][0].std == Literal("1", datatype=XSD.double)
     assert cells["length[b]"][0].properties == {}
