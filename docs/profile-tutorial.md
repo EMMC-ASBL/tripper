@@ -182,7 +182,7 @@ Populate a triplestore from a documentation table and dump the result to a turtl
 $ datadoc add --profile density/ measurement.csv --dump measurement.ttl
 ```
 
-The file [measurement.ttl] now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. `emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a` for `emmo:hasParticipant`.
+The generated file [measurement.ttl] now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. `emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a` for `emmo:hasParticipant`.
 The table is validated against the profile before anything is added to the triplestore.
 
 For an Excel workbook with the sheets `about`, `prefixes` and `headers`, `--profile` can be left out.
