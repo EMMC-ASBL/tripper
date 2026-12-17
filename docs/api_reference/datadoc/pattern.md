@@ -1,0 +1,3 @@
+# pattern
+
+::: tripper.datadoc.pattern

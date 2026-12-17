@@ -274,6 +274,7 @@ def test_availability():
     # Already tested in backends/test_sparqlwrapper_graphdb_fuseki.py
     # Just add test for missing `check_url`
     pytest.importorskip("rdflib")
+    pytest.importorskip("SPARQLWrapper")
     from tripper.triplestore import Triplestore
 
     ts = Triplestore("rdflib")

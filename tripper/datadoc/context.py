@@ -261,7 +261,11 @@ class Context:
         if "@vocab" in self.ctx and self.ctx["@vocab"]:
             context["@vocab"] = self.ctx["@vocab"]
         for name, info in self.ctx["mappings"].items():
-            if "@type" in info:
+            if info.get("reverse"):
+                context[name] = {"@reverse": info["@id"]}
+                if "@type" in info:
+                    context[name]["@type"] = info["@type"]
+            elif "@type" in info:
                 context[name] = {
                     "@id": info["@id"],
                     "@type": info["@type"],
