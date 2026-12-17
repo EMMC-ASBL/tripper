@@ -321,6 +321,8 @@ The `datadoc profile` subcommands for generating documentation and other artefac
 
 The other generators are used in the same way:
 
+<!-- Keep the aligned comments.  Don't let ruff reformat this block -->
+<!-- fmt:off -->
 ```python
 from tripper.datadoc.generate import (
     generate_context,
@@ -338,6 +340,7 @@ mapping = generate_r2rml(profile, "measurement")    # Triplestore
 
 shapes.serialize("shapes.ttl")
 ```
+<!-- fmt:on -->
 
 See the [user guide for profiles] for details about what is generated.
 
