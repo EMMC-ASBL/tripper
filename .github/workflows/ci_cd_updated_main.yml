@@ -2,7 +2,9 @@ name: CI/CD - New updates to 'master'
 
 on:
   push:
-    branches: [master]
+    branches:
+      - master
+      - profile-structure-editor
 
 # Deploy one push at a time, such that mike doesn't push concurrently
 # to gh-pages
