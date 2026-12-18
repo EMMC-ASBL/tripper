@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Profile structure editor (prototype)</title>
+<title>Tripper profile structure editor</title>
+<link rel="icon" href="../figs/tripper_logo.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
   Prototype of a graphical editor for the structure of a profile.
@@ -28,7 +29,8 @@
   #toolbar .sep { width: 1px; height: 22px; background: #ccc; margin: 0 4px; }
   button, select { font: inherit; padding: 3px 8px; }
   #main { flex: 1; display: flex; min-height: 0; }
-  #cy { flex: 1; background: #fff; }
+  #cy { flex: 1; min-width: 0; position: relative; overflow: hidden; background: #fff; }
+  #logo { height: 28px; }
   #help {
     width: 300px; overflow: auto; padding: 8px 12px; border-left: 1px solid #ccc;
     background: #fafafa; font-size: 13px;
@@ -66,7 +68,8 @@
 </head>
 <body>
 <div id="toolbar">
-  <strong>Structure editor</strong>
+  <img id="logo" src="../figs/tripper_logo.svg" alt="Tripper logo">
+  <strong>Tripper profile structure editor</strong>
   <span class="sep"></span>
   <button id="btn-new" title="Start with an empty structure">New</button>
   <button id="btn-example" title="Load the example from issue #621">Example</button>
@@ -619,8 +622,10 @@ function layout() {
 
 document.getElementById("btn-layout").onclick = layout;
 document.getElementById("btn-fit").onclick = fit;
-document.getElementById("btn-help").onclick = () =>
+document.getElementById("btn-help").onclick = () => {
   document.getElementById("help").classList.toggle("hidden");
+  cy.resize();
+};
 
 // ---------------------------------------------------------------------
 // Model (JSON)
