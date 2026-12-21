@@ -131,7 +131,7 @@ A row does not need to specify all fields.
 The keywords `@id` and `@type` are predefined and need no row.
 Add a row for them only to set fields like `conformance` or `default`.
 
-A dotted path in the `keyword` field is reserved for *path-qualified keywords*, e.g. a `creator.name` row that overrides the `name` row for creators (see [Nested headers](#nested-headers)).
+A dotted path in the `keyword` field is reserved for *path-qualified keywords*, e.g. a `creator.name` row that overrides the `name` row for creators (see [Nested headers]).
 The most specific match wins.
 
 #### Range and property type
@@ -179,59 +179,6 @@ The [Profile.load()] and [Profile.save()] methods read and write all three forma
 A profile can be converted between them with `datadoc profile convert` (see [datadoc]).
 
 
-Documentation table
--------------------
-A *documentation table* documents data or other resources.
-Each row describes one resource, and each column one of its properties.
-The labels in the first row are the *headers*.
-
-The following table, from the [profile tutorial], documents the density measurement of a beer with a hydrometer (also available as [measurement.csv]):
-
-| @id            | @type                    | hasParticipant         | density | density.std |
-|----------------|--------------------------|------------------------|---------|-------------|
-| kb:beer        | emmo:Liquid              |                        | 1052    | 5           |
-| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             |
-| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |
-
-Each header refers to one or more keywords in the profile, which tell what the header means.
-Here the profile says, for example, that `hasParticipant` may hold several values, that `density` is given in kg/m³, and that `std` (in `density.std`) is the standard deviation.
-See the tutorial for the RDF that the table produces.
-
-A header consists of a keyword or a dotted path of keywords, optionally with labels and bracket options.
-The keywords in a header must be described in the profile, be a full IRI or be a CURIE with a known prefix.
-The last two produce literals.
-
-### Bracket options and labels
-Bracket options are written as `[label?key1=value1&key2=value2]` at the end of the header.
-Both the label and the options are optional.
-The question mark may be left out when there is no label, e.g. `keyword[sep=|]`.
-Without a question mark, the brackets contain options if they contain `=`, otherwise a label.
-
-Bracket options override fields of the keyword for one documentation table only.
-Only `unit`, `sep`, `strip` and `conformance` may be given as bracket options.
-
-A label may be any string that does not contain `?`, `=` or `]`.
-It makes headers unique, e.g. `@type[1]` and `@type[2]`.
-In a dotted header, each name may have a label, e.g. `density[a].std`.
-Only the brackets at the end of the header may contain options, e.g. `density[a].std[unit=g/cm³]`.
-
-### Nested headers
-A dotted header like `distribution.downloadURL` describes a nested resource.
-It refers to two keywords in the profile, `distribution` and `downloadURL`.
-
-- The range of the parent keyword gives the type of the nested resource.
-- A nested resource is a blank node unless an `@id` is given (e.g. `distribution.@id`).
-- Nested headers with the same parents and the same labels belong to the same node.
-  For example, `density[a].std` and `density[a].@id` describe one density quantity, while `density[b].std` describes another.
-- The conformance of a nested header applies only when its parent exists.
-- Nested headers of a header with a unit are added to its quantity node.
-  For example, with a `std` keyword mapped to `emmo:standardUncertainty`, `density.std` gives the standard deviation of the density, in the unit of the density.
-  Labels connect them if there are several densities, e.g. `density[a]` and `density[a].std`.
-  It is an error to fill in `density.std` without exactly one value for `density`.
-
-A path-qualified keyword (like `creator.name`) takes precedence over the keyword with the last name of the path (like `name`).
-
-
 Processing of cell values
 -------------------------
 The fields of a keyword are applied in the following order:
@@ -252,7 +199,7 @@ Boolean fields only accept "true" or "false" (not case sensitive).
 
 Generating RDF
 --------------
-A documentation table is converted to RDF by passing the profile to [TableDoc]:
+A [documentation table][Documenting as table] is converted to RDF by passing the profile to [TableDoc]:
 
 ```python
 td = TableDoc.parse_excel("boxes.xlsx", profile="wooden_box.json")
@@ -434,8 +381,9 @@ If both `pattern` and `regex` are given, the value must match both.
 [structure]: #structure
 [Profile]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile
 [profile tutorial]: ../profile-tutorial.md
-[measurement.csv]: ../examples/measurement.csv
 [profile Python tutorial]: ../profile-python-tutorial.md
+[Documenting as table]: documenting-a-resource.md#documenting-as-table
+[Nested headers]: documenting-a-resource.md#nested-headers
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
