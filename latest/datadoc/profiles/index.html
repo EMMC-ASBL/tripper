@@ -767,45 +767,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#documentation-table" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Documentation table
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Documentation table">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#bracket-options-and-labels" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Bracket options and labels
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nested-headers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Nested headers
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#processing-of-cell-values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2635,45 +2596,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#documentation-table" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Documentation table
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Documentation table">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#bracket-options-and-labels" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Bracket options and labels
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nested-headers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Nested headers
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#processing-of-cell-values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3117,7 +3039,7 @@ A row does not need to specify all fields.</p>
 </table>
 <p>The keywords <code>@id</code> and <code>@type</code> are predefined and need no row.
 Add a row for them only to set fields like <code>conformance</code> or <code>default</code>.</p>
-<p>A dotted path in the <code>keyword</code> field is reserved for <em>path-qualified keywords</em>, e.g. a <code>creator.name</code> row that overrides the <code>name</code> row for creators (see <a href="#nested-headers">Nested headers</a>).
+<p>A dotted path in the <code>keyword</code> field is reserved for <em>path-qualified keywords</em>, e.g. a <code>creator.name</code> row that overrides the <code>name</code> row for creators (see <a href="../documenting-a-resource/#nested-headers">Nested headers</a>).
 The most specific match wins.</p>
 <h4 id="range-and-property-type">Range and property type<a class="headerlink" href="#range-and-property-type" title="Permanent link">&para;</a></h4>
 <p>The <code>range</code> field tells what the cell value is:</p>
@@ -3158,77 +3080,6 @@ Until then, the conformance is given with the <code>conformance</code> field of 
 </ul>
 <p>The <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.load">Profile.load()</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a> methods read and write all three formats.
 A profile can be converted between them with <code>datadoc profile convert</code> (see <a href="../../tools/datadoc/">datadoc</a>).</p>
-<h2 id="documentation-table">Documentation table<a class="headerlink" href="#documentation-table" title="Permanent link">&para;</a></h2>
-<p>A <em>documentation table</em> documents data or other resources.
-Each row describes one resource, and each column one of its properties.
-The labels in the first row are the <em>headers</em>.</p>
-<p>The following table, from the <a href="../../profile-tutorial/">profile tutorial</a>, documents the density measurement of a beer with a hydrometer (also available as <a href="../../examples/measurement.csv">measurement.csv</a>):</p>
-<table>
-<thead>
-<tr>
-<th>@id</th>
-<th>@type</th>
-<th>hasParticipant</th>
-<th>density</th>
-<th>density.std</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>kb:beer</td>
-<td>emmo:Liquid</td>
-<td></td>
-<td>1052</td>
-<td>5</td>
-</tr>
-<tr>
-<td>kb:hydrometer</td>
-<td>emmo:MeasuringInstrument</td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>kb:measurement</td>
-<td>emmo:Measurement</td>
-<td>kb:beer; kb:hydrometer</td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
-<p>Each header refers to one or more keywords in the profile, which tell what the header means.
-Here the profile says, for example, that <code>hasParticipant</code> may hold several values, that <code>density</code> is given in kg/m³, and that <code>std</code> (in <code>density.std</code>) is the standard deviation.
-See the tutorial for the RDF that the table produces.</p>
-<p>A header consists of a keyword or a dotted path of keywords, optionally with labels and bracket options.
-The keywords in a header must be described in the profile, be a full IRI or be a CURIE with a known prefix.
-The last two produce literals.</p>
-<h3 id="bracket-options-and-labels">Bracket options and labels<a class="headerlink" href="#bracket-options-and-labels" title="Permanent link">&para;</a></h3>
-<p>Bracket options are written as <code>[label?key1=value1&amp;key2=value2]</code> at the end of the header.
-Both the label and the options are optional.
-The question mark may be left out when there is no label, e.g. <code>keyword[sep=|]</code>.
-Without a question mark, the brackets contain options if they contain <code>=</code>, otherwise a label.</p>
-<p>Bracket options override fields of the keyword for one documentation table only.
-Only <code>unit</code>, <code>sep</code>, <code>strip</code> and <code>conformance</code> may be given as bracket options.</p>
-<p>A label may be any string that does not contain <code>?</code>, <code>=</code> or <code>]</code>.
-It makes headers unique, e.g. <code>@type[1]</code> and <code>@type[2]</code>.
-In a dotted header, each name may have a label, e.g. <code>density[a].std</code>.
-Only the brackets at the end of the header may contain options, e.g. <code>density[a].std[unit=g/cm³]</code>.</p>
-<h3 id="nested-headers">Nested headers<a class="headerlink" href="#nested-headers" title="Permanent link">&para;</a></h3>
-<p>A dotted header like <code>distribution.downloadURL</code> describes a nested resource.
-It refers to two keywords in the profile, <code>distribution</code> and <code>downloadURL</code>.</p>
-<ul>
-<li>The range of the parent keyword gives the type of the nested resource.</li>
-<li>A nested resource is a blank node unless an <code>@id</code> is given (e.g. <code>distribution.@id</code>).</li>
-<li>Nested headers with the same parents and the same labels belong to the same node.
-  For example, <code>density[a].std</code> and <code>density[a].@id</code> describe one density quantity, while <code>density[b].std</code> describes another.</li>
-<li>The conformance of a nested header applies only when its parent exists.</li>
-<li>Nested headers of a header with a unit are added to its quantity node.
-  For example, with a <code>std</code> keyword mapped to <code>emmo:standardUncertainty</code>, <code>density.std</code> gives the standard deviation of the density, in the unit of the density.
-  Labels connect them if there are several densities, e.g. <code>density[a]</code> and <code>density[a].std</code>.
-  It is an error to fill in <code>density.std</code> without exactly one value for <code>density</code>.</li>
-</ul>
-<p>A path-qualified keyword (like <code>creator.name</code>) takes precedence over the keyword with the last name of the path (like <code>name</code>).</p>
 <h2 id="processing-of-cell-values">Processing of cell values<a class="headerlink" href="#processing-of-cell-values" title="Permanent link">&para;</a></h2>
 <p>The fields of a keyword are applied in the following order:</p>
 <ol>
@@ -3244,7 +3095,7 @@ With an <code>iri</code> template, values that already are IRIs, or CURIEs with 
 Hence, a column with the template <code>https://orcid.org/{}</code> may contain both <code>0000-0002-1825-0097</code> and <code>https://orcid.org/0000-0002-1825-0097</code>.</p>
 <p>Boolean fields only accept "true" or "false" (not case sensitive).</p>
 <h2 id="generating-rdf">Generating RDF<a class="headerlink" href="#generating-rdf" title="Permanent link">&para;</a></h2>
-<p>A documentation table is converted to RDF by passing the profile to <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>:</p>
+<p>A <a href="../documenting-a-resource/#documenting-as-table">documentation table</a> is converted to RDF by passing the profile to <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="s2">"boxes.xlsx"</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="s2">"wooden_box.json"</span><span class="p">)</span>
 <span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
 </code></pre></div>
