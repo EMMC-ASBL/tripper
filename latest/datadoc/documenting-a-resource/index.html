@@ -715,6 +715,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#generating-rdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating RDF
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2517,6 +2528,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#generating-rdf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generating RDF
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2919,6 +2941,41 @@ The example below instead uses a JSON-LD context to save all datasets listed in 
 Without this step, object properties whose values are classes defined in a previously parsed table will silently produce plain triples instead of <code>owl:Restriction</code> nodes.
 See <a href="../customisation/#multi-table-workflows">Multi-table workflows</a> for details and a worked example.</p>
 </blockquote>
+<h2 id="generating-rdf">Generating RDF<a class="headerlink" href="#generating-rdf" title="Permanent link">&para;</a></h2>
+<p>A [documentation table][Documenting as table] is converted to RDF by passing the profile to <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="s2">"boxes.xlsx"</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="s2">"wooden_box.json"</span><span class="p">)</span>
+<span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+</code></pre></div>
+<p>If the workbook has the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>, the profile is read from them and <code>profile</code> can be left out.</p>
+<p>The conversion goes via JSON-LD:</p>
+<ol>
+<li>The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per keyword.
+   The term name is the <code>keyword</code> field.</li>
+<li>Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
+   All cells are processed and checked as described above, and all problems in the table are reported together.</li>
+<li>The dicts are stored with <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.store">store()</a>, with restrictions from [Profile.get_restrictions()].</li>
+</ol>
+<p>Some details:</p>
+<ul>
+<li><strong>Quantities</strong>: A keyword with a <code>unit</code> gives an anonymous instance of the quantity class (the <code>range</code>), with the numerical value and the unit.
+  How the value and unit are represented depends on the EMMO version selected with <code>emmoVersion</code> in <em>profile_metadata</em>.
+  Dimensionless quantities get the unit <code>emmo:UnitOne</code> and, without a range, the type <code>emmo:ISQDimensionlessQuantity</code>.
+  Nested headers, like <code>density.std</code>, add properties to the quantity node.</li>
+<li><strong>Labels</strong>: Terms may be referred to by their labels, like <code>emmo:hasProperty</code> or <code>emmo:Length</code>, if their prefix has label lookup (see <a href="#prefixes">Prefixes</a>).
+  EMMO labels are always resolved.
+  They are resolved to their real IRIs (e.g. <code>emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204</code>), both in the profile fields and in the cell values.
+  [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.</li>
+<li><strong>Nested resources</strong>: The range of the parent keyword gives the type of a nested resource.
+  A nested resource is only created if at least one of its cells is filled.</li>
+<li><strong>Inverse properties</strong>: With <code>inverse=true</code>, the cell value is the subject and the documented resource is the object.</li>
+<li><strong>Classes as values</strong>: For object properties with <code>range=owl:Class</code>, the resource is related to the class with an OWL restriction of type <code>restrictionType</code>.
+  For annotation properties, the class is referred to directly.</li>
+<li><strong>Conformance</strong> is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. <code>length</code> and <code>length[unit=mm]</code>) has a value.
+  Keywords in the profile that are missing in the table are checked as well, and their <code>default</code> is used.</li>
+<li><strong>User context</strong>: A JSON-LD context may be given with the <code>context</code> argument of TableDoc.
+  Headers that are not described in the profile are then accepted if they are defined in the context.
+  The profile takes precedence over the context.</li>
+</ul>
 
 
 

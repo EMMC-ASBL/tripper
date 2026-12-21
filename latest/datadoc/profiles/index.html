@@ -761,6 +761,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#creating-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating a profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generating-artifacts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2562,6 +2573,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#creating-a-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating a profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generating-artifacts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3033,59 +3055,11 @@ Hence, a column with the template <code>https://orcid.org/{}</code> may contain 
   This is the format used for publishing profiles (see <a href="#publishing-profiles">Publishing profiles</a>).</p>
 <p>The <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.load">Profile.load()</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a> methods read and write all three formats.
 A profile can be converted between them with <code>datadoc profile convert</code> (see <a href="../../tools/datadoc/">datadoc</a>).</p>
-<!--
-Generating RDF
---------------
-A [documentation table][Documenting as table] is converted to RDF by passing the profile to [TableDoc]:
-
-<div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="s2">"boxes.xlsx"</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="s2">"wooden_box.json"</span><span class="p">)</span>
-<span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
+<h2 id="creating-a-profile">Creating a profile<a class="headerlink" href="#creating-a-profile" title="Permanent link">&para;</a></h2>
+<p>A profile is typically authored by hand as CSV or Excel tables.</p>
+<p>However, if you have a JSON-LD context that maps the the relevant keywords to IRIs, you can generate an initial stub for your profile with</p>
+<div class="language-text highlight"><pre><span></span><code>datadoc profile create --format=csv context.jsonld myprofile/
 </code></pre></div>
-
-If the workbook has the sheets `profile_metadata`, `prefixes` and `keywords`, the profile is read from them and `profile` can be left out.
-
-The conversion goes via JSON-LD:
-
-1. The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per keyword.
-   The term name is the `keyword` field.
-2. Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
-   All cells are processed and checked as described above, and all problems in the table are reported together.
-3. The dicts are stored with [store()], with restrictions from [Profile.get_restrictions()].
-
-Some details:
-
-- **Quantities**: A keyword with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
-  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *profile_metadata*.
-  Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
-  Nested headers, like `density.std`, add properties to the quantity node.
-- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes](#prefixes)).
-  EMMO labels are always resolved.
-  They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
-  [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.
-- **Nested resources**: The range of the parent keyword gives the type of a nested resource.
-  A nested resource is only created if at least one of its cells is filled.
-- **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
-- **Classes as values**: For object properties with `range=owl:Class`, the resource is related to the class with an OWL restriction of type `restrictionType`.
-  For annotation properties, the class is referred to directly.
-- **Conformance** is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. `length` and `length[unit=mm]`) has a value.
-  Keywords in the profile that are missing in the table are checked as well, and their `default` is used.
-- **User context**: A JSON-LD context may be given with the `context` argument of TableDoc.
-  Headers that are not described in the profile are then accepted if they are defined in the context.
-  The profile takes precedence over the context.
--->
-
-<!--
-Generated output from a profile
--------------------------------
-Several types of output can be generated from a profile, including:
-
-- documentation of the keywords
-- an empty Excel template for new documentation tables
-- SHACL shapes for validation of the produced RDF
-- a JSON-LD context with prefixes and mappings
-- R2RML mappings for virtualisation of SQL databases
--->
-
 <h2 id="generating-artifacts">Generating artifacts<a class="headerlink" href="#generating-artifacts" title="Permanent link">&para;</a></h2>
 <p>The <code>tripper.datadoc.generate</code> subpackage generates the following from a profile.
 They are also available with the <code>datadoc profile</code> command (see <a href="../../tools/datadoc/">datadoc</a>).</p>
