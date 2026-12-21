@@ -60,13 +60,11 @@ The keywords are given as a list of dicts, one for each row of the keywords tabl
 ...     },
 ...     prefixes={
 ...         "kb": "https://example.com/kb/",
-...         "dcterms": "http://purl.org/dc/terms/",
 ...         "emmo": {
 ...             "iri": "https://w3id.org/emmo#",
 ...             "label_annotations": True,
 ...             "check": True,
 ...         },
-...         "foaf": "http://xmlns.com/foaf/0.1/",
 ...     },
 ...     keywords=[
 ...         {
@@ -85,20 +83,10 @@ The keywords are given as a list of dicts, one for each row of the keywords tabl
 ...             "mapsTo": "emmo:standardUncertainty",
 ...             "range": "xsd:double",
 ...         },
-...         {
-...             "keyword": "creator",
-...             "mapsTo": "dcterms:creator",
-...             "range": "foaf:Agent",
-...         },
-...         {
-...             "keyword": "name",
-...             "mapsTo": "foaf:name",
-...             "range": "xsd:string",
-...         },
 ...     ],
 ... )
 >>> profile
-<Profile 'Density measurement profile' with 5 keywords>
+<Profile 'Density measurement profile' with 3 keywords>
 
 ```
 
@@ -277,14 +265,11 @@ The headers and rows of the table are given as lists:
 >>> from tripper import Triplestore
 >>> from tripper.datadoc import TableDoc
 >>> td = TableDoc(
-...     headers=[
-...         "@id", "@type", "hasParticipant", "density", "density.std",
-...         "creator.name",
-...     ],
+...     headers=["@id", "@type", "hasParticipant", "density", "density.std"],
 ...     data=[
-...         ["kb:beer", "emmo:Liquid", "", "1052", "5", "Carlsberg"],
-...         ["kb:hydrometer", "emmo:MeasuringInstrument", "", "", "", "Acme Inc"],
-...         ["kb:measurement", "emmo:Measurement", "kb:beer; kb:hydrometer", "", "", ""],
+...         ["kb:beer", "emmo:Liquid", "", "1052", "5"],
+...         ["kb:hydrometer", "emmo:MeasuringInstrument", "", "", ""],
+...         ["kb:measurement", "emmo:Measurement", "kb:beer; kb:hydrometer", "", ""],
 ...     ],
 ...     profile=profile,
 ... )
@@ -342,7 +327,7 @@ Some things to note about the generated RDF:
 
 - The quantity node for `density` follows the EMMO version given by `emmoVersion` in *profile_metadata*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
-- Labels tell which nested headers belong to the same resource, e.g. `creator[a].name` and `creator[a].@id`.
+- Labels tell which nested headers belong to the same resource, e.g. `density[a]` and `density[a].std`.
 - A keyword with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 

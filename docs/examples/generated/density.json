@@ -7,13 +7,11 @@
   },
   "prefixes": {
     "kb": "https://example.com/kb/",
-    "dcterms": "http://purl.org/dc/terms/",
     "emmo": {
       "namespace": "https://w3id.org/emmo#",
       "label_annotations": true,
       "check": true
-    },
-    "foaf": "http://xmlns.com/foaf/0.1/"
+    }
   },
   "keywords": [
     {
@@ -37,18 +35,6 @@
       "usageNote": "In the unit of the quantity it belongs to.",
       "mapsTo": "emmo:standardUncertainty",
       "range": "xsd:double"
-    },
-    {
-      "keyword": "creator",
-      "description": "An entity responsible for making the resource.",
-      "mapsTo": "dcterms:creator",
-      "range": "foaf:Agent"
-    },
-    {
-      "keyword": "name",
-      "description": "A name for some thing.",
-      "mapsTo": "foaf:name",
-      "range": "xsd:string"
     }
   ]
 }

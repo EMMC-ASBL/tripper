@@ -1,6 +1,4 @@
-@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix emmo: <https://w3id.org/emmo#> .
-@prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -19,12 +17,4 @@
         [ sh:datatype xsd:double ;
             sh:description "Standard deviation." ;
             sh:name "std" ;
-            sh:path emmo:EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147 ],
-        [ sh:description "An entity responsible for making the resource." ;
-            sh:name "creator" ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
-            sh:path dcterms:creator ],
-        [ sh:datatype xsd:string ;
-            sh:description "A name for some thing." ;
-            sh:name "name" ;
-            sh:path foaf:name ] .
+            sh:path emmo:EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147 ] .

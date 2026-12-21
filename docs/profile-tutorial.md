@@ -21,11 +21,11 @@ Each row describes one resource and each column one of its properties.
 
 As an example, assume that you have measured the density of a beer with a hydrometer, and documented the measurement with the following table (also available as the CSV file [measurement.csv]):
 
-| @id            | @type                    | hasParticipant         | density | density.std | creator.name |
-|----------------|--------------------------|------------------------|---------|-------------|--------------|
-| kb:beer        | emmo:Liquid              |                        | 1052    | 5           | Carlsberg    |
-| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             | Acme Inc     |
-| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |              |
+| @id            | @type                    | hasParticipant         | density | density.std |
+|----------------|--------------------------|------------------------|---------|-------------|
+| kb:beer        | emmo:Liquid              |                        | 1052    | 5           |
+| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             |
+| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |
 
 The labels in the first row (`@id`, `@type`, `hasParticipant`, ...) are the *headers*.
 We want the table to produce the following RDF:
@@ -37,17 +37,9 @@ kb:beer a emmo:Liquid ;
         emmo:dataValue "1052"^^xsd:double ;
         emmo:standardUncertainty "5"^^xsd:double ;
         emmo:hasMeasurementUnit emmo:KilogramPerCubicMetre
-    ] ;
-    dcterms:creator [
-        a foaf:Agent ;
-        foaf:name "Carlsberg"
     ] .
 
-kb:hydrometer a emmo:MeasuringInstrument ;
-    dcterms:creator [
-        a foaf:Agent ;
-        foaf:name "Acme Inc"
-    ] .
+kb:hydrometer a emmo:MeasuringInstrument .
 
 kb:measurement a emmo:Measurement ;
     emmo:hasParticipant kb:beer , kb:hydrometer .
@@ -60,7 +52,6 @@ The example shows some key concepts:
 - The density is in units of kg/m³ (see the [keywords table]).
 - The dotted header `density.std` gives the standard deviation of the density.
   It is added to the same node as the density value, and is given in the same unit as the density.
-- The dotted header `creator.name` documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.
 - For convenience, EMMO terms may be written with their label, e.g. `emmo:hasProperty` instead of `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`.
 
 To get there, tripper needs to know what each header means.
@@ -75,13 +66,11 @@ Create a *keywords* table with one row per keyword.
 The columns are the *fields* of a keyword.
 You only need to fill in the fields that you need:
 
-| keyword        | description                                    | mapsTo                   | range        | unit  | sep |
-|----------------|------------------------------------------------|--------------------------|--------------|-------|-----|
-| hasParticipant | A participant in a process.                    | emmo:hasParticipant      |              |       | ;   |
-| density        | Mass per unit volume.                          | emmo:hasProperty         | emmo:Density | kg/m3 |     |
-| std            | Standard deviation.                            | emmo:standardUncertainty | xsd:double   |       |     |
-| creator        | An entity responsible for making the resource. | dcterms:creator          | foaf:Agent   |       |     |
-| name           | A name for some thing.                         | foaf:name                | xsd:string   |       |     |
+| keyword        | description                 | mapsTo                   | range        | unit  | sep |
+|----------------|-----------------------------|--------------------------|--------------|-------|-----|
+| hasParticipant | A participant in a process. | emmo:hasParticipant      |              |       | ;   |
+| density        | Mass per unit volume.       | emmo:hasProperty         | emmo:Density | kg/m3 |     |
+| std            | Standard deviation.         | emmo:standardUncertainty | xsd:double   |       |     |
 
 Some things to note:
 
@@ -90,32 +79,26 @@ Some things to note:
 - `mapsTo` is the RDF property that the keyword maps to.
 - `range` says what the cell value is:
     - Without a range, the value is an IRI, like `kb:beer`.
-    - `foaf:Agent` means that the value is an agent.
-      For the nested header `creator.name`, it is the type of the nested resource.
-    - `xsd:string` means a string literal.
+    - `xsd:double` means a floating point literal.
     - `emmo:Density` means that the value is a density (which is a physical quantity).
 - The `unit` specifies that the density value is in units of kg/m³.
   Without it, the documentation table would need two columns with dotted headers, `hasProperty[1].dataValue` and `hasProperty[1].hasMeasurementUnit`, and keywords describing `hasProperty`, `dataValue` and `hasMeasurementUnit`.
 - `std` has no unit, since it can be used for any quantity, like `density.std` or `temperature.std`.
   Its value is in the unit of the quantity it belongs to.
 - `sep` says that a `hasParticipant` cell can hold several values separated by `;`.
-- `creator` and `name` are described separately.
-  The dotted header `creator.name` combines them, and `name` can be reused in other nested headers.
 
 All fields are described in the [fields of a keyword] table in the user guide for profiles.
 
 
 Step 3: Add prefixes and metadata
 ---------------------------------
-The prefixes used in the documentation and keywords tables, like `dcterms:` and `emmo:`
+The prefixes used in the documentation and keywords tables, like `kb:` and `emmo:`
 must be defined in a *prefixes* table:
 
-| prefix  | namespace                  | options                           | comment                        |
-|---------|----------------------------|-----------------------------------|--------------------------------|
-| kb      | https://example.com/kb/    |                                   | Our knowledge base.            |
-| dcterms | http://purl.org/dc/terms/  |                                   |                                |
-| emmo    | https://w3id.org/emmo#     | label_annotations=true&check=true | Used for quantities and units. |
-| foaf    | http://xmlns.com/foaf/0.1/ |                                   |                                |
+| prefix | namespace               | options                           | comment                        |
+|--------|-------------------------|-----------------------------------|--------------------------------|
+| kb     | https://example.com/kb/ |                                   | Our knowledge base.            |
+| emmo   | https://w3id.org/emmo#  | label_annotations=true&check=true | Used for quantities and units. |
 
 The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
 
@@ -201,7 +184,7 @@ Some things to note about the generated RDF:
 
 - The quantity node for `density` follows the EMMO version given by `emmoVersion` in *profile_metadata*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
-- Labels tell which nested headers belong to the same resource, e.g. `creator[a].name` and `creator[a].@id`.
+- Labels tell which nested headers belong to the same resource, e.g. `density[a]` and `density[a].std`.
 - A keyword with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
