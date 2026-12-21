@@ -102,6 +102,7 @@ nav:
     - Customisation: datadoc/customisation.md
     - Predefined prefixes: datadoc/prefixes.md
     - Predefined keywords: datadoc/keywords.md
+    - Terminology: datadoc/terminology.md
   - Units and quantities: units/units.md
   - Session: session.md
   - ... | api_reference/**
