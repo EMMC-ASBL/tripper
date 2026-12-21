@@ -579,7 +579,14 @@ cy.on("cxttap", event => {
     openMenu(x, y, items);
   }
 });
-cy.container().addEventListener("contextmenu", e => e.preventDefault());
+// Block the browser's context menu over the canvas and the app menu.  On
+// Windows, the browser's `contextmenu` event comes when the right button is
+// released, after the app menu has opened under the pointer, so the event
+// lands on the app menu.  The browser menu stays available elsewhere, e.g.
+// in the toolbar and the help panel.
+document.addEventListener("contextmenu", e => {
+  if (cy.container().contains(e.target) || menu.contains(e.target)) e.preventDefault();
+});
 
 cy.on("dbltap", "node", e => {
   if (e.target.data("kind") === "bnode") return;
