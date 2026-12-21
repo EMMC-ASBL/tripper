@@ -346,6 +346,48 @@ The example below instead uses a JSON-LD context to save all datasets listed in 
 > See [Multi-table workflows] for details and a worked example.
 
 
+Generating RDF
+--------------
+A [documentation table][Documenting as table] is converted to RDF by passing the profile to [TableDoc]:
+
+```python
+td = TableDoc.parse_excel("boxes.xlsx", profile="wooden_box.json")
+td.save(ts)
+```
+
+If the workbook has the sheets `profile_metadata`, `prefixes` and `keywords`, the profile is read from them and `profile` can be left out.
+
+The conversion goes via JSON-LD:
+
+1. The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per keyword.
+   The term name is the `keyword` field.
+2. Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
+   All cells are processed and checked as described above, and all problems in the table are reported together.
+3. The dicts are stored with [store()], with restrictions from [Profile.get_restrictions()].
+
+Some details:
+
+- **Quantities**: A keyword with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
+  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *profile_metadata*.
+  Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
+  Nested headers, like `density.std`, add properties to the quantity node.
+- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes](#prefixes)).
+  EMMO labels are always resolved.
+  They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
+  [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.
+- **Nested resources**: The range of the parent keyword gives the type of a nested resource.
+  A nested resource is only created if at least one of its cells is filled.
+- **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
+- **Classes as values**: For object properties with `range=owl:Class`, the resource is related to the class with an OWL restriction of type `restrictionType`.
+  For annotation properties, the class is referred to directly.
+- **Conformance** is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. `length` and `length[unit=mm]`) has a value.
+  Keywords in the profile that are missing in the table are checked as well, and their `default` is used.
+- **User context**: A JSON-LD context may be given with the `context` argument of TableDoc.
+  Headers that are not described in the profile are then accepted if they are defined in the context.
+  The profile takes precedence over the context.
+
+
+
 [tripper.datadoc]: https://emmc-asbl.github.io/tripper/latest/datadoc/introduction
 [DCAT vocabulary]: https://www.w3.org/TR/vocab-dcat-3/
 [DLite]: https://github.com/SINTEF/dlite
