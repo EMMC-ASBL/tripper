@@ -756,17 +756,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#storing-a-profile" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Storing a profile
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#processing-of-cell-values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -778,10 +767,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#generating-rdf" class="md-nav__link">
+  <a href="#representing-a-profile" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Generating RDF
+        Representing a profile
       
     </span>
   </a>
@@ -789,15 +778,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#generating-documentation-and-other-artefacts" class="md-nav__link">
+  <a href="#generating-artifacts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Generating documentation and other artefacts
+        Generating artifacts
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Generating documentation and other artefacts">
+    <nav class="md-nav" aria-label="Generating artifacts">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -812,10 +801,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#excel-template" class="md-nav__link">
+  <a href="#documentation-templates" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Excel template
+        Documentation templates
       
     </span>
   </a>
@@ -2585,17 +2574,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#storing-a-profile" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Storing a profile
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#processing-of-cell-values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2607,10 +2585,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#generating-rdf" class="md-nav__link">
+  <a href="#representing-a-profile" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Generating RDF
+        Representing a profile
       
     </span>
   </a>
@@ -2618,15 +2596,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#generating-documentation-and-other-artefacts" class="md-nav__link">
+  <a href="#generating-artifacts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Generating documentation and other artefacts
+        Generating artifacts
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Generating documentation and other artefacts">
+    <nav class="md-nav" aria-label="Generating artifacts">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2641,10 +2619,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#excel-template" class="md-nav__link">
+  <a href="#documentation-templates" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Excel template
+        Documentation templates
       
     </span>
   </a>
@@ -2768,6 +2746,12 @@
 <p>Profiles enable validation, by checking that required annotations or properties are present and that values are valid for each relation.</p>
 <p><img alt="Working with a profile" src="../../figs/profile-workflow.svg" /></p>
 <p><em><strong>Figure</strong>: A typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>.</em></p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Profiles replace keywords and themes.</strong>
+Profiles replace and deprecate the keywords module and the use of <em>theme</em> to select mappings (see <a href="https://github.com/EMMC-ASBL/tripper/issues/606">issue #606</a>).</p>
+</div>
+<h2 id="profile-parts">Profile parts<a class="headerlink" href="#profile-parts" title="Permanent link">&para;</a></h2>
 <p>A profile has four parts:</p>
 <ul>
 <li><strong><a href="#profile-metadata">profile_metadata</a></strong>: Profile metadata as key-value pairs.</li>
@@ -2775,21 +2759,6 @@
 <li><strong><a href="#keywords">keywords</a></strong>: Defines the keywords used to document the resources. Typically represented as a table where each row defines a keyword.</li>
 <li><strong><a href="#structure">structure</a></strong>: Defines the different types of resources that should be documented and how they relate to each other. Typically represented graphically or as a table.</li>
 </ul>
-<p>A profile can be represented in Python as a <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile">Profile</a> object, in JSON or in tabular form with one table for each part (see <a href="#storing-a-profile">Storing a profile</a>).</p>
-<p>Several types of output can be generated from a profile, including:</p>
-<ul>
-<li>documentation of the keywords</li>
-<li>an empty Excel template for new documentation tables</li>
-<li>SHACL shapes for validation of the produced RDF</li>
-<li>a JSON-LD context with prefixes and mappings</li>
-<li>R2RML mappings for virtualisation of SQL databases</li>
-</ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>Profiles replace keywords and themes.</strong>
-Profiles replace and deprecate the keywords module and the use of <em>theme</em> to select mappings (see <a href="https://github.com/EMMC-ASBL/tripper/issues/606">issue #606</a>).</p>
-</div>
-<h2 id="profile-parts">Profile parts<a class="headerlink" href="#profile-parts" title="Permanent link">&para;</a></h2>
 <h3 id="profile-metadata">Profile metadata<a class="headerlink" href="#profile-metadata" title="Permanent link">&para;</a></h3>
 <p>Specifies metadata for a profile as key-value pairs.
 It has the following representations:</p>
@@ -3068,22 +3037,6 @@ Annotation properties must always be marked explicitly.</p>
 <p>The structure is not implemented yet (see <a href="https://github.com/EMMC-ASBL/tripper/issues/621">issue #621</a>).
 Until then, the conformance is given with the <code>conformance</code> field of the keywords.</p>
 </div>
-<h2 id="storing-a-profile">Storing a profile<a class="headerlink" href="#storing-a-profile" title="Permanent link">&para;</a></h2>
-<p>A profile can be stored in three ways:</p>
-<ul>
-<li><strong>Excel</strong>: A workbook with the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>.
-  Only the <code>keywords</code> sheet is required.
-  Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.</li>
-<li><strong>CSV</strong>: A directory with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code> and <code>keywords.csv</code>.
-  Only <code>keywords.csv</code> is required.
-  Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
-  CSV files are easy to review in pull requests and are rendered as tables on GitHub.
-  See <a href="../../examples/density/keywords.csv">docs/examples/density/</a> for an example.</li>
-<li><strong>JSON</strong>: A single JSON document with the keys <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>.
-  This is the format used for publishing profiles (see <a href="#publishing-profiles">Publishing profiles</a>).</li>
-</ul>
-<p>The <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.load">Profile.load()</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a> methods read and write all three formats.
-A profile can be converted between them with <code>datadoc profile convert</code> (see <a href="../../tools/datadoc/">datadoc</a>).</p>
 <h2 id="processing-of-cell-values">Processing of cell values<a class="headerlink" href="#processing-of-cell-values" title="Permanent link">&para;</a></h2>
 <p>The fields of a keyword are applied in the following order:</p>
 <ol>
@@ -3098,42 +3051,75 @@ Without an <code>iri</code> template, it is an error if a CURIE has an undefined
 With an <code>iri</code> template, values that already are IRIs, or CURIEs with a known prefix, are kept as they are.
 Hence, a column with the template <code>https://orcid.org/{}</code> may contain both <code>0000-0002-1825-0097</code> and <code>https://orcid.org/0000-0002-1825-0097</code>.</p>
 <p>Boolean fields only accept "true" or "false" (not case sensitive).</p>
-<h2 id="generating-rdf">Generating RDF<a class="headerlink" href="#generating-rdf" title="Permanent link">&para;</a></h2>
-<p>A <a href="../documenting-a-resource/#documenting-as-table">documentation table</a> is converted to RDF by passing the profile to <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>:</p>
+<h2 id="representing-a-profile">Representing a profile<a class="headerlink" href="#representing-a-profile" title="Permanent link">&para;</a></h2>
+<p>In Python are profiles represented by <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile">Profile</a> objects, with attributes for each of the four parts.</p>
+<p>Profile can be saved to and loaded from the following formats:
+- <strong>Excel</strong>: A workbook with the sheets <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
+  Only the <code>keywords</code> sheet is required.
+  Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
+- <strong>CSV</strong>: A directory with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code> and <code>keywords.csv</code>.
+  Only <code>keywords.csv</code> is required.
+  Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
+  CSV files are easy to review in pull requests and are rendered as tables on GitHub.
+  See <a href="../../examples/density/keywords.csv">docs/examples/density/</a> for an example.
+- <strong>JSON</strong>: A single JSON document with the keys <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>.
+  This is the format used for publishing profiles (see <a href="#publishing-profiles">Publishing profiles</a>).</p>
+<p>The <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.load">Profile.load()</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a> methods read and write all three formats.
+A profile can be converted between them with <code>datadoc profile convert</code> (see <a href="../../tools/datadoc/">datadoc</a>).</p>
+<!--
+Generating RDF
+--------------
+A [documentation table][Documenting as table] is converted to RDF by passing the profile to [TableDoc]:
+
 <div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="s2">"boxes.xlsx"</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="s2">"wooden_box.json"</span><span class="p">)</span>
 <span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
 </code></pre></div>
-<p>If the workbook has the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>, the profile is read from them and <code>profile</code> can be left out.</p>
-<p>The conversion goes via JSON-LD:</p>
-<ol>
-<li>The profile generates a JSON-LD context (<a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.get_context">Profile.get_context()</a>) with the prefixes and one term per keyword.
-   The term name is the <code>keyword</code> field.</li>
-<li>Each row of the table is converted to a nested JSON-LD dict (<a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.table_to_dicts">Profile.table_to_dicts()</a>).
-   All cells are processed and checked as described above, and all problems in the table are reported together.</li>
-<li>The dicts are stored with <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.store">store()</a>, with restrictions from <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.get_restrictions">Profile.get_restrictions()</a>.</li>
-</ol>
-<p>Some details:</p>
-<ul>
-<li><strong>Quantities</strong>: A keyword with a <code>unit</code> gives an anonymous instance of the quantity class (the <code>range</code>), with the numerical value and the unit.
-  How the value and unit are represented depends on the EMMO version selected with <code>emmoVersion</code> in <em>profile_metadata</em>.
-  Dimensionless quantities get the unit <code>emmo:UnitOne</code> and, without a range, the type <code>emmo:ISQDimensionlessQuantity</code>.
-  Nested headers, like <code>density.std</code>, add properties to the quantity node.</li>
-<li><strong>Labels</strong>: Terms may be referred to by their labels, like <code>emmo:hasProperty</code> or <code>emmo:Length</code>, if their prefix has label lookup (see <a href="#prefixes">Prefixes</a>).
+
+If the workbook has the sheets `profile_metadata`, `prefixes` and `keywords`, the profile is read from them and `profile` can be left out.
+
+The conversion goes via JSON-LD:
+
+1. The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per keyword.
+   The term name is the `keyword` field.
+2. Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
+   All cells are processed and checked as described above, and all problems in the table are reported together.
+3. The dicts are stored with [store()], with restrictions from [Profile.get_restrictions()].
+
+Some details:
+
+- **Quantities**: A keyword with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
+  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *profile_metadata*.
+  Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
+  Nested headers, like `density.std`, add properties to the quantity node.
+- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes](#prefixes)).
   EMMO labels are always resolved.
-  They are resolved to their real IRIs (e.g. <code>emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204</code>), both in the profile fields and in the cell values.
-  <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.validate">Profile.validate()</a> reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.</li>
-<li><strong>Nested resources</strong>: The range of the parent keyword gives the type of a nested resource.
-  A nested resource is only created if at least one of its cells is filled.</li>
-<li><strong>Inverse properties</strong>: With <code>inverse=true</code>, the cell value is the subject and the documented resource is the object.</li>
-<li><strong>Classes as values</strong>: For object properties with <code>range=owl:Class</code>, the resource is related to the class with an OWL restriction of type <code>restrictionType</code>.
-  For annotation properties, the class is referred to directly.</li>
-<li><strong>Conformance</strong> is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. <code>length</code> and <code>length[unit=mm]</code>) has a value.
-  Keywords in the profile that are missing in the table are checked as well, and their <code>default</code> is used.</li>
-<li><strong>User context</strong>: A JSON-LD context may be given with the <code>context</code> argument of TableDoc.
+  They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
+  [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.
+- **Nested resources**: The range of the parent keyword gives the type of a nested resource.
+  A nested resource is only created if at least one of its cells is filled.
+- **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
+- **Classes as values**: For object properties with `range=owl:Class`, the resource is related to the class with an OWL restriction of type `restrictionType`.
+  For annotation properties, the class is referred to directly.
+- **Conformance** is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. `length` and `length[unit=mm]`) has a value.
+  Keywords in the profile that are missing in the table are checked as well, and their `default` is used.
+- **User context**: A JSON-LD context may be given with the `context` argument of TableDoc.
   Headers that are not described in the profile are then accepted if they are defined in the context.
-  The profile takes precedence over the context.</li>
-</ul>
-<h2 id="generating-documentation-and-other-artefacts">Generating documentation and other artefacts<a class="headerlink" href="#generating-documentation-and-other-artefacts" title="Permanent link">&para;</a></h2>
+  The profile takes precedence over the context.
+-->
+
+<!--
+Generated output from a profile
+-------------------------------
+Several types of output can be generated from a profile, including:
+
+- documentation of the keywords
+- an empty Excel template for new documentation tables
+- SHACL shapes for validation of the produced RDF
+- a JSON-LD context with prefixes and mappings
+- R2RML mappings for virtualisation of SQL databases
+-->
+
+<h2 id="generating-artifacts">Generating artifacts<a class="headerlink" href="#generating-artifacts" title="Permanent link">&para;</a></h2>
 <p>The <code>tripper.datadoc.generate</code> subpackage generates the following from a profile.
 They are also available with the <code>datadoc profile</code> command (see <a href="../../tools/datadoc/">datadoc</a>).</p>
 <table>
@@ -3158,7 +3144,7 @@ They are also available with the <code>datadoc profile</code> command (see <a hr
 <tr>
 <td><a href="../../api_reference/datadoc/generate/excel/#tripper.datadoc.generate.excel.generate_template">generate_template()</a></td>
 <td><code>datadoc profile template</code></td>
-<td>Excel template for documentation tables</td>
+<td>Excel/CSV templates for documentation tables</td>
 </tr>
 <tr>
 <td><a href="../../api_reference/datadoc/generate/shacl/#tripper.datadoc.generate.shacl.generate_shacl">generate_shacl()</a></td>
@@ -3183,13 +3169,13 @@ An inferred <code>propertyType</code> is marked as "(inferred)".
 Table cells are written with inline HTML, so the documentation renders the same on GitHub and with MkDocs.</p>
 <p>The HTML page shows all fields of all keywords in one wide table, which is convenient for reviewing a profile.
 The Markdown documentation links to it, if it is generated at the same time.</p>
-<h3 id="excel-template">Excel template<a class="headerlink" href="#excel-template" title="Permanent link">&para;</a></h3>
-<p>The template is an empty documentation table with one column per keyword.
-Mandatory columns are highlighted in bold with a red background and recommended columns with a yellow background.
+<h3 id="documentation-templates">Documentation templates<a class="headerlink" href="#documentation-templates" title="Permanent link">&para;</a></h3>
+<p>The templates are empty documentation tables with one column per keyword.</p>
+<p>For Excel, mandatory columns are highlighted in bold with a red background and recommended columns with a yellow background.
 Columns with <code>choices</code> get a dropdown.
 For multivalued keywords (with <code>sep</code>) other values are also accepted, since a cell may combine several choices.
-Each column header has a comment with the <code>usageNote</code> of its keyword.
-Use the <code>fields</code> argument (<code>--field</code> on the command line) to show other fields, and <code>headers</code> (<code>--header</code>) to select the columns.</p>
+Each column header has a comment with the <code>usageNote</code> of its keyword.</p>
+<p>Use the <code>fields</code> argument (<code>--field</code> on the command line) to show other fields, and <code>headers</code> (<code>--header</code>) to select the columns.</p>
 <p>With <code>include_profile=True</code> (<code>--include-profile</code>), the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code> are added, such that the filled-in template can be read with <code>TableDoc.parse_excel()</code> without giving the profile.</p>
 <h3 id="shacl">SHACL<a class="headerlink" href="#shacl" title="Permanent link">&para;</a></h3>
 <p>The shapes validate the RDF produced from documentation tables.
@@ -3252,7 +3238,7 @@ Values are not expanded, so IRIs must be stored as full IRIs (or as values for a
 They are listed in a <code>ProfileWarning</code> and in an <code>rdfs:comment</code> on the triples map.</p>
 <h2 id="publishing-profiles">Publishing profiles<a class="headerlink" href="#publishing-profiles" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Profiles are authored in Excel or CSV and published as a single JSON document.</li>
+<li>A profile can be published in any of the formats (Excel, CSV, JSON) described under <a href="#representing-a-profile">Representing a profile</a>.</li>
 <li>A published profile version should never change.
   Its IRI and version IRI are given in <em>profile_metadata</em>.</li>
 <li>A profile can be loaded from a file path, a URL or a CURIE.
