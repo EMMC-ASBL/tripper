@@ -720,23 +720,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Keywords">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#range-and-property-type" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Range and property type
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
         
           <li class="md-nav__item">
@@ -2538,23 +2521,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Keywords">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#range-and-property-type" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Range and property type
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
         
           <li class="md-nav__item">
@@ -2940,7 +2906,7 @@ A row does not need to specify all fields.</p>
 </tr>
 <tr>
 <td>range</td>
-<td>What the cell value is (see <a href="#range-and-property-type">Range and property type</a>). If not given, the value is an IRI.</td>
+<td>What the cell value is (see <a href="#range">Range</a>). If not given, the value is an IRI.</td>
 <td></td>
 </tr>
 <tr>
@@ -2950,7 +2916,7 @@ A row does not need to specify all fields.</p>
 </tr>
 <tr>
 <td>propertyType</td>
-<td>"object", "data" or "annotation". See <a href="#range-and-property-type">Range and property type</a>.</td>
+<td>"object", "data" or "annotation". See <a href="#propertyType">propertyType</a>.</td>
 <td></td>
 </tr>
 <tr>
@@ -3014,17 +2980,18 @@ A row does not need to specify all fields.</p>
 Add a row for them only to set fields like <code>conformance</code> or <code>default</code>.</p>
 <p>A dotted path in the <code>keyword</code> field is reserved for <em>path-qualified keywords</em>, e.g. a <code>creator.name</code> row that overrides the <code>name</code> row for creators (see <a href="../documenting-a-resource/#nested-headers">Nested headers</a>).
 The most specific match wins.</p>
-<h4 id="range-and-property-type">Range and property type<a class="headerlink" href="#range-and-property-type" title="Permanent link">&para;</a></h4>
-<p>The <code>range</code> field tells what the cell value is:</p>
-<ul>
-<li>For an <strong>object property</strong>: the class of the referenced resource, or <code>owl:Class</code> if the cell value is a class.
-  The value is an IRI.</li>
-<li>For a <strong>data or annotation property</strong>: the datatype of the literal, e.g. <code>xsd:double</code>.</li>
-<li>For a <strong>localised string</strong>: an @-sign followed by the language code, e.g. <code>@en</code>.</li>
-<li>If <strong><code>unit</code></strong> is given: the quantity class, e.g. <code>emmo:Length</code>.
+<p><a id="range"></a>
+<strong>Range</strong></p>
+<p>The <code>range</code> field tells what the cell value is:
+- For an <strong>object property</strong>: the class of the referenced resource, or <code>owl:Class</code> if the cell value is a class.
+  The value is an IRI.
+- For a <strong>data or annotation property</strong>: the datatype of the literal, e.g. <code>xsd:double</code>.
+- For a <strong>localised string</strong>: an @-sign followed by the language code, e.g. <code>@en</code>.
+- If <strong><code>unit</code></strong> is given: the quantity class, e.g. <code>emmo:Length</code>.
   The value becomes a quantity node with the numerical value and the unit.
-  The datatype of the numerical value is given by the quantity convention (<code>xsd:double</code> for EMMO).</li>
-</ul>
+  The datatype of the numerical value is given by the quantity convention (<code>xsd:double</code> for EMMO).</p>
+<p><a id="propertyType"></a>
+<strong>propertyType</strong></p>
 <p>If <code>propertyType</code> is not given, it defaults to "data" if <code>range</code> is a language tag, a datatype in the XSD namespace, <code>rdfs:Literal</code> or one of <code>rdf:langString</code>, <code>rdf:HTML</code>, <code>rdf:JSON</code> and <code>rdf:XMLLiteral</code>.
 Otherwise it is "object".
 Set <code>propertyType</code> to "data" if <code>range</code> is another datatype (e.g. <code>geo:wktLiteral</code>), since tripper cannot recognise it without an ontology lookup.
