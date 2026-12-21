@@ -368,10 +368,10 @@ The conversion goes via JSON-LD:
 Some details:
 
 - **Quantities**: A keyword with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
-  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *profile_metadata*.
+  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in [profile_metadata].
   Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
   Nested headers, like `density.std`, add properties to the quantity node.
-- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes](#prefixes)).
+- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes]).
   EMMO labels are always resolved.
   They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
   [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.
@@ -412,9 +412,12 @@ Some details:
 [profile tutorial]: ../profile-tutorial.md
 [measurement.csv]: ../examples/measurement.csv
 [fields of a keyword]: profiles.md#keywords
-[Generating RDF]: profiles.md#generating-rdf
+[Generating RDF]: #generating-rdf
 [tablestack]: https://github.com/MaterialsCommons/tablestack
 [Multi-table workflows]: customisation.md#multi-table-workflows
+[Documenting as table]: documenting-a-resource.md#documenting-as-table
+[profile_metadata]: profiles.md#profile-metadata
+[prefixes]: profiles.md#prefixes
 [semdata.yaml]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.yaml
 [semdata.csv]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.csv
 

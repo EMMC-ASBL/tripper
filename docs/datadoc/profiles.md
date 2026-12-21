@@ -360,7 +360,6 @@ If both `pattern` and `regex` are given, the value must match both.
 [Profile]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile
 [profile tutorial]: ../profile-tutorial.md
 [profile Python tutorial]: ../profile-python-tutorial.md
-[Documenting as table]: documenting-a-resource.md#documenting-as-table
 [Nested headers]: documenting-a-resource.md#nested-headers
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
