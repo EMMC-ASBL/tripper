@@ -2,9 +2,17 @@ Profiles
 ========
 <!-- markdownlint-disable MD007 MD033 -->
 
+> _This page describes the concepts behind profiles._
+> _For a hands-on introduction, see the [profile tutorial] (with the command-line tool) and the [profile Python tutorial]._
+> _The terms used on this page are defined in the [Terminology](#terminology) appendix._
+
 A *profile* is a single source of truth defining what is expected when documenting resources of various types. It specifies the keywords used to document the resources, including mapping to RDF, the structure of the produced RDF documentation and accepted values.
 
 Profiles enable validation, by checking that required annotations or properties are present and that values are valid for each relation.
+
+![Working with a profile](../figs/profile-workflow.svg)
+
+_**Figure**: A typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with [TableDoc]._
 
 A profile has four parts:
 
@@ -23,13 +31,6 @@ Several types of output can be generated from a profile, including:
 - a JSON-LD context with prefixes and mappings
 - R2RML mappings for virtualisation of SQL databases
 
-The figure below shows a typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with [TableDoc].
-
-![Working with a profile](../figs/profile-workflow.svg)
-
-This page describes the concepts behind profiles.
-For a hands-on introduction, see the [profile tutorial] (with the command-line tool) and the [profile Python tutorial].
-The terms used on this page are defined in the [Terminology](#terminology) appendix.
 
 > [!NOTE]
 > **Profiles replace keywords and themes.**
