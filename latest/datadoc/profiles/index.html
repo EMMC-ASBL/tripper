@@ -2759,8 +2759,15 @@
 <h1 id="profiles">Profiles<a class="headerlink" href="#profiles" title="Permanent link">&para;</a></h1>
 <!-- markdownlint-disable MD007 MD033 -->
 
+<blockquote>
+<p><em>This page describes the concepts behind profiles.</em>
+<em>For a hands-on introduction, see the <a href="../../profile-tutorial/">profile tutorial</a> (with the command-line tool) and the <a href="../../profile-python-tutorial/">profile Python tutorial</a>.</em>
+<em>The terms used on this page are defined in the <a href="#terminology">Terminology</a> appendix.</em></p>
+</blockquote>
 <p>A <em>profile</em> is a single source of truth defining what is expected when documenting resources of various types. It specifies the keywords used to document the resources, including mapping to RDF, the structure of the produced RDF documentation and accepted values.</p>
 <p>Profiles enable validation, by checking that required annotations or properties are present and that values are valid for each relation.</p>
+<p><img alt="Working with a profile" src="../../figs/profile-workflow.svg" /></p>
+<p><em><strong>Figure</strong>: A typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>.</em></p>
 <p>A profile has four parts:</p>
 <ul>
 <li><strong><a href="#profile-metadata">profile_metadata</a></strong>: Profile metadata as key-value pairs.</li>
@@ -2777,11 +2784,6 @@
 <li>a JSON-LD context with prefixes and mappings</li>
 <li>R2RML mappings for virtualisation of SQL databases</li>
 </ul>
-<p>The figure below shows a typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>.</p>
-<p><img alt="Working with a profile" src="../../figs/profile-workflow.svg" /></p>
-<p>This page describes the concepts behind profiles.
-For a hands-on introduction, see the <a href="../../profile-tutorial/">profile tutorial</a> (with the command-line tool) and the <a href="../../profile-python-tutorial/">profile Python tutorial</a>.
-The terms used on this page are defined in the <a href="#terminology">Terminology</a> appendix.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Profiles replace keywords and themes.</strong>
