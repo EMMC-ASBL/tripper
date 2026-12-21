@@ -14,23 +14,6 @@ Profiles enable validation, by checking that required annotations or properties 
 
 _**Figure**: A typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with [TableDoc]._
 
-A profile has four parts:
-
-- **[profile_metadata]**: Profile metadata as key-value pairs.
-- **[prefixes]**: Prefixes used in the specification of *keywords* and the *structure*. Given as prefix-namespace pairs, with optional *options* for e.g. label lookup.
-- **[keywords]**: Defines the keywords used to document the resources. Typically represented as a table where each row defines a keyword.
-- **[structure]**: Defines the different types of resources that should be documented and how they relate to each other. Typically represented graphically or as a table.
-
-A profile can be represented in Python as a [Profile] object, in JSON or in tabular form with one table for each part (see [Storing a profile](#storing-a-profile)).
-
-Several types of output can be generated from a profile, including:
-
-- documentation of the keywords
-- an empty Excel template for new documentation tables
-- SHACL shapes for validation of the produced RDF
-- a JSON-LD context with prefixes and mappings
-- R2RML mappings for virtualisation of SQL databases
-
 
 > [!NOTE]
 > **Profiles replace keywords and themes.**
@@ -39,6 +22,12 @@ Several types of output can be generated from a profile, including:
 
 Profile parts
 -------------
+A profile has four parts:
+
+- **[profile_metadata]**: Profile metadata as key-value pairs.
+- **[prefixes]**: Prefixes used in the specification of *keywords* and the *structure*. Given as prefix-namespace pairs, with optional *options* for e.g. label lookup.
+- **[keywords]**: Defines the keywords used to document the resources. Typically represented as a table where each row defines a keyword.
+- **[structure]**: Defines the different types of resources that should be documented and how they relate to each other. Typically represented graphically or as a table.
 
 ### Profile metadata
 Specifies metadata for a profile as key-value pairs.
@@ -165,25 +154,6 @@ The *structure* defines the different types of resources that should be document
 > Until then, the conformance is given with the `conformance` field of the keywords.
 
 
-Storing a profile
------------------
-A profile can be stored in three ways:
-
-- **Excel**: A workbook with the sheets `profile_metadata`, `prefixes` and `keywords`.
-  Only the `keywords` sheet is required.
-  Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
-- **CSV**: A directory with the files `profile_metadata.csv`, `prefixes.csv` and `keywords.csv`.
-  Only `keywords.csv` is required.
-  Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
-  CSV files are easy to review in pull requests and are rendered as tables on GitHub.
-  See [docs/examples/density/](../examples/density/keywords.csv) for an example.
-- **JSON**: A single JSON document with the keys `profile_metadata`, `prefixes` and `keywords`.
-  This is the format used for publishing profiles (see [Publishing profiles](#publishing-profiles)).
-
-The [Profile.load()] and [Profile.save()] methods read and write all three formats.
-A profile can be converted between them with `datadoc profile convert` (see [datadoc]).
-
-
 Processing of cell values
 -------------------------
 The fields of a keyword are applied in the following order:
@@ -202,6 +172,27 @@ Hence, a column with the template `https://orcid.org/{}` may contain both `0000-
 Boolean fields only accept "true" or "false" (not case sensitive).
 
 
+Representing a profile
+----------------------
+In Python are profiles represented by [Profile] objects, with attributes for each of the four parts.
+
+Profile can be saved to and loaded from the following formats:
+- **Excel**: A workbook with the sheets `profile_metadata`, `prefixes`, `keywords` and `structure`.
+  Only the `keywords` sheet is required.
+  Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
+- **CSV**: A directory with the files `profile_metadata.csv`, `prefixes.csv` and `keywords.csv`.
+  Only `keywords.csv` is required.
+  Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
+  CSV files are easy to review in pull requests and are rendered as tables on GitHub.
+  See [docs/examples/density/](../examples/density/keywords.csv) for an example.
+- **JSON**: A single JSON document with the keys `profile_metadata`, `prefixes` and `keywords`.
+  This is the format used for publishing profiles (see [Publishing profiles](#publishing-profiles)).
+
+The [Profile.load()] and [Profile.save()] methods read and write all three formats.
+A profile can be converted between them with `datadoc profile convert` (see [datadoc]).
+
+
+<!--
 Generating RDF
 --------------
 A [documentation table][Documenting as table] is converted to RDF by passing the profile to [TableDoc]:
@@ -241,10 +232,23 @@ Some details:
 - **User context**: A JSON-LD context may be given with the `context` argument of TableDoc.
   Headers that are not described in the profile are then accepted if they are defined in the context.
   The profile takes precedence over the context.
+-->
+
+<!--
+Generated output from a profile
+-------------------------------
+Several types of output can be generated from a profile, including:
+
+- documentation of the keywords
+- an empty Excel template for new documentation tables
+- SHACL shapes for validation of the produced RDF
+- a JSON-LD context with prefixes and mappings
+- R2RML mappings for virtualisation of SQL databases
+-->
 
 
-Generating documentation and other artefacts
---------------------------------------------
+Generating artifacts
+--------------------
 The `tripper.datadoc.generate` subpackage generates the following from a profile.
 They are also available with the `datadoc profile` command (see [datadoc]).
 
@@ -252,10 +256,11 @@ They are also available with the `datadoc profile` command (see [datadoc]).
 |-----------------------|----------------------------|-----------------------------------------|
 | [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                  |
 | [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                    |
-| [generate_template()] | `datadoc profile template` | Excel template for documentation tables |
+| [generate_template()] | `datadoc profile template` | Excel/CSV templates for documentation tables |
 | [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                            |
 | [generate_context()]  | `datadoc profile context`  | JSON-LD context                         |
 | [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                           |
+
 
 ### Documentation
 The Markdown documentation starts with the *profile_metadata* and the prefixes, followed by an overview table with the most important fields (`keyword`, `description`, `mapsTo`, `range`, `conformance` and `unit`) and one section per keyword with all its fields.
@@ -265,15 +270,19 @@ Table cells are written with inline HTML, so the documentation renders the same 
 The HTML page shows all fields of all keywords in one wide table, which is convenient for reviewing a profile.
 The Markdown documentation links to it, if it is generated at the same time.
 
-### Excel template
-The template is an empty documentation table with one column per keyword.
-Mandatory columns are highlighted in bold with a red background and recommended columns with a yellow background.
+
+### Documentation templates
+The templates are empty documentation tables with one column per keyword.
+
+For Excel, mandatory columns are highlighted in bold with a red background and recommended columns with a yellow background.
 Columns with `choices` get a dropdown.
 For multivalued keywords (with `sep`) other values are also accepted, since a cell may combine several choices.
 Each column header has a comment with the `usageNote` of its keyword.
+
 Use the `fields` argument (`--field` on the command line) to show other fields, and `headers` (`--header`) to select the columns.
 
 With `include_profile=True` (`--include-profile`), the sheets `profile_metadata`, `prefixes` and `keywords` are added, such that the filled-in template can be read with `TableDoc.parse_excel()` without giving the profile.
+
 
 ### SHACL
 The shapes validate the RDF produced from documentation tables.
@@ -294,9 +303,11 @@ The fields are mapped as follows:
 
 Keywords with `range=owl:Class` are left out, since their values are written as OWL restrictions.
 
+
 ### JSON-LD context
 The context is the one used for generating RDF (see [Profile.get_context()]).
 It is generated from the profile when needed and should not be published alongside the profile, since the profile is the single source of truth.
+
 
 ### R2RML
 The R2RML mapping maps a SQL table with one column per header to the same RDF as a documentation table with the same content.
@@ -311,7 +322,7 @@ They are listed in a `ProfileWarning` and in an `rdfs:comment` on the triples ma
 
 Publishing profiles
 -------------------
-- Profiles are authored in Excel or CSV and published as a single JSON document.
+- A profile can be published in any of the formats (Excel, CSV, JSON) described under [Representing a profile].
 - A published profile version should never change.
   Its IRI and version IRI are given in *profile_metadata*.
 - A profile can be loaded from a file path, a URL or a CURIE.
@@ -384,6 +395,7 @@ If both `pattern` and `regex` are given, the value must match both.
 [prefixes]: #prefixes
 [keywords]: #keywords
 [structure]: #structure
+[Representing a profile]: #representing-a-profile
 [Profile]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile
 [profile tutorial]: ../profile-tutorial.md
 [profile Python tutorial]: ../profile-python-tutorial.md
