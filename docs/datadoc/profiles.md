@@ -107,9 +107,9 @@ A row does not need to specify all fields.
 | usageNote       | A note about how this keyword is intended to be used in the current context.                                                               |          |
 | example         | Example value(s) for this keyword.                                                                                                         |          |
 | mapsTo          | IRI of the property that this keyword maps to. Corresponds to `@id` in JSON-LD.                                                            |          |
-| range           | What the cell value is (see [Range and property type](#range-and-property-type)). If not given, the value is an IRI.                       |          |
+| range           | What the cell value is (see [Range](#range)). If not given, the value is an IRI.                       |          |
 | inverse         | Whether `mapsTo` refers to the inverse property. Corresponds to `@reverse` in JSON-LD.                                                     | false    |
-| propertyType    | "object", "data" or "annotation". See [Range and property type](#range-and-property-type).                                                 |          |
+| propertyType    | "object", "data" or "annotation". See [propertyType](#propertyType).                                                 |          |
 | restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some     |
 | conformance     | "mandatory", "recommended" or "optional". A missing value for a mandatory keyword is an error and for a recommended keyword a warning.     | optional |
 | unit            | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1`, `-` or `emmo:UnitOne` means dimensionless.                      |          |
@@ -128,9 +128,10 @@ Add a row for them only to set fields like `conformance` or `default`.
 A dotted path in the `keyword` field is reserved for *path-qualified keywords*, e.g. a `creator.name` row that overrides the `name` row for creators (see [Nested headers]).
 The most specific match wins.
 
-#### Range and property type
-The `range` field tells what the cell value is:
+<a id="range"></a>
+**Range**
 
+The `range` field tells what the cell value is:
 - For an **object property**: the class of the referenced resource, or `owl:Class` if the cell value is a class.
   The value is an IRI.
 - For a **data or annotation property**: the datatype of the literal, e.g. `xsd:double`.
@@ -139,12 +140,16 @@ The `range` field tells what the cell value is:
   The value becomes a quantity node with the numerical value and the unit.
   The datatype of the numerical value is given by the quantity convention (`xsd:double` for EMMO).
 
+<a id="propertyType"></a>
+**propertyType**
+
 If `propertyType` is not given, it defaults to "data" if `range` is a language tag, a datatype in the XSD namespace, `rdfs:Literal` or one of `rdf:langString`, `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.
 Otherwise it is "object".
 Set `propertyType` to "data" if `range` is another datatype (e.g. `geo:wktLiteral`), since tripper cannot recognise it without an ontology lookup.
 Annotation properties must always be marked explicitly.
 
 It is an error to give a `unit` together with a datatype or language tag as range, or to combine `range=owl:Class` with `propertyType=data`.
+
 
 ### Structure
 The *structure* defines the different types of resources that should be documented and how they relate to each other, including the conformance of their relations and properties.
