@@ -3681,10 +3681,10 @@ precedence over <code>context</code>.</p></td>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Parse an Excel file.</span>
 
-<span class="sd">        If `profile` is not given and the workbook has a `headers` sheet,</span>
-<span class="sd">        the profile is read from the `about`, `prefixes` and `headers`</span>
-<span class="sd">        sheets of the workbook.  The default `sheet` is then the first</span>
-<span class="sd">        sheet that is not one of these.</span>
+<span class="sd">        If `profile` is not given and the workbook has a `keywords`</span>
+<span class="sd">        sheet, the profile is read from the `profile_metadata`,</span>
+<span class="sd">        `prefixes` and `keywords` sheets of the workbook.  The default</span>
+<span class="sd">        `sheet` is then the first sheet that is not one of these.</span>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            excelfile: Name or URL of Excel file to parse, or a binary</span>
@@ -3737,7 +3737,7 @@ precedence over <code>context</code>.</p></td>
                 <span class="n">data</span> <span class="o">=</span> <span class="n">excelfile</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
             <span class="n">excelfile</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
             <span class="n">sheetnames</span> <span class="o">=</span> <span class="n">_sheetnames</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">profile</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"headers"</span> <span class="ow">in</span> <span class="n">sheetnames</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">profile</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"keywords"</span> <span class="ow">in</span> <span class="n">sheetnames</span><span class="p">:</span>
                 <span class="n">profile</span> <span class="o">=</span> <span class="n">Profile</span><span class="o">.</span><span class="n">from_excel</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">sheet</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">s</span> <span class="ow">in</span> <span class="n">PROFILE_SHEETS</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sheetnames</span><span class="p">):</span>
                 <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sheetnames</span> <span class="k">if</span> <span class="n">s</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PROFILE_SHEETS</span><span class="p">]</span>
@@ -4668,10 +4668,10 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-wo
     <div class="doc doc-contents ">
 
       <p>Parse an Excel file.</p>
-<p>If <code>profile</code> is not given and the workbook has a <code>headers</code> sheet,
-the profile is read from the <code>about</code>, <code>prefixes</code> and <code>headers</code>
-sheets of the workbook.  The default <code>sheet</code> is then the first
-sheet that is not one of these.</p>
+<p>If <code>profile</code> is not given and the workbook has a <code>keywords</code>
+sheet, the profile is read from the <code>profile_metadata</code>,
+<code>prefixes</code> and <code>keywords</code> sheets of the workbook.  The default
+<code>sheet</code> is then the first sheet that is not one of these.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -4811,10 +4811,10 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Parse an Excel file.</span>
 
-<span class="sd">    If `profile` is not given and the workbook has a `headers` sheet,</span>
-<span class="sd">    the profile is read from the `about`, `prefixes` and `headers`</span>
-<span class="sd">    sheets of the workbook.  The default `sheet` is then the first</span>
-<span class="sd">    sheet that is not one of these.</span>
+<span class="sd">    If `profile` is not given and the workbook has a `keywords`</span>
+<span class="sd">    sheet, the profile is read from the `profile_metadata`,</span>
+<span class="sd">    `prefixes` and `keywords` sheets of the workbook.  The default</span>
+<span class="sd">    `sheet` is then the first sheet that is not one of these.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        excelfile: Name or URL of Excel file to parse, or a binary</span>
@@ -4867,7 +4867,7 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
             <span class="n">data</span> <span class="o">=</span> <span class="n">excelfile</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
         <span class="n">excelfile</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="n">sheetnames</span> <span class="o">=</span> <span class="n">_sheetnames</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">profile</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"headers"</span> <span class="ow">in</span> <span class="n">sheetnames</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">profile</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">"keywords"</span> <span class="ow">in</span> <span class="n">sheetnames</span><span class="p">:</span>
             <span class="n">profile</span> <span class="o">=</span> <span class="n">Profile</span><span class="o">.</span><span class="n">from_excel</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">sheet</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">s</span> <span class="ow">in</span> <span class="n">PROFILE_SHEETS</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sheetnames</span><span class="p">):</span>
             <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sheetnames</span> <span class="k">if</span> <span class="n">s</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PROFILE_SHEETS</span><span class="p">]</span>

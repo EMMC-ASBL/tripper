@@ -2463,8 +2463,8 @@ then doesn't apply to anything.</p></td>
         <td><code>shape</code></td>
         <td><code>Optional[str]</code></td>
         <td><p>IRI of the node shape.  The default is the IRI of the
-profile (<code>iri</code> in <em>about</em>) followed by <code>#shape</code>, or a blank
-node if the profile has no IRI.</p></td>
+profile (<code>iri</code> in <em>profile_metadata</em>) followed by <code>#shape</code>,
+or a blank node if the profile has no IRI.</p></td>
         <td><code>None</code></td>
       </tr>
   </tbody>
@@ -2510,8 +2510,8 @@ node if the profile has no IRI.</p></td>
 <span class="sd">            emitted if no target class can be found, since the shape</span>
 <span class="sd">            then doesn't apply to anything.</span>
 <span class="sd">        shape: IRI of the node shape.  The default is the IRI of the</span>
-<span class="sd">            profile (`iri` in *about*) followed by `#shape`, or a blank</span>
-<span class="sd">            node if the profile has no IRI.</span>
+<span class="sd">            profile (`iri` in *profile_metadata*) followed by `#shape`,</span>
+<span class="sd">            or a blank node if the profile has no IRI.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The triplestore with the shapes.</span>
@@ -2523,7 +2523,7 @@ node if the profile has no IRI.</p></td>
     <span class="n">gen</span> <span class="o">=</span> <span class="n">_ShaclGenerator</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">target_classes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">typehdr</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@type"</span><span class="p">)</span>
+        <span class="n">typehdr</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@type"</span><span class="p">)</span>
         <span class="n">target_classes</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">if</span> <span class="n">typehdr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">typehdr</span><span class="o">.</span><span class="n">default</span><span class="p">:</span>
@@ -2541,14 +2541,16 @@ node if the profile has no IRI.</p></td>
             <span class="n">ProfileWarning</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">shape</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">profile</span><span class="o">.</span><span class="n">about</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"iri"</span><span class="p">):</span>
-        <span class="n">shape</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">profile</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">about</span><span class="p">[</span><span class="s1">'iri'</span><span class="p">]))</span><span class="si">}</span><span class="s2">#shape"</span>
+    <span class="k">if</span> <span class="n">shape</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">profile</span><span class="o">.</span><span class="n">profile_metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"iri"</span><span class="p">):</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">profile</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">profile_metadata</span><span class="p">[</span><span class="s1">'iri'</span><span class="p">]))</span><span class="si">}</span><span class="s2">#shape"</span>
     <span class="n">root</span> <span class="o">=</span> <span class="n">gen</span><span class="o">.</span><span class="n">node_shape</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">shape</span><span class="p">)</span>
     <span class="n">gen</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">RDF</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">SH</span><span class="o">.</span><span class="n">NodeShape</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
         <span class="n">gen</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">SH</span><span class="o">.</span><span class="n">targetClass</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">profile</span><span class="o">.</span><span class="n">about</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">):</span>
-        <span class="n">gen</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">RDFS</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">Literal</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">about</span><span class="p">[</span><span class="s2">"title"</span><span class="p">])))</span>
+    <span class="k">if</span> <span class="n">profile</span><span class="o">.</span><span class="n">profile_metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">):</span>
+        <span class="n">gen</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+            <span class="n">root</span><span class="p">,</span> <span class="n">RDFS</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">Literal</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">profile_metadata</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]))</span>
+        <span class="p">)</span>
 
     <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">ts</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">prefix</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">))</span>
