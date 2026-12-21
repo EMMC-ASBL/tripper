@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../../css/reference.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -430,34 +430,6 @@
     
   
     datadoc
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../structure-editor/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Structure editor (prototype)
   
 
     
@@ -5452,7 +5424,7 @@ value (with no unit).</p></td>
 
 
 <h2 id="tripper.mappings.mappings.mapping_routes" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">mapping_routes</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">triplestore</span><span class="p">,</span> <span class="n">function_repo</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">function_mappers</span><span class="o">=</span><span class="p">(</span><span class="o">&lt;</span><span class="n">function</span> <span class="n">emmo_mapper</span> <span class="n">at</span> <span class="mh">0x7f64026b49e0</span><span class="o">&gt;</span><span class="p">,</span> <span class="o">&lt;</span><span class="n">function</span> <span class="n">fno_mapper</span> <span class="n">at</span> <span class="mh">0x7f64026b4b40</span><span class="o">&gt;</span><span class="p">),</span> <span class="n">default_costs</span><span class="o">=</span><span class="p">((</span><span class="s1">'function'</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'mapsTo'</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'instanceOf'</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'subClassOf'</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'value'</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)),</span> <span class="n">value_class</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mappingstep_class</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mapsTo</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/mappings#mapsTo'</span><span class="p">,</span> <span class="n">instanceOf</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/datamodel#instanceOf'</span><span class="p">,</span> <span class="n">subClassOf</span><span class="o">=</span><span class="s1">'http://www.w3.org/2000/01/rdf-schema#subClassOf'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'http://www.w3.org/2000/01/rdf-schema#label'</span><span class="p">,</span> <span class="n">hasUnit</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/datamodel#hasUnit'</span><span class="p">,</span> <span class="n">hasCost</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/datamodel#hasCost'</span><span class="p">,</span> <span class="n">hasAccessFunction</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo#hasAccessFunction'</span><span class="p">,</span> <span class="n">hasDataValue</span><span class="o">=</span><span class="s1">'http://www.w3.org/1999/02/22-rdf-syntax-ns#value'</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">mapping_routes</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">triplestore</span><span class="p">,</span> <span class="n">function_repo</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">function_mappers</span><span class="o">=</span><span class="p">(</span><span class="o">&lt;</span><span class="n">function</span> <span class="n">emmo_mapper</span> <span class="n">at</span> <span class="mh">0x7facd8e28bf0</span><span class="o">&gt;</span><span class="p">,</span> <span class="o">&lt;</span><span class="n">function</span> <span class="n">fno_mapper</span> <span class="n">at</span> <span class="mh">0x7facd8e28d50</span><span class="o">&gt;</span><span class="p">),</span> <span class="n">default_costs</span><span class="o">=</span><span class="p">((</span><span class="s1">'function'</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'mapsTo'</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'instanceOf'</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'subClassOf'</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="p">(</span><span class="s1">'value'</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)),</span> <span class="n">value_class</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mappingstep_class</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mapsTo</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/mappings#mapsTo'</span><span class="p">,</span> <span class="n">instanceOf</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/datamodel#instanceOf'</span><span class="p">,</span> <span class="n">subClassOf</span><span class="o">=</span><span class="s1">'http://www.w3.org/2000/01/rdf-schema#subClassOf'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'http://www.w3.org/2000/01/rdf-schema#label'</span><span class="p">,</span> <span class="n">hasUnit</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/datamodel#hasUnit'</span><span class="p">,</span> <span class="n">hasCost</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo/domain/datamodel#hasCost'</span><span class="p">,</span> <span class="n">hasAccessFunction</span><span class="o">=</span><span class="s1">'https://w3id.org/emmo#hasAccessFunction'</span><span class="p">,</span> <span class="n">hasDataValue</span><span class="o">=</span><span class="s1">'http://www.w3.org/1999/02/22-rdf-syntax-ns#value'</span><span class="p">)</span></code>
 
 
 <a href="#tripper.mappings.mappings.mapping_routes" class="headerlink" title="Permanent link">&para;</a></h2>
