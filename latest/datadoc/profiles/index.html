@@ -2850,7 +2850,6 @@ The labels in the first row are the <em>headers</em>.</p>
 <th>hasParticipant</th>
 <th>density</th>
 <th>density.std</th>
-<th>creator.name</th>
 </tr>
 </thead>
 <tbody>
@@ -2860,7 +2859,6 @@ The labels in the first row are the <em>headers</em>.</p>
 <td></td>
 <td>1052</td>
 <td>5</td>
-<td>Carlsberg</td>
 </tr>
 <tr>
 <td>kb:hydrometer</td>
@@ -2868,13 +2866,11 @@ The labels in the first row are the <em>headers</em>.</p>
 <td></td>
 <td></td>
 <td></td>
-<td>Acme Inc</td>
 </tr>
 <tr>
 <td>kb:measurement</td>
 <td>emmo:Measurement</td>
 <td>kb:beer; kb:hydrometer</td>
-<td></td>
 <td></td>
 <td></td>
 </tr>
@@ -2893,8 +2889,8 @@ Without a question mark, the brackets contain options if they contain <code>=</c
 <p>Only <code>unit</code>, <code>sep</code>, <code>strip</code> and <code>conformance</code> may be given as bracket options.</p>
 <p>A label may be any string that does not contain <code>?</code>, <code>=</code> or <code>]</code>.
 It makes headers unique, e.g. <code>@type[1]</code> and <code>@type[2]</code>.
-In a dotted header, each name may have a label, e.g. <code>creator[a].name</code>.
-Only the brackets at the end of the header may contain options, e.g. <code>creator[a].name[sep=;]</code>.</p>
+In a dotted header, each name may have a label, e.g. <code>density[a].std</code>.
+Only the brackets at the end of the header may contain options, e.g. <code>density[a].std[unit=g/cm³]</code>.</p>
 <h3 id="nested-headers">Nested headers<a class="headerlink" href="#nested-headers" title="Permanent link">&para;</a></h3>
 <p>A dotted header like <code>distribution.downloadURL</code> describes a nested resource.
 It is described with two rows in the headers table, one for <code>distribution</code> and one for <code>downloadURL</code>.</p>
@@ -2902,7 +2898,7 @@ It is described with two rows in the headers table, one for <code>distribution</
 <li>The range of the parent gives the type of the nested resource.</li>
 <li>A nested resource is a blank node unless an <code>@id</code> is given (e.g. <code>distribution.@id</code>).</li>
 <li>Nested headers with the same parents and the same labels belong to the same node.
-  For example, <code>creator[a].name</code> and <code>creator[a].@id</code> describe one creator, while <code>creator[b].name</code> describes another.</li>
+  For example, <code>density[a].std</code> and <code>density[a].@id</code> describe one density quantity, while <code>density[b].std</code> describes another.</li>
 <li>The conformance of a nested header applies only when its parent exists.</li>
 <li>Nested headers of a header with a unit are added to its quantity node.
   For example, with a <code>std</code> header mapped to <code>emmo:standardUncertainty</code>, <code>density.std</code> gives the standard deviation of the density, in the unit of the density.
@@ -3362,24 +3358,24 @@ They are listed in a <code>ProfileWarning</code> and in an <code>rdfs:comment</c
 <h2 id="appendix">Appendix<a class="headerlink" href="#appendix" title="Permanent link">&para;</a></h2>
 <h3 id="terminology">Terminology<a class="headerlink" href="#terminology" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>about</strong>: Metadata for the profile as keyword-value pairs.</li>
+<li><strong>bracket options</strong>: Square brackets appended to a header, written as <code>[label?key1=value1&amp;key2=value2]</code>.
+  They override fields in the <em>headers</em> table for one documentation table only.</li>
+<li><strong>check</strong>: A single test of a value, e.g. against <code>conformance</code>, <code>pattern</code>, <code>regex</code>, <code>choices</code> or <code>maxCount</code>.</li>
+<li><strong>convention</strong>: A rule for how a semantic pattern is expressed in RDF.</li>
+<li><strong>dialect</strong>: A named set of conventions.</li>
 <li><strong>documentation table</strong>: A table that documents data or other resources.
   Each row describes one resource and each column one of its properties.
   It holds metadata, not the data itself.</li>
+<li><strong>field</strong>: One attribute in the description of a header, such as <code>mapsTo</code> or <code>sep</code>.
+  It is a column in the <em>headers</em> table.</li>
 <li><strong>header</strong>: The label of a column in a documentation table, e.g. <code>keyword</code>, <code>creator.name</code> or <code>keyword[sep=|]</code>.
   It may contain a dotted path and bracket options.</li>
 <li><strong>headers</strong>: The table describing the headers that a profile supports, one header per row.</li>
-<li><strong>field</strong>: One attribute in the description of a header, such as <code>mapsTo</code> or <code>sep</code>.
-  It is a column in the <em>headers</em> table.</li>
-<li><strong>bracket options</strong>: Square brackets appended to a header, written as <code>[label?key1=value1&amp;key2=value2]</code>.
-  They override fields in the <em>headers</em> table for one documentation table only.</li>
 <li><strong>label</strong>: A string in brackets after a name in a header (e.g. <code>1</code> in <code>@type[1]</code> and <code>a</code> in <code>creator[a].name</code>).
   It makes headers unique and tells which nested headers belong to the same node.</li>
 <li><strong>prefixes</strong>: Prefix-namespace pairs used in the profile.</li>
-<li><strong>about</strong>: Metadata for the profile as keyword-value pairs.</li>
 <li><strong>semantic pattern</strong>: Something we want to describe that recurs across data, e.g. a quantity with value and unit.</li>
-<li><strong>convention</strong>: A rule for how a semantic pattern is expressed in RDF.</li>
-<li><strong>dialect</strong>: A named set of conventions.</li>
-<li><strong>check</strong>: A single test of a value, e.g. against <code>conformance</code>, <code>pattern</code>, <code>regex</code>, <code>choices</code> or <code>maxCount</code>.</li>
 <li><strong>validation</strong>: The whole process of validating a profile, or a documentation table against a profile.
   It runs all checks and reports all problems together.</li>
 </ul>

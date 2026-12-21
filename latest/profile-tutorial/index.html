@@ -2444,7 +2444,6 @@ Each row describes one resource and each column one of its properties.</p>
 <th>hasParticipant</th>
 <th>density</th>
 <th>density.std</th>
-<th>creator.name</th>
 </tr>
 </thead>
 <tbody>
@@ -2454,7 +2453,6 @@ Each row describes one resource and each column one of its properties.</p>
 <td></td>
 <td>1052</td>
 <td>5</td>
-<td>Carlsberg</td>
 </tr>
 <tr>
 <td>kb:hydrometer</td>
@@ -2462,13 +2460,11 @@ Each row describes one resource and each column one of its properties.</p>
 <td></td>
 <td></td>
 <td></td>
-<td>Acme Inc</td>
 </tr>
 <tr>
 <td>kb:measurement</td>
 <td>emmo:Measurement</td>
 <td>kb:beer; kb:hydrometer</td>
-<td></td>
 <td></td>
 <td></td>
 </tr>
@@ -2482,17 +2478,9 @@ We want the table to produce the following RDF:</p>
         <span class="nn">emmo</span><span class="p">:</span><span class="nt">dataValue</span> <span class="s">"1052"</span><span class="p">^^</span><span class="nn">xsd</span><span class="p">:</span><span class="nt">double</span> <span class="p">;</span>
         <span class="nn">emmo</span><span class="p">:</span><span class="nt">standardUncertainty</span> <span class="s">"5"</span><span class="p">^^</span><span class="nn">xsd</span><span class="p">:</span><span class="nt">double</span> <span class="p">;</span>
         <span class="nn">emmo</span><span class="p">:</span><span class="nt">hasMeasurementUnit</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">KilogramPerCubicMetre</span>
-    <span class="p">]</span> <span class="p">;</span>
-    <span class="nn">dcterms</span><span class="p">:</span><span class="nt">creator</span> <span class="p">[</span>
-        <span class="kt">a</span> <span class="nn">foaf</span><span class="p">:</span><span class="nt">Agent</span> <span class="p">;</span>
-        <span class="nn">foaf</span><span class="p">:</span><span class="nt">name</span> <span class="s">"Carlsberg"</span>
     <span class="p">]</span> <span class="p">.</span>
 
-<span class="nn">kb</span><span class="p">:</span><span class="nt">hydrometer</span> <span class="kt">a</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">MeasuringInstrument</span> <span class="p">;</span>
-    <span class="nn">dcterms</span><span class="p">:</span><span class="nt">creator</span> <span class="p">[</span>
-        <span class="kt">a</span> <span class="nn">foaf</span><span class="p">:</span><span class="nt">Agent</span> <span class="p">;</span>
-        <span class="nn">foaf</span><span class="p">:</span><span class="nt">name</span> <span class="s">"Acme Inc"</span>
-    <span class="p">]</span> <span class="p">.</span>
+<span class="nn">kb</span><span class="p">:</span><span class="nt">hydrometer</span> <span class="kt">a</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">MeasuringInstrument</span> <span class="p">.</span>
 
 <span class="nn">kb</span><span class="p">:</span><span class="nt">measurement</span> <span class="kt">a</span> <span class="nn">emmo</span><span class="p">:</span><span class="nt">Measurement</span> <span class="p">;</span>
     <span class="nn">emmo</span><span class="p">:</span><span class="nt">hasParticipant</span> <span class="nn">kb</span><span class="p">:</span><span class="nt">beer</span> <span class="p">,</span> <span class="nn">kb</span><span class="p">:</span><span class="nt">hydrometer</span> <span class="p">.</span>
@@ -2504,7 +2492,6 @@ We want the table to produce the following RDF:</p>
 <li>The density is in units of kg/m³ (see <a href="#step-2-describe-the-headers">headers table</a>).</li>
 <li>The dotted header <code>density.std</code> gives the standard deviation of the density.
   It is added to the same node as the density value, and is given in the same unit as the density.</li>
-<li>The dotted header <code>creator.name</code> documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.</li>
 <li>For convenience, EMMO terms may be written with their label, e.g. <code>emmo:hasProperty</code> instead of <code>emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204</code>.</li>
 </ul>
 <p>To get there, tripper needs to know what each header means.
@@ -2549,22 +2536,6 @@ You only need to fill in the fields that you need:</p>
 <td></td>
 <td></td>
 </tr>
-<tr>
-<td>creator</td>
-<td>An entity responsible for making the resource.</td>
-<td>dcterms:creator</td>
-<td>foaf:Agent</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>name</td>
-<td>A name for some thing.</td>
-<td>foaf:name</td>
-<td>xsd:string</td>
-<td></td>
-<td></td>
-</tr>
 </tbody>
 </table>
 <p>Some things to note:</p>
@@ -2574,9 +2545,7 @@ You only need to fill in the fields that you need:</p>
 <li><code>mapsTo</code> is the RDF property that the header maps to.</li>
 <li><code>range</code> says what the cell value is:<ul>
 <li>Without a range, the value is an IRI, like <code>kb:beer</code>.</li>
-<li><code>foaf:Agent</code> means that the value is an agent.
-  For the nested header <code>creator.name</code>, it is the type of the nested resource.</li>
-<li><code>xsd:string</code> means a string literal.</li>
+<li><code>xsd:double</code> means a floating point literal.</li>
 <li><code>emmo:Density</code> means that the value is a density (which is a physical quantity).</li>
 </ul>
 </li>
@@ -2585,12 +2554,10 @@ You only need to fill in the fields that you need:</p>
 <li><code>std</code> has no unit, since it can be used for any quantity, like <code>density.std</code> or <code>temperature.std</code>.
   Its value is in the unit of the quantity it belongs to.</li>
 <li><code>sep</code> says that a <code>hasParticipant</code> cell can hold several values separated by <code>;</code>.</li>
-<li><code>creator</code> and <code>name</code> are described separately.
-  The dotted header <code>creator.name</code> combines them, and <code>name</code> can be reused in other nested headers.</li>
 </ul>
 <p>All fields are described in the <a href="../datadoc/profiles/#headers">fields of a header</a> table in the user guide for profiles.</p>
 <h2 id="step-3-add-prefixes-and-metadata">Step 3: Add prefixes and metadata<a class="headerlink" href="#step-3-add-prefixes-and-metadata" title="Permanent link">&para;</a></h2>
-<p>The prefixes used in the documentation and headers tables, like <code>dcterms:</code> and <code>emmo:</code>
+<p>The prefixes used in the documentation and headers tables, like <code>kb:</code> and <code>emmo:</code>
 must be defined in a <em>prefixes</em> table:</p>
 <table>
 <thead>
@@ -2609,22 +2576,10 @@ must be defined in a <em>prefixes</em> table:</p>
 <td>Our knowledge base.</td>
 </tr>
 <tr>
-<td>dcterms</td>
-<td>http://purl.org/dc/terms/</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
 <td>emmo</td>
 <td>https://w3id.org/emmo#</td>
 <td>label_annotations=true&amp;check=true</td>
 <td>Used for quantities and units.</td>
-</tr>
-<tr>
-<td>foaf</td>
-<td>http://xmlns.com/foaf/0.1/</td>
-<td></td>
-<td></td>
 </tr>
 </tbody>
 </table>
@@ -2709,7 +2664,7 @@ Use the <code>--backend</code> and <code>--triplestore</code> options of <a href
 <ul>
 <li>The quantity node for <code>density</code> follows the EMMO version given by <code>emmoVersion</code> in <em>about</em>.
   With <code>emmoVersion</code> set to "triplestore", the version of EMMO loaded into the triplestore is used.</li>
-<li>Labels tell which nested headers belong to the same resource, e.g. <code>creator[a].name</code> and <code>creator[a].@id</code>.</li>
+<li>Labels tell which nested headers belong to the same resource, e.g. <code>density[a]</code> and <code>density[a].std</code>.</li>
 <li>A header with <code>range=owl:Class</code> relates the resource to a class with an OWL restriction (see <code>restrictionType</code>), unless it is an annotation property.</li>
 </ul>
 <h2 id="step-6-generate-documentation-and-other-artefacts">Step 6: Generate documentation and other artefacts<a class="headerlink" href="#step-6-generate-documentation-and-other-artefacts" title="Permanent link">&para;</a></h2>

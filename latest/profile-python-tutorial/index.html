@@ -2496,13 +2496,11 @@ The headers are given as a list of dicts, one for each row of the headers table:
 <span class="o">...</span>     <span class="p">},</span>
 <span class="o">...</span>     <span class="n">prefixes</span><span class="o">=</span><span class="p">{</span>
 <span class="o">...</span>         <span class="s2">"kb"</span><span class="p">:</span> <span class="s2">"https://example.com/kb/"</span><span class="p">,</span>
-<span class="o">...</span>         <span class="s2">"dcterms"</span><span class="p">:</span> <span class="s2">"http://purl.org/dc/terms/"</span><span class="p">,</span>
 <span class="o">...</span>         <span class="s2">"emmo"</span><span class="p">:</span> <span class="p">{</span>
 <span class="o">...</span>             <span class="s2">"iri"</span><span class="p">:</span> <span class="s2">"https://w3id.org/emmo#"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"label_annotations"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"check"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
 <span class="o">...</span>         <span class="p">},</span>
-<span class="o">...</span>         <span class="s2">"foaf"</span><span class="p">:</span> <span class="s2">"http://xmlns.com/foaf/0.1/"</span><span class="p">,</span>
 <span class="o">...</span>     <span class="p">},</span>
 <span class="o">...</span>     <span class="n">headers</span><span class="o">=</span><span class="p">[</span>
 <span class="o">...</span>         <span class="p">{</span>
@@ -2521,20 +2519,10 @@ The headers are given as a list of dicts, one for each row of the headers table:
 <span class="o">...</span>             <span class="s2">"mapsTo"</span><span class="p">:</span> <span class="s2">"emmo:standardUncertainty"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"xsd:double"</span><span class="p">,</span>
 <span class="o">...</span>         <span class="p">},</span>
-<span class="o">...</span>         <span class="p">{</span>
-<span class="o">...</span>             <span class="s2">"header"</span><span class="p">:</span> <span class="s2">"creator"</span><span class="p">,</span>
-<span class="o">...</span>             <span class="s2">"mapsTo"</span><span class="p">:</span> <span class="s2">"dcterms:creator"</span><span class="p">,</span>
-<span class="o">...</span>             <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"foaf:Agent"</span><span class="p">,</span>
-<span class="o">...</span>         <span class="p">},</span>
-<span class="o">...</span>         <span class="p">{</span>
-<span class="o">...</span>             <span class="s2">"header"</span><span class="p">:</span> <span class="s2">"name"</span><span class="p">,</span>
-<span class="o">...</span>             <span class="s2">"mapsTo"</span><span class="p">:</span> <span class="s2">"foaf:name"</span><span class="p">,</span>
-<span class="o">...</span>             <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"xsd:string"</span><span class="p">,</span>
-<span class="o">...</span>         <span class="p">},</span>
 <span class="o">...</span>     <span class="p">],</span>
 <span class="o">...</span> <span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">profile</span>
-<span class="o">&lt;</span><span class="n">Profile</span> <span class="s1">'Density measurement profile'</span> <span class="k">with</span> <span class="mi">5</span> <span class="n">headers</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="n">Profile</span> <span class="s1">'Density measurement profile'</span> <span class="k">with</span> <span class="mi">3</span> <span class="n">headers</span><span class="o">&gt;</span>
 </code></pre></div>
 <p>The profile can be saved as JSON, Excel or CSV with <a href="../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="n">profile</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"density.json"</span><span class="p">)</span>
@@ -2663,14 +2651,11 @@ The headers and rows of the table are given as lists:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper</span><span class="w"> </span><span class="kn">import</span> <span class="n">Triplestore</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc</span><span class="w"> </span><span class="kn">import</span> <span class="n">TableDoc</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="p">(</span>
-<span class="o">...</span>     <span class="n">headers</span><span class="o">=</span><span class="p">[</span>
-<span class="o">...</span>         <span class="s2">"@id"</span><span class="p">,</span> <span class="s2">"@type"</span><span class="p">,</span> <span class="s2">"hasParticipant"</span><span class="p">,</span> <span class="s2">"density"</span><span class="p">,</span> <span class="s2">"density.std"</span><span class="p">,</span>
-<span class="o">...</span>         <span class="s2">"creator.name"</span><span class="p">,</span>
-<span class="o">...</span>     <span class="p">],</span>
+<span class="o">...</span>     <span class="n">headers</span><span class="o">=</span><span class="p">[</span><span class="s2">"@id"</span><span class="p">,</span> <span class="s2">"@type"</span><span class="p">,</span> <span class="s2">"hasParticipant"</span><span class="p">,</span> <span class="s2">"density"</span><span class="p">,</span> <span class="s2">"density.std"</span><span class="p">],</span>
 <span class="o">...</span>     <span class="n">data</span><span class="o">=</span><span class="p">[</span>
-<span class="o">...</span>         <span class="p">[</span><span class="s2">"kb:beer"</span><span class="p">,</span> <span class="s2">"emmo:Liquid"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"1052"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">,</span> <span class="s2">"Carlsberg"</span><span class="p">],</span>
-<span class="o">...</span>         <span class="p">[</span><span class="s2">"kb:hydrometer"</span><span class="p">,</span> <span class="s2">"emmo:MeasuringInstrument"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"Acme Inc"</span><span class="p">],</span>
-<span class="o">...</span>         <span class="p">[</span><span class="s2">"kb:measurement"</span><span class="p">,</span> <span class="s2">"emmo:Measurement"</span><span class="p">,</span> <span class="s2">"kb:beer; kb:hydrometer"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">],</span>
+<span class="o">...</span>         <span class="p">[</span><span class="s2">"kb:beer"</span><span class="p">,</span> <span class="s2">"emmo:Liquid"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"1052"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">],</span>
+<span class="o">...</span>         <span class="p">[</span><span class="s2">"kb:hydrometer"</span><span class="p">,</span> <span class="s2">"emmo:MeasuringInstrument"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">],</span>
+<span class="o">...</span>         <span class="p">[</span><span class="s2">"kb:measurement"</span><span class="p">,</span> <span class="s2">"emmo:Measurement"</span><span class="p">,</span> <span class="s2">"kb:beer; kb:hydrometer"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">],</span>
 <span class="o">...</span>     <span class="p">],</span>
 <span class="o">...</span>     <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
 <span class="o">...</span> <span class="p">)</span>
@@ -2710,7 +2695,7 @@ Give the profile with the <code>profile</code> argument:</p>
 <ul>
 <li>The quantity node for <code>density</code> follows the EMMO version given by <code>emmoVersion</code> in <em>about</em>.
   With <code>emmoVersion</code> set to "triplestore", the version of EMMO loaded into the triplestore is used.</li>
-<li>Labels tell which nested headers belong to the same resource, e.g. <code>creator[a].name</code> and <code>creator[a].@id</code>.</li>
+<li>Labels tell which nested headers belong to the same resource, e.g. <code>density[a]</code> and <code>density[a].std</code>.</li>
 <li>A header with <code>range=owl:Class</code> relates the resource to a class with an OWL restriction (see <code>restrictionType</code>), unless it is an annotation property.</li>
 </ul>
 <h2 id="step-6-generate-documentation-and-other-artefacts">Step 6: Generate documentation and other artefacts<a class="headerlink" href="#step-6-generate-documentation-and-other-artefacts" title="Permanent link">&para;</a></h2>

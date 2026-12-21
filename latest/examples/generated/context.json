@@ -1,9 +1,7 @@
 {
   "@context": {
     "kb": "https://example.com/kb/",
-    "dcterms": "http://purl.org/dc/terms/",
     "emmo": "https://w3id.org/emmo#",
-    "foaf": "http://xmlns.com/foaf/0.1/",
     "hasParticipant": {
       "@id": "https://w3id.org/emmo#EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a",
       "@type": "@id"
@@ -15,14 +13,6 @@
     "std": {
       "@id": "https://w3id.org/emmo#EMMO_bba7f0f0_3707_42b9_b3fa_fd04610ef147",
       "@type": "http://www.w3.org/2001/XMLSchema#double"
-    },
-    "creator": {
-      "@id": "http://purl.org/dc/terms/creator",
-      "@type": "@id"
-    },
-    "name": {
-      "@id": "http://xmlns.com/foaf/0.1/name",
-      "@type": "http://www.w3.org/2001/XMLSchema#string"
     }
   }
 }
