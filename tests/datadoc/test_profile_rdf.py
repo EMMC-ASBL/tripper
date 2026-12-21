@@ -15,7 +15,7 @@ from dataset_paths import indir
 from tripper import Triplestore
 from tripper.datadoc import TableDoc
 from tripper.datadoc.errors import ProfileError, ValidationError
-from tripper.datadoc.profile import Header, Profile, QuantityValue
+from tripper.datadoc.profile import Keyword, Profile, QuantityValue
 from tripper.literal import Literal
 from tripper.namespace import OWL, SKOS, XSD
 
@@ -107,12 +107,12 @@ def test_get_context():
 
     p = Profile(
         prefixes={"ex": "http://example.com/"},
-        headers=[
-            {"header": "a", "mapsTo": "ex:a", "inverse": True},
-            {"header": "b", "mapsTo": "ex:b", "propertyType": "data"},
-            {"header": "c", "mapsTo": "ex:c", "range": "rdfs:Literal"},
-            {"header": "d", "mapsTo": "ex:d", "range": "rdf:langString"},
-            {"header": "e"},  # no mapsTo
+        keywords=[
+            {"keyword": "a", "mapsTo": "ex:a", "inverse": True},
+            {"keyword": "b", "mapsTo": "ex:b", "propertyType": "data"},
+            {"keyword": "c", "mapsTo": "ex:c", "range": "rdfs:Literal"},
+            {"keyword": "d", "mapsTo": "ex:d", "range": "rdf:langString"},
+            {"keyword": "e"},  # no mapsTo
         ],
         units=False,
     )
@@ -129,33 +129,33 @@ def test_get_restrictions():
     """Test Profile.get_restrictions()."""
     p = Profile(
         prefixes={"ex": "http://example.com/"},
-        headers=[
-            {"header": "a", "mapsTo": "ex:a", "range": "owl:Class"},
+        keywords=[
+            {"keyword": "a", "mapsTo": "ex:a", "range": "owl:Class"},
             {
-                "header": "b",
+                "keyword": "b",
                 "mapsTo": "ex:b",
                 "range": "owl:Class",
                 "restrictionType": "only",
             },
             {
-                "header": "c",
+                "keyword": "c",
                 "mapsTo": "ex:c",
                 "range": "owl:Class",
                 "restrictionType": "3",
             },
             {
-                "header": "d",
+                "keyword": "d",
                 "mapsTo": "ex:d",
                 "range": "owl:Class",
                 "restrictionType": "min  2",
             },
             {
-                "header": "e",
+                "keyword": "e",
                 "mapsTo": "ex:e",
                 "range": "owl:Class",
                 "propertyType": "annotation",
             },
-            {"header": "f", "mapsTo": "ex:f", "range": "ex:Thing"},
+            {"keyword": "f", "mapsTo": "ex:f", "range": "ex:Thing"},
         ],
         units=False,
     )
@@ -208,11 +208,11 @@ def test_dimensionless():
 
     p = Profile(
         prefixes={"emmo": EMMO, "kb": "https://example.com/kb/"},
-        headers=[
-            {"header": "n", "mapsTo": "emmo:hasProperty", "unit": "1"},
-            {"header": "m", "mapsTo": "emmo:hasProperty", "unit": "-"},
+        keywords=[
+            {"keyword": "n", "mapsTo": "emmo:hasProperty", "unit": "1"},
+            {"keyword": "m", "mapsTo": "emmo:hasProperty", "unit": "-"},
             {
-                "header": "f",
+                "keyword": "f",
                 "mapsTo": "emmo:hasProperty",
                 "range": "emmo:VolumeFraction",
                 "unit": "emmo:UnitOne",
@@ -244,10 +244,10 @@ def test_dimensionless():
 
 def test_resolve_emmo_version():
     """Test Profile.resolve_emmo_version()."""
-    assert Profile(about={"emmoVersion": "1.0.3"}).resolve_emmo_version() == (
-        "1.0.3"
-    )
-    p = Profile(about={"emmoVersion": "triplestore"})
+    assert Profile(
+        profile_metadata={"emmoVersion": "1.0.3"}
+    ).resolve_emmo_version() == ("1.0.3")
+    p = Profile(profile_metadata={"emmoVersion": "triplestore"})
     with pytest.raises(ProfileError, match="no triplestore is given"):
         p.resolve_emmo_version()
     ts = Triplestore("rdflib")
@@ -390,28 +390,28 @@ def test_inverse_and_annotation():
             "kb": "https://example.com/kb/",
             "ex": "http://example.com/",
         },
-        headers=[
-            {"header": "madeBy", "mapsTo": "ex:makes", "inverse": True},
+        keywords=[
+            {"keyword": "madeBy", "mapsTo": "ex:makes", "inverse": True},
             {
-                "header": "seeAlso",
+                "keyword": "seeAlso",
                 "mapsTo": "rdfs:seeAlso",
                 "range": "owl:Class",
                 "propertyType": "annotation",
             },
-            {"header": "comment", "mapsTo": "ex:comment", "range": "@en"},
+            {"keyword": "comment", "mapsTo": "ex:comment", "range": "@en"},
             {
-                "header": "material",
+                "keyword": "material",
                 "mapsTo": "ex:material",
                 "range": "owl:Class",
             },
             {
-                "header": "part",
+                "keyword": "part",
                 "mapsTo": "ex:part",
                 "range": "owl:Class",
                 "restrictionType": "only",
             },
             {
-                "header": "leg",
+                "keyword": "leg",
                 "mapsTo": "ex:leg",
                 "range": "owl:Class",
                 "restrictionType": "4",
@@ -460,7 +460,7 @@ def test_inverse_and_annotation():
 def test_emmo_versions():
     """Test the EMMO version of the quantity nodes."""
     profile = Profile.load(PROFILE)
-    profile.about["emmoVersion"] = "1.0.3"
+    profile.profile_metadata["emmoVersion"] = "1.0.3"
     ts = save(profile, ["@id", "length"], [["kb:box", "1"]])
     assert_isomorphic(
         ts,
@@ -479,7 +479,7 @@ def test_emmo_versions():
     )
 
     # EMMO version from the triplestore
-    profile.about["emmoVersion"] = "triplestore"
+    profile.profile_metadata["emmoVersion"] = "triplestore"
     ts = Triplestore("rdflib")
     with pytest.raises(Exception, match="does not contain EMMO"):
         save(profile, ["@id", "length"], [["kb:box", "1"]], ts=ts)
@@ -557,8 +557,8 @@ def test_table_errors():
     # Missing @id when @id isn't mandatory
     p = Profile(
         prefixes={"kb": "https://example.com/kb/"},
-        headers=[
-            {"header": "a", "mapsTo": "rdfs:label", "propertyType": "data"}
+        keywords=[
+            {"keyword": "a", "mapsTo": "rdfs:label", "propertyType": "data"}
         ],
     )
     with pytest.raises(ValidationError, match="row 2: missing value for @id"):
@@ -566,11 +566,11 @@ def test_table_errors():
     with pytest.raises(ValidationError, match="several values for @id"):
         p.table_to_dicts(["@id[sep=;]"], [["kb:a;kb:b"]])
 
-    # Header without mapsTo
+    # Keyword without mapsTo
     p = Profile(
-        headers=[
-            {"header": "a", "default": "x", "propertyType": "data"},
-            Header("b", propertyType="data"),
+        keywords=[
+            {"keyword": "a", "default": "x", "propertyType": "data"},
+            Keyword("b", propertyType="data"),
         ]
     )
     with pytest.raises(ValidationError) as excinfo:
@@ -603,7 +603,7 @@ def test_parse_excel_with_profile(tmp_path):
 
     td = TableDoc.parse_excel(path)
     assert td.profile is not None
-    assert td.profile.about["title"] == "Wooden box profile"
+    assert td.profile.profile_metadata["title"] == "Wooden box profile"
     ts = Triplestore("rdflib")
     td.save(ts)
     g = graph(ts)
@@ -653,27 +653,27 @@ def test_table_details():
             "ex": "http://example.com/",
             "emmo": EMMO,
         },
-        headers=[
-            {"header": "mass", "mapsTo": "ex:mass", "unit": "kg"},
+        keywords=[
+            {"keyword": "mass", "mapsTo": "ex:mass", "unit": "kg"},
             {
-                "header": "weight",
+                "keyword": "weight",
                 "mapsTo": "ex:weight",
                 "range": "emmo:Mass",
                 "unit": "kg",
             },
             {
-                "header": "tag",
+                "keyword": "tag",
                 "mapsTo": "ex:tag",
                 "propertyType": "data",
                 "conformance": "recommended",
             },
             {
-                "header": "kind",
+                "keyword": "kind",
                 "mapsTo": "ex:kind",
                 "range": "owl:Class",
                 "default": "ex:Box",
             },
-            {"header": "noMap"},
+            {"keyword": "noMap"},
         ],
     )
     report = ValidationReport()
@@ -737,9 +737,9 @@ def test_csv_profile():
 
         # A CSV profile is a directory with one file for each table
         assert sorted(p.name for p in directory.iterdir()) == [
-            "about.csv",
-            "headers.csv",
+            "keywords.csv",
             "prefixes.csv",
+            "profile_metadata.csv",
         ]
 
         # Loaded from the directory or from its name with a .csv extension
@@ -750,10 +750,10 @@ def test_csv_profile():
 
         # A .csv extension is removed from the directory name when saving
         Profile.load(PROFILE, units=False).save(Path(tmpdir) / "p2.csv")
-        assert (Path(tmpdir) / "p2" / "headers.csv").exists()
+        assert (Path(tmpdir) / "p2" / "keywords.csv").exists()
 
-        # Only headers.csv is required
-        (directory / "headers.csv").unlink()
+        # Only keywords.csv is required
+        (directory / "keywords.csv").unlink()
         with pytest.raises(ProfileError, match="has no"):
             Profile.load(directory, units=False)
 
@@ -905,7 +905,7 @@ def test_prefix_label_lookup():
     # Labels in `mapsTo` and `range` are checked by validate()
     p2 = Profile(
         prefixes={"onto": ns},
-        headers=[{"header": "a", "mapsTo": "onto:hasNoSuchProperty"}],
+        keywords=[{"keyword": "a", "mapsTo": "onto:hasNoSuchProperty"}],
         units=False,
     )
     with pytest.raises(ProfileError, match="unknown term in `mapsTo`"):
@@ -1034,9 +1034,13 @@ def test_resolve_iri():
     # Unknown EMMO labels are reported by validate()
     p3 = Profile(
         prefixes={"emmo": EMMO},
-        headers=[
-            {"header": "a", "mapsTo": "emmo:hasPropertyX"},
-            {"header": "b", "mapsTo": "emmo:hasProperty", "range": "emmo:Foo"},
+        keywords=[
+            {"keyword": "a", "mapsTo": "emmo:hasPropertyX"},
+            {
+                "keyword": "b",
+                "mapsTo": "emmo:hasProperty",
+                "range": "emmo:Foo",
+            },
         ],
     )
     with pytest.raises(ProfileError) as excinfo:
@@ -1048,7 +1052,7 @@ def test_resolve_iri():
     # EMMO labels in cell values are resolved
     p4 = Profile(
         prefixes={"emmo": EMMO, "kb": "https://example.com/kb/"},
-        headers=[{"header": "@type", "default": "emmo:Length"}],
+        keywords=[{"keyword": "@type", "default": "emmo:Length"}],
     )
     mass = f"{EMMO}EMMO_ed4af7ae_63a2_497e_bb88_2309619ea405"
     [d] = p4.table_to_dicts(["@id", "@type[1]"], [["kb:a", "emmo:Mass"]])
@@ -1066,14 +1070,14 @@ STD_PROFILE = Profile(
         "ex": "http://example.com/",
         "emmo": EMMO,
     },
-    headers=[
+    keywords=[
         {
-            "header": "length",
+            "keyword": "length",
             "mapsTo": "emmo:hasProperty",
             "range": "emmo:Length",
             "unit": "m",
         },
-        {"header": "std", "mapsTo": "ex:std", "range": "xsd:double"},
+        {"keyword": "std", "mapsTo": "ex:std", "range": "xsd:double"},
     ],
 )
 
@@ -1167,11 +1171,11 @@ def test_csv_profile_from_url():
     from unittest import mock
 
     files = {
-        "https://example.com/density/headers.csv": (
-            b"header,mapsTo,propertyType\ntitle,http://example.com/t,data\n"
+        "https://example.com/density/keywords.csv": (
+            b"keyword,mapsTo,propertyType\ntitle,http://example.com/t,data\n"
         ),
-        "https://example.com/density/about.csv": (
-            b"keyword,value\ntitle,Density\n"
+        "https://example.com/density/profile_metadata.csv": (
+            b"title,Density\n"
         ),
     }
 
@@ -1183,23 +1187,23 @@ def test_csv_profile_from_url():
     # The optional prefixes.csv is missing
     with mock.patch("tripper.datadoc.profile._fetch", side_effect=fetch):
         profile = Profile.load("https://example.com/density/", units=False)
-    assert profile.about == {"title": "Density"}
+    assert profile.profile_metadata == {"title": "Density"}
     assert profile.prefixes == {}
-    assert list(profile.headers) == ["title"]
+    assert list(profile.keywords) == ["title"]
 
-    # headers.csv is required
-    del files["https://example.com/density/headers.csv"]
+    # keywords.csv is required
+    del files["https://example.com/density/keywords.csv"]
     with (
         mock.patch("tripper.datadoc.profile._fetch", side_effect=fetch),
-        pytest.raises(OSError, match="headers.csv"),
+        pytest.raises(OSError, match="keywords.csv"),
     ):
         Profile.load("https://example.com/density/", units=False)
 
 
-def test_csv_profile_without_headers():
-    """Test that a CSV profile directory must have headers.csv."""
+def test_csv_profile_without_keywords():
+    """Test that a CSV profile directory must have keywords.csv."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        Path(tmpdir, "about.csv").write_text("keyword,value\ntitle,X\n")
+        Path(tmpdir, "profile_metadata.csv").write_text("title,X\n")
         with pytest.raises(ProfileError, match="CSV profile has no"):
             Profile.load(Path(tmpdir), format="csv", units=False)
 
@@ -1259,15 +1263,15 @@ def test_conformance_of_missing_and_empty_headers():
             "kb": "https://example.com/kb/",
             "ex": "http://example.com/",
         },
-        headers=[
+        keywords=[
             {
-                "header": "status",
+                "keyword": "status",
                 "mapsTo": "ex:status",
                 "propertyType": "data",
                 "conformance": "recommended",
             },
             {
-                "header": "language",
+                "keyword": "language",
                 "mapsTo": "ex:language",
                 "range": "xsd:string",
                 "default": "en",

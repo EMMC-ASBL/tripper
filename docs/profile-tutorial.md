@@ -5,13 +5,13 @@ Profile tutorial — documenting a measurement
 
 ![Measuring the density of a beer with a hydrometer](figs/beer-density.svg)
 
-This tutorial shows step by step how to describe the headers of your documentation tables with a *profile*, and how to use the profile with the [datadoc] command-line tool to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
+This tutorial shows step by step how to describe the keywords used in your documentation tables with a *profile*, and how to use the profile with the [datadoc] command-line tool to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the [user guide for profiles].
 The [profile Python tutorial] shows how to do the same from Python.
 
 > [!NOTE]
 > **Profiles replace keywords and themes.**
-> Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
+> Profiles replace and deprecate the keywords module and the use of *theme* to select mappings (see [issue #606]).
 
 
 Step 1: Start with your documentation table
@@ -57,7 +57,7 @@ The example shows some key concepts:
 
 - The `hasParticipant` cell of the measurement holds two values, which are split.
 - The two measurement participants (beer and hydrometer) are documented on their own rows.
-- The density is in units of kg/m³ (see [headers table]).
+- The density is in units of kg/m³ (see the [keywords table]).
 - The dotted header `density.std` gives the standard deviation of the density.
   It is added to the same node as the density value, and is given in the same unit as the density.
 - The dotted header `creator.name` documents a property of a nested resource, here the name of the creators of the beer and the hydrometer.
@@ -65,15 +65,17 @@ The example shows some key concepts:
 
 To get there, tripper needs to know what each header means.
 This is what a profile describes.
+Each header refers to a *keyword* in the profile.
+A header may also be a dotted path of keywords, like `density.std`, and have bracket options, like `density[unit=g/cm3]`.
 
 
-Step 2: Describe the headers
-----------------------------
-Create a *headers* table with one row per header.
-The columns are the *fields* of a header.
+Step 2: Describe the keywords
+-----------------------------
+Create a *keywords* table with one row per keyword.
+The columns are the *fields* of a keyword.
 You only need to fill in the fields that you need:
 
-| header         | description                                    | mapsTo                   | range        | unit  | sep |
+| keyword        | description                                    | mapsTo                   | range        | unit  | sep |
 |----------------|------------------------------------------------|--------------------------|--------------|-------|-----|
 | hasParticipant | A participant in a process.                    | emmo:hasParticipant      |              |       | ;   |
 | density        | Mass per unit volume.                          | emmo:hasProperty         | emmo:Density | kg/m3 |     |
@@ -85,7 +87,7 @@ Some things to note:
 
 - `@id` and `@type` are predefined and need no row.
   Add a row for them only to set fields like `conformance` or `default`.
-- `mapsTo` is the RDF property that the header maps to.
+- `mapsTo` is the RDF property that the keyword maps to.
 - `range` says what the cell value is:
     - Without a range, the value is an IRI, like `kb:beer`.
     - `foaf:Agent` means that the value is an agent.
@@ -93,19 +95,19 @@ Some things to note:
     - `xsd:string` means a string literal.
     - `emmo:Density` means that the value is a density (which is a physical quantity).
 - The `unit` specifies that the density value is in units of kg/m³.
-  Without it, the documentation table would need two columns with dotted headers, `hasProperty[1].dataValue` and `hasProperty[1].hasMeasurementUnit`, and headers describing `hasProperty`, `dataValue` and `hasMeasurementUnit`.
+  Without it, the documentation table would need two columns with dotted headers, `hasProperty[1].dataValue` and `hasProperty[1].hasMeasurementUnit`, and keywords describing `hasProperty`, `dataValue` and `hasMeasurementUnit`.
 - `std` has no unit, since it can be used for any quantity, like `density.std` or `temperature.std`.
   Its value is in the unit of the quantity it belongs to.
 - `sep` says that a `hasParticipant` cell can hold several values separated by `;`.
 - `creator` and `name` are described separately.
   The dotted header `creator.name` combines them, and `name` can be reused in other nested headers.
 
-All fields are described in the [fields of a header] table in the user guide for profiles.
+All fields are described in the [fields of a keyword] table in the user guide for profiles.
 
 
 Step 3: Add prefixes and metadata
 ---------------------------------
-The prefixes used in the documentation and headers tables, like `dcterms:` and `emmo:`
+The prefixes used in the documentation and keywords tables, like `dcterms:` and `emmo:`
 must be defined in a *prefixes* table:
 
 | prefix  | namespace                  | options                           | comment                        |
@@ -123,22 +125,23 @@ The options are arguments to [tripper.Namespace], written as `key=value` pairs s
 
 The `comment` column is optional and is only for humans.
 
-Finally, an *about* table holds metadata for the profile as keyword-value pairs:
+Finally, a *profile_metadata* table holds metadata for the profile as key-value pairs.
+It has no header row, just one key and one value in each row:
 
-| keyword     | value                                |
+|             |                                      |
 |-------------|--------------------------------------|
 | iri         | https://example.com/profiles/density |
 | title       | Density measurement profile          |
 | version     | 0.1.0                                |
 | emmoVersion | registry                             |
 
-An full list and explanation of the known keywords in *about* can be found [here][keys in about].
+A full list and explanation of the known keys can be found in the [profile metadata] section of the user guide.
 
 The three tables can be stored in two ways:
 
-- **Excel**: Put the tables in sheets named `about`, `prefixes` and `headers`.
+- **Excel**: Put the tables in sheets named `profile_metadata`, `prefixes` and `keywords`.
   Sheets with your documentation tables may follow in the same workbook.
-- **CSV**: Put the tables in the files `about.csv`, `prefixes.csv` and `headers.csv` in a directory.
+- **CSV**: Put the tables in the files `profile_metadata.csv`, `prefixes.csv` and `keywords.csv` in a directory.
   CSV files are easy to review in pull requests and are rendered as tables on GitHub.
   The profile of this tutorial is available in the [docs/examples/density/] directory.
 
@@ -146,7 +149,7 @@ The three tables can be stored in two ways:
 > **Documentation tables can be stored together with the profile.**
 > An Excel workbook with a profile may have additional sheets with one or more documentation tables.
 > Likewise, the directory with the CSV files of a profile may contain additional CSV files with documentation tables.
-> The profile only reads the sheets or files `about`, `prefixes` and `headers`, and ignores the rest.
+> The profile only reads the sheets or files `profile_metadata`, `prefixes` and `keywords`, and ignores the rest.
 
 
 Step 4: Validate the profile and the documentation table
@@ -191,15 +194,15 @@ $ datadoc add --profile density/ measurement.csv --dump measurement.ttl
 The generated file [measurement.ttl] now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. `emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a` for `emmo:hasParticipant`.
 The table is validated against the profile before anything is added to the triplestore.
 
-For an Excel workbook with the sheets `about`, `prefixes` and `headers`, `--profile` can be left out.
+For an Excel workbook with the sheets `profile_metadata`, `prefixes` and `keywords`, `--profile` can be left out.
 Use the `--backend` and `--triplestore` options of [datadoc] to add the RDF to a persistent triplestore instead of an in-memory store.
 
 Some things to note about the generated RDF:
 
-- The quantity node for `density` follows the EMMO version given by `emmoVersion` in *about*.
+- The quantity node for `density` follows the EMMO version given by `emmoVersion` in *profile_metadata*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
 - Labels tell which nested headers belong to the same resource, e.g. `creator[a].name` and `creator[a].@id`.
-- A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
+- A keyword with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
 Step 6: Generate documentation and other artefacts
@@ -218,8 +221,8 @@ $ datadoc profile convert density/ density.json
 
 The generated files are available in [docs/examples/generated/]:
 
-- `doc` generates Markdown documentation of the headers ([density.md]), with an overview table and one section for each header, and a standalone HTML page with all fields in one wide table ([density.html]).
-- `template` generates an empty documentation table in Excel ([measurement.xlsx]), with dropdowns for headers with `choices`, comments with the `usageNote` of each header and highlighted mandatory headers.
+- `doc` generates Markdown documentation of the keywords ([density.md]), with an overview table and one section for each keyword, and a standalone HTML page with all fields in one wide table ([density.html]).
+- `template` generates an empty documentation table in Excel ([measurement.xlsx]), with dropdowns for keywords with `choices`, comments with the `usageNote` of each keyword and highlighted mandatory keywords.
   This is where the users see the documentation, while they fill in data.
 - `shacl` generates SHACL shapes for validating the produced RDF ([shapes.ttl]).
 - `context` generates a JSON-LD context for documentation tables ([context.json]).
@@ -237,9 +240,9 @@ See the [user guide for profiles] for details about what is generated.
 [docs/examples/density/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/density
 [tripper.Namespace]: api_reference/namespace.md#tripper.namespace.Namespace
 [datadoc]: tools/datadoc.md
-[headers table]: #step-2-describe-the-headers
-[fields of a header]: datadoc/profiles.md#headers
-[keys in about]: datadoc/profiles.md#about
+[keywords table]: #step-2-describe-the-keywords
+[fields of a keyword]: datadoc/profiles.md#keywords
+[profile metadata]: datadoc/profiles.md#profile-metadata
 [profile Python tutorial]: profile-python-tutorial.md
 [docs/examples/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples
 [docs/examples/generated/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/generated

@@ -96,9 +96,9 @@ def test_markdown_escaping():
     """Pipes and HTML in field values don't break the Markdown tables."""
     profile = Profile(
         [
-            {"header": "@id"},
+            {"keyword": "@id"},
             {
-                "header": "file",
+                "keyword": "file",
                 "description": "A <data> file",
                 "mapsTo": "dcat:downloadURL",
                 "propertyType": "data",
@@ -118,7 +118,7 @@ def test_markdown_escaping():
 
     page = generate_html(profile)
     assert page.startswith("<!DOCTYPE html>")
-    assert '<tr id="header-file" class="optional">' in page
+    assert '<tr id="keyword-file" class="optional">' in page
     assert "<code>*.(csv&#124;xlsx)</code>" in page
 
 
@@ -126,16 +126,16 @@ def test_anchors_are_unique():
     """Headers that give the same slug get unique anchors."""
     profile = Profile(
         [
-            {"header": "@id"},
-            {"header": "a_b", "mapsTo": "ex:x"},
-            {"header": "a-b", "mapsTo": "ex:y"},
+            {"keyword": "@id"},
+            {"keyword": "a_b", "mapsTo": "ex:x"},
+            {"keyword": "a-b", "mapsTo": "ex:y"},
         ],
         prefixes={"ex": "http://example.com/"},
         units=False,
     )
     md = generate_markdown(profile)
-    assert '<a id="header-a-b"></a>' in md
-    assert '<a id="header-a-b-1"></a>' in md
+    assert '<a id="keyword-a-b"></a>' in md
+    assert '<a id="keyword-a-b-1"></a>' in md
 
 
 # ----------------------------------------------------------------------
@@ -151,7 +151,7 @@ def test_template(profile, tmp_path):
     assert wb.sheetnames == ["data"]
     ws = wb["data"]
     headers = [c.value for c in ws[1]]
-    assert headers == list(profile.headers)
+    assert headers == list(profile.keywords)
     assert ws.max_row == 1  # no data rows
 
     cells = dict(zip(headers, ws[1]))
@@ -180,9 +180,9 @@ def test_template_options(tmp_path):
     choices = [f"value number {i}" for i in range(30)]
     profile = Profile(
         [
-            {"header": "@id"},
+            {"keyword": "@id"},
             {
-                "header": "keyword",
+                "keyword": "keyword",
                 "description": "A keyword.",
                 "usageNote": "Use lower case.",
                 "mapsTo": "ex:keyword",
@@ -190,7 +190,7 @@ def test_template_options(tmp_path):
                 "choices": choices,
                 "sep": ";",
             },
-            {"header": "title", "mapsTo": "ex:title", "propertyType": "data"},
+            {"keyword": "title", "mapsTo": "ex:title", "propertyType": "data"},
         ],
         prefixes={"ex": "http://example.com/"},
         units=False,
@@ -235,7 +235,12 @@ def test_template_include_profile(profile, tmp_path):
     wb = generate_template(
         profile, headers=HEADERS, include_profile=True, sheet="boxes"
     )
-    assert wb.sheetnames == ["boxes", "about", "prefixes", "headers"]
+    assert wb.sheetnames == [
+        "boxes",
+        "profile_metadata",
+        "prefixes",
+        "keywords",
+    ]
     ws = wb["boxes"]
     for row in ROWS:
         ws.append(row)
@@ -372,15 +377,15 @@ def test_shacl_targets():
     """Target classes from @type and a warning if there are none."""
     profile = Profile(
         [
-            {"header": "@id"},
+            {"keyword": "@id"},
             {
-                "header": "@type",
+                "keyword": "@type",
                 "default": "ex:A",
                 "choices": ["ex:A", "ex:B"],
             },
-            {"header": "cls", "mapsTo": "ex:p", "range": "owl:Class"},
+            {"keyword": "cls", "mapsTo": "ex:p", "range": "owl:Class"},
             {
-                "header": "both",
+                "keyword": "both",
                 "mapsTo": "ex:q",
                 "propertyType": "data",
                 "pattern": "##",
@@ -393,7 +398,7 @@ def test_shacl_targets():
     )
     g = graph(generate_shacl(profile))
     (shape,) = g.subjects(rdflib.RDF.type, SH.NodeShape)
-    assert isinstance(shape, rdflib.BNode)  # no iri in about
+    assert isinstance(shape, rdflib.BNode)  # no iri in profile_metadata
     assert set(g.objects(shape, SH.targetClass)) == {
         rdflib.URIRef("http://example.com/A"),
         rdflib.URIRef("http://example.com/B"),
@@ -403,7 +408,7 @@ def test_shacl_targets():
     patterns = {str(p) for p in g.objects(None, SH.pattern)}
     assert patterns == {"^([0-9][0-9])$", "^(1.)$"}
 
-    del profile.headers["@type"]
+    del profile.keywords["@type"]
     with pytest.warns(ProfileWarning, match="no target class"):
         generate_shacl(profile)
 
@@ -412,8 +417,8 @@ def test_shacl_inverse():
     """Inverse headers give an inverse path."""
     profile = Profile(
         [
-            {"header": "@id"},
-            {"header": "part", "mapsTo": "ex:hasPart", "inverse": True},
+            {"keyword": "@id"},
+            {"keyword": "part", "mapsTo": "ex:hasPart", "inverse": True},
         ],
         prefixes={"ex": "http://example.com/"},
         units=False,
@@ -522,14 +527,14 @@ def test_r2rml_templates():
     pytest.importorskip("pint")
     profile = Profile(
         [
-            {"header": "@id", "iri": "https://example.com/{x}/{}"},
-            {"header": "@type", "default": "ex:Box"},
-            {"header": "title", "mapsTo": "ex:title", "range": "@en"},
-            {"header": "part", "mapsTo": "ex:hasPart", "inverse": True},
-            {"header": "mass", "mapsTo": "ex:mass", "unit": "kg"},
+            {"keyword": "@id", "iri": "https://example.com/{x}/{}"},
+            {"keyword": "@type", "default": "ex:Box"},
+            {"keyword": "title", "mapsTo": "ex:title", "range": "@en"},
+            {"keyword": "part", "mapsTo": "ex:hasPart", "inverse": True},
+            {"keyword": "mass", "mapsTo": "ex:mass", "unit": "kg"},
         ],
         prefixes={"ex": "http://example.com/"},
-        about={"emmoVersion": "1.0.0"},
+        profile_metadata={"emmoVersion": "1.0.0"},
     )
     with pytest.warns(ProfileWarning, match=r"part \(inverse\)"):
         g = graph(generate_r2rml(profile, "my boxes", base="http://ex.org/"))
@@ -568,21 +573,21 @@ def test_shacl_choices():
 
     profile = Profile(
         [
-            {"header": "@type", "default": "ex:A"},
+            {"keyword": "@type", "default": "ex:A"},
             {
-                "header": "lang",
+                "keyword": "lang",
                 "mapsTo": "ex:lang",
                 "range": "@en",
                 "choices": ["red", "blue"],
             },
             {
-                "header": "num",
+                "keyword": "num",
                 "mapsTo": "ex:num",
                 "range": "xsd:integer",
                 "choices": ["1", "2"],
             },
             {
-                "header": "plain",
+                "keyword": "plain",
                 "mapsTo": "ex:plain",
                 "propertyType": "data",
                 "choices": ["x"],
@@ -614,17 +619,17 @@ def test_r2rml_unsupported():
     """Test that unsupported headers are reported."""
     profile = Profile(
         [
-            {"header": "@id"},
-            {"header": "nomap"},
+            {"keyword": "@id"},
+            {"keyword": "nomap"},
             {
-                "header": "kw",
+                "keyword": "kw",
                 "mapsTo": "ex:kw",
                 "propertyType": "data",
                 "sep": ";",
             },
-            {"header": "part", "mapsTo": "ex:hasPart", "inverse": True},
-            {"header": "cls", "mapsTo": "ex:cls", "range": "owl:Class"},
-            {"header": "len", "mapsTo": "ex:len", "unit": "furlong"},
+            {"keyword": "part", "mapsTo": "ex:hasPart", "inverse": True},
+            {"keyword": "cls", "mapsTo": "ex:cls", "range": "owl:Class"},
+            {"keyword": "len", "mapsTo": "ex:len", "unit": "furlong"},
         ],
         prefixes={"ex": "http://example.com/"},
         units=False,
@@ -652,9 +657,9 @@ def test_template_include_profile_with_choices():
     choices = [f"value number {i}" for i in range(30)]  # too long for inline
     profile = Profile(
         [
-            {"header": "@id"},
+            {"keyword": "@id"},
             {
-                "header": "colour",
+                "keyword": "colour",
                 "mapsTo": "ex:colour",
                 "propertyType": "data",
                 "choices": choices,
@@ -664,4 +669,10 @@ def test_template_include_profile_with_choices():
         units=False,
     )
     wb = generate_template(profile, include_profile=True)
-    assert wb.sheetnames == ["data", "about", "prefixes", "headers", "choices"]
+    assert wb.sheetnames == [
+        "data",
+        "profile_metadata",
+        "prefixes",
+        "keywords",
+        "choices",
+    ]

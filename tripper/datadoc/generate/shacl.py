@@ -32,7 +32,7 @@ if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
     from typing import Optional
 
-    from tripper.datadoc.profile import Header, Profile
+    from tripper.datadoc.profile import Keyword, Profile
     from tripper.triplestore import Triplestore
 
 
@@ -66,8 +66,8 @@ def generate_shacl(
             emitted if no target class can be found, since the shape
             then doesn't apply to anything.
         shape: IRI of the node shape.  The default is the IRI of the
-            profile (`iri` in *about*) followed by `#shape`, or a blank
-            node if the profile has no IRI.
+            profile (`iri` in *profile_metadata*) followed by `#shape`,
+            or a blank node if the profile has no IRI.
 
     Returns:
         The triplestore with the shapes.
@@ -79,7 +79,7 @@ def generate_shacl(
     gen = _ShaclGenerator(profile)
 
     if target_classes is None:
-        typehdr = profile.headers.get("@type")
+        typehdr = profile.keywords.get("@type")
         target_classes = []
         if typehdr is not None:
             if typehdr.default:
@@ -97,14 +97,16 @@ def generate_shacl(
             ProfileWarning,
         )
 
-    if shape is None and profile.about.get("iri"):
-        shape = f"{profile.expand(str(profile.about['iri']))}#shape"
+    if shape is None and profile.profile_metadata.get("iri"):
+        shape = f"{profile.expand(str(profile.profile_metadata['iri']))}#shape"
     root = gen.node_shape(None, shape)
     gen.b.add(root, RDF.type, SH.NodeShape)
     for target in targets:
         gen.b.add(root, SH.targetClass, target)
-    if profile.about.get("title"):
-        gen.b.add(root, RDFS.label, Literal(str(profile.about["title"])))
+    if profile.profile_metadata.get("title"):
+        gen.b.add(
+            root, RDFS.label, Literal(str(profile.profile_metadata["title"]))
+        )
 
     for prefix, ns in profile.prefixes.items():
         ts.bind(prefix, str(ns))
@@ -127,7 +129,7 @@ class _ShaclGenerator:
         the documented resources) and return it."""
         s = s or self.b.bnode()
         prefix = f"{path}." if path else ""
-        for name, hdr in self.profile.headers.items():
+        for name, hdr in self.profile.keywords.items():
             if not name.startswith(prefix):
                 continue
             rest = name[len(prefix) :]
@@ -137,7 +139,7 @@ class _ShaclGenerator:
                 self.b.add(s, SH.property, ps)
         return s
 
-    def property_shapes(self, name: str, hdr: "Header") -> "list[str]":
+    def property_shapes(self, name: str, hdr: "Keyword") -> "list[str]":
         """Return the property shapes for header `hdr`."""
         profile = self.profile
         b = self.b
@@ -198,7 +200,7 @@ class _ShaclGenerator:
             props.append((SH.pattern, Literal(patterns.pop(0))))
 
         if kind == "iri" and any(
-            n.startswith(f"{name}.") for n in profile.headers
+            n.startswith(f"{name}.") for n in profile.keywords
         ):
             props.append((SH.node, self.node_shape(name)))
 
@@ -217,7 +219,7 @@ class _ShaclGenerator:
             )
         return shapes
 
-    def choices(self, hdr: "Header", kind: str) -> list:
+    def choices(self, hdr: "Keyword", kind: str) -> list:
         """Return the choices of `hdr` as RDF terms."""
         from tripper.datadoc.profile import _literal
 

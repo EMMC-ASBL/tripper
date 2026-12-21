@@ -31,7 +31,7 @@ from urllib.parse import quote
 
 from tripper.datadoc.errors import ProfileWarning
 from tripper.datadoc.generate._utils import TripleBuilder
-from tripper.datadoc.profile import Header, QuantityValue
+from tripper.datadoc.profile import Keyword, QuantityValue
 from tripper.literal import Literal
 from tripper.namespace import RDF, RDFS, XSD, Namespace
 from tripper.utils import is_uri
@@ -86,7 +86,7 @@ def generate_r2rml(
     if ts is None:
         ts = Triplestore("rdflib")
     gen = _R2RMLGenerator(profile, table, columns or {}, base)
-    gen.generate(list(headers) if headers else list(profile.headers))
+    gen.generate(list(headers) if headers else list(profile.keywords))
 
     if gen.unsupported:
         msg = "; ".join(f"{h} ({reason})" for h, reason in gen.unsupported)
@@ -128,7 +128,7 @@ class _R2RMLGenerator:
         b.add(self.tmap, RDF.type, RR.TriplesMap)
         b.add(self.tmap, RR.logicalTable, self.logical_table())
 
-        idhdr = profile.headers.get("@id", Header("@id"))
+        idhdr = profile.keywords.get("@id", Keyword("@id"))
         subject = b.node([self.term_map("@id", idhdr)])
         b.add(self.tmap, RR.subjectMap, subject)
 
@@ -137,7 +137,7 @@ class _R2RMLGenerator:
             if name == "@id":
                 continue
             if name == "@type":
-                hdr = profile.headers.get("@type", Header("@type"))
+                hdr = profile.keywords.get("@type", Keyword("@type"))
                 if hdr.default:
                     cls = profile.resolve_iri(profile.expand(hdr.default))
                     b.add(subject, RR["class"], cls)
@@ -156,8 +156,8 @@ class _R2RMLGenerator:
         """Add a predicate-object map for `header`."""
         profile = self.profile
         b = self.b
-        hdr = profile.get_header(header)
-        name = hdr.header
+        hdr = profile.get_keyword(header)
+        name = hdr.keyword
         reason = None
         if "." in name and not is_uri(name):
             reason = "nested header"
@@ -192,7 +192,7 @@ class _R2RMLGenerator:
                 b.add(objmap, RR.datatype, datatype)
         self.add_pom(self.tmap, predicate, objmap)
 
-    def quantity(self, header: str, hdr: "Header") -> "Optional[str]":
+    def quantity(self, header: str, hdr: "Keyword") -> "Optional[str]":
         """Add triples maps for the quantity node of `header` and return
         the object map referring to it.
 
@@ -260,7 +260,7 @@ class _R2RMLGenerator:
         pom = self.b.node([(RR.predicate, predicate), (RR.objectMap, objmap)])
         self.b.add(tmap, RR.predicateObjectMap, pom)
 
-    def term_map(self, header: str, hdr: "Header") -> tuple:
+    def term_map(self, header: str, hdr: "Keyword") -> tuple:
         """Return the `(rr:column, ...)` or `(rr:template, ...)` pair for
         a column."""
         if hdr.iri:
