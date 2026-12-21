@@ -656,10 +656,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#headers" class="md-nav__link">
+  <a href="#examples-of-use-cases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Headers
+        Examples of use cases
       
     </span>
   </a>
@@ -667,43 +667,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#labels" class="md-nav__link">
+  <a href="#complete-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Labels
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#bracket-options" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Bracket options
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nested-headers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Nested headers
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#reading-and-saving-tables" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Reading and saving tables
+        Complete example
       
     </span>
   </a>
@@ -712,17 +679,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#generating-rdf" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Generating RDF
-      
-    </span>
-  </a>
   
 </li>
       
@@ -2469,10 +2425,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#headers" class="md-nav__link">
+  <a href="#examples-of-use-cases" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Headers
+        Examples of use cases
       
     </span>
   </a>
@@ -2480,43 +2436,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#labels" class="md-nav__link">
+  <a href="#complete-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Labels
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#bracket-options" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Bracket options
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#nested-headers" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Nested headers
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#reading-and-saving-tables" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Reading and saving tables
+        Complete example
       
     </span>
   </a>
@@ -2525,17 +2448,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#generating-rdf" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Generating RDF
-      
-    </span>
-  </a>
   
 </li>
       
@@ -2622,7 +2534,8 @@ In addition to add a <code>@context</code> field, this function also adds some i
 <span class="p">}</span>
 </code></pre></div>
 </div>
-<p>You can use <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.store">store()</a> to save this documentation to a triplestore, with the prefixes defined above:</p>
+<p>You can use <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.store">store()</a> to save this documentation to a triplestore.
+Since the prefixes "sem" and "kb" are not included in the <a href="../prefixes/">Predefined prefixes</a>, they are have to be provided explicitly.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper</span><span class="w"> </span><span class="kn">import</span> <span class="n">Triplestore</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc</span><span class="w"> </span><span class="kn">import</span> <span class="n">store</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">ts</span> <span class="o">=</span> <span class="n">Triplestore</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"rdflib"</span><span class="p">)</span>
@@ -2684,69 +2597,46 @@ Saving <a href="https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/m
 <span class="p">{</span><span class="s1">'@context'</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">},</span> <span class="s1">'@graph'</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span> <span class="o">...</span><span class="p">}</span>
 </code></pre></div>
 <h2 id="documenting-as-table">Documenting as table<a class="headerlink" href="#documenting-as-table" title="Permanent link">&para;</a></h2>
-<p>The <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a> class can be used to document multiple resources as rows in a <em>documentation table</em>.
-Each row describes one resource, and each column one of its properties.
-The labels in the first row are the <em>headers</em>.
-A documentation table holds metadata, not the data itself.</p>
-<p>The following table, from the <a href="../../profile-tutorial/">profile tutorial</a>, documents the density measurement of a beer with a hydrometer (also available as <a href="../../examples/measurement.csv">measurement.csv</a>):</p>
-<table>
-<thead>
-<tr>
-<th>@id</th>
-<th>@type</th>
-<th>hasParticipant</th>
-<th>density</th>
-<th>density.std</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>kb:beer</td>
-<td>emmo:Liquid</td>
-<td></td>
-<td>1052</td>
-<td>5</td>
-</tr>
-<tr>
-<td>kb:hydrometer</td>
-<td>emmo:MeasuringInstrument</td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-<tr>
-<td>kb:measurement</td>
-<td>emmo:Measurement</td>
-<td>kb:beer; kb:hydrometer</td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
-<p>Each header refers to one or more <em>keywords</em>, which tell what the column means.
-The keywords are defined either in a <a href="../profiles/">profile</a> or in a JSON-LD context (the <a href="../keywords/">predefined keywords</a> or a custom context).
-In the example above, the profile says that <code>hasParticipant</code> may hold several values, that <code>density</code> is given in kg/m³, and that <code>std</code> (in <code>density.std</code>) is the standard deviation.
-See the profile tutorial for the RDF that the table produces.</p>
-<h3 id="headers">Headers<a class="headerlink" href="#headers" title="Permanent link">&para;</a></h3>
-<p>A header has the following syntax (inspired by URL options):</p>
+<p>The <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a> class can be used to document multiple resources as rows in a table.</p>
+<p>The table must have a header row with defined keywords (either <a href="../keywords/">predefined</a> or provided with a custom context).
+Tripper allows multiple columns with the same keyword in the header.
+Nested fields may be specified as dot-separated keywords.
+Ex: <code>distribution.downloadURL</code>.</p>
+<p>A header that is not defined in the context raises an <code>InvalidKeywordError</code>.
+The exception is headers that are real IRIs, which are accepted even if they are not defined in the context.</p>
+<p>Tables are read and written with <a href="https://github.com/MaterialsCommons/tablestack">tablestack</a>, which requires Python 3.11 or newer.
+CSV and Excel files can be parsed with <code>TableDoc.parse_csv()</code> and <code>TableDoc.parse_excel()</code>.
+To convert between a TableDoc and a tablestack <code>Table</code>, use <code>TableDoc.fromtable()</code> and <code>TableDoc.astable()</code>.
+The latter makes it possible to write the table to any format supported by tablestack, e.g. <code>td.astable().write("datasets.xlsx")</code>.
+This includes full IRIs (e.g. <code>http://example.com/myproperty</code>) and prefixed names whose prefix is known to the context (e.g. <code>dcterms:myproperty</code>, or <code>ex:prop</code> if <code>ex</code> is provided with the <code>prefixes</code> argument).
+A prefixed name with an unknown prefix raises an <code>InvalidKeywordError</code>.</p>
+<p>The header keyword(s) may be followed by an optional square bracket with the following syntax (inspired by URL options):</p>
 <div class="language-text highlight"><pre><span></span><code>name[label?key1=value1&amp;key2=value2]
 </code></pre></div>
 <p>where</p>
 <ul>
-<li><code>name</code>: a keyword, or a dotted path of keywords (see <a href="#nested-headers">Nested headers</a>). (<em>required</em>)</li>
-<li><code>label</code>: an optional label (see <a href="#labels">Labels</a>).
-  It may be any string that does not contain <code>?</code>, <code>=</code> or <code>]</code>.</li>
-<li><code>key=value</code>: optional <em>bracket options</em> (see <a href="#bracket-options">Bracket options</a>).
-  The key should be a valid Python identifier and the value should not contain <code>&amp;</code> or <code>]</code>.</li>
+<li><code>name</code>: is the column name that is mapped to a keyword (or set of dot-separated keywords) defined in the JSON-LD context. (<em>required</em>)
+  The only formal requirement is that it cannot contain a begin brace ([), but it might be wise to be more strict.</li>
+<li><code>label</code>: is a label for the column.
+  It is used to make the column unique or to group related columns.
+  The only formal requirement is that is cannot contain a question mark (?) or equal sign (=), but it is probably wise to be more strict.
+  A digit should be allowed.</li>
+<li><code>key</code>: a key identifying an option for the column.
+  Should be a valid C or Python identifier (regex: <code>[_a-zA-Z][_a-zA-Z0-9]*</code>).</li>
+<li><code>value</code>: the value of a key.
+  Should not contain (unescaped) ampersand (&amp;) or end braces (]).</li>
 </ul>
-<p>The question mark may be left out when there is no label, e.g. <code>keyword[sep=|]</code>.
-Without a question mark, the brackets contain options if they contain <code>=</code>, otherwise a label.
-In a dotted header, each name may have a label, but only the brackets at the end of the header may contain options, e.g. <code>density[a].std[unit=g/cm3]</code>.</p>
-<p>The keywords in a header must be defined in the profile or the context, be a full IRI (e.g. <code>http://example.com/myproperty</code>) or be a CURIE with a known prefix (e.g. <code>dcterms:myproperty</code>, or <code>ex:prop</code> if <code>ex</code> is provided with the <code>prefixes</code> argument).
-Otherwise it is an error (with a context, an <code>InvalidKeywordError</code> is raised).
-With a profile, full IRIs and CURIEs not described in the profile produce literals.</p>
-<h3 id="labels">Labels<a class="headerlink" href="#labels" title="Permanent link">&para;</a></h3>
-<p>A label makes headers unique, e.g. for use with pandas:</p>
+<p>Currently recognised keys:</p>
+<ul>
+<li><strong><code>unit</code></strong>: A unit symbol. All numbers in this column have this unit.</li>
+<li><strong><code>sep</code></strong>: Separator character. A common user request when you have multiple values for a column, is to be able to provide multiple values in a single cell, instead of duplicating the column. This option makes it possible to specify a separator character that can be used in this column.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The syntax for the square brackets is currently experimental and may change in the future.</p>
+</div>
+<h3 id="examples-of-use-cases">Examples of use cases<a class="headerlink" href="#examples-of-use-cases" title="Permanent link">&para;</a></h3>
+<p>Ensure that columns are unique (e.g. for use with pandas):</p>
 <table>
 <thead>
 <tr>
@@ -2763,7 +2653,7 @@ With a profile, full IRIs and CURIEs not described in the profile produce litera
 </tr>
 </tbody>
 </table>
-<p>Labels also group related columns of nested resources (see <a href="#nested-headers">Nested headers</a>):</p>
+<p>Grouping of columns (e.g. for DLite datamodels):</p>
 <table>
 <thead>
 <tr>
@@ -2784,18 +2674,7 @@ With a profile, full IRIs and CURIEs not described in the profile produce litera
 </tr>
 </tbody>
 </table>
-<h3 id="bracket-options">Bracket options<a class="headerlink" href="#bracket-options" title="Permanent link">&para;</a></h3>
-<p>Bracket options override fields of the keyword for one documentation table only.
-The following options are recognised:</p>
-<ul>
-<li><strong><code>unit</code></strong>: A unit symbol. All numbers in the column have this unit.</li>
-<li><strong><code>sep</code></strong>: A separator, which allows several values in one cell instead of duplicating the column.</li>
-<li><strong><code>strip</code></strong>: Whether to strip leading and trailing whitespace from the values.</li>
-<li><strong><code>conformance</code></strong>: Whether the column is mandatory, recommended or optional.</li>
-</ul>
-<p>With a profile, all four options are supported (see the <a href="../profiles/#keywords">fields of a keyword</a>).
-With a JSON-LD context, only <code>sep</code> is currently applied.</p>
-<p>Specifying a unit:</p>
+<p>Specifying unit:</p>
 <table>
 <thead>
 <tr>
@@ -2829,7 +2708,7 @@ With a JSON-LD context, only <code>sep</code> is currently applied.</p>
 </tr>
 </tbody>
 </table>
-<p>Combining a label (<code>temsample</code>) and a unit:</p>
+<p>Combining label ('temsample') and unit ('unit=mm'):</p>
 <table>
 <thead>
 <tr>
@@ -2846,10 +2725,26 @@ With a JSON-LD context, only <code>sep</code> is currently applied.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="nested-headers">Nested headers<a class="headerlink" href="#nested-headers" title="Permanent link">&para;</a></h3>
-<p>A dotted header like <code>distribution.downloadURL</code> describes a nested resource.
-It refers to two keywords, <code>distribution</code> and <code>downloadURL</code>.
-For example, the table</p>
+<p>Same as above, but with sample being a blank node (labeled 'temsample') with property <code>diameter</code> (with unit mm).
+In this case, we put the label on the <code>hasSample</code> property and the unit on the <code>diameter</code> property:</p>
+<table>
+<thead>
+<tr>
+<th>@id</th>
+<th>@type</th>
+<th>hasSample[temsample].diameter[unit=mm]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ex:mydata</td>
+<td>emmo:Dataset</td>
+<td>3.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="complete-example">Complete example<a class="headerlink" href="#complete-example" title="Permanent link">&para;</a></h3>
+<p>For example, the table</p>
 <table>
 <thead>
 <tr>
@@ -2871,32 +2766,13 @@ For example, the table</p>
 <p>corresponds to the following turtle representation:</p>
 <div class="language-turtle highlight"><pre><span></span><code><span class="p">:</span><span class="nt">a</span> <span class="nn">dcat</span><span class="p">:</span><span class="nt">distribution</span> <span class="p">[</span>
     <span class="kt">a</span> <span class="nn">dcat</span><span class="p">:</span><span class="nt">Distribution</span> <span class="p">;</span>
-    <span class="nn">dcat</span><span class="p">:</span><span class="nt">downloadURL</span> <span class="s">"http://example.com/a.txt"</span> <span class="p">]</span> <span class="p">.</span>
+    <span class="err">downloadURL</span> <span class="s">"http://example.com/a.txt"</span> <span class="p">]</span> <span class="p">.</span>
 
 <span class="p">:</span><span class="nt">b</span> <span class="nn">dcat</span><span class="p">:</span><span class="nt">distribution</span> <span class="p">[</span>
     <span class="kt">a</span> <span class="nn">dcat</span><span class="p">:</span><span class="nt">Distribution</span> <span class="p">;</span>
-    <span class="nn">dcat</span><span class="p">:</span><span class="nt">downloadURL</span> <span class="s">"http://example.com/b.txt"</span> <span class="p">]</span> <span class="p">.</span>
+    <span class="err">downloadURL</span> <span class="s">"http://example.com/b.txt"</span> <span class="p">]</span> <span class="p">.</span>
 </code></pre></div>
-<p>The following rules apply:</p>
-<ul>
-<li>The range of the parent keyword gives the type of the nested resource.</li>
-<li>A nested resource is a blank node unless an <code>@id</code> is given (e.g. <code>distribution.@id</code>).</li>
-<li>Nested headers with the same parents and the same labels belong to the same node.
-  For example, <code>density[a].std</code> and <code>density[a].@id</code> describe one density quantity, while <code>density[b].std</code> describes another.
-  Likewise, <code>hasSample[temsample].diameter[unit=mm]</code> puts the label on the sample and the unit on its diameter.</li>
-<li>The conformance of a nested header applies only when its parent exists (requires a profile).</li>
-<li>Nested headers of a header with a unit are added to its quantity node (requires a profile).
-  For example, with a <code>std</code> keyword mapped to <code>emmo:standardUncertainty</code>, <code>density.std</code> gives the standard deviation of the density, in the unit of the density.
-  Labels connect them if there are several densities, e.g. <code>density[a]</code> and <code>density[a].std</code>.
-  It is an error to fill in <code>density.std</code> without exactly one value for <code>density</code>.</li>
-</ul>
-<h3 id="reading-and-saving-tables">Reading and saving tables<a class="headerlink" href="#reading-and-saving-tables" title="Permanent link">&para;</a></h3>
-<p>Tables are read and written with <a href="https://github.com/MaterialsCommons/tablestack">tablestack</a>, which requires Python 3.11 or newer.
-CSV and Excel files can be parsed with <code>TableDoc.parse_csv()</code> and <code>TableDoc.parse_excel()</code>.
-To convert between a TableDoc and a tablestack <code>Table</code>, use <code>TableDoc.fromtable()</code> and <code>TableDoc.astable()</code>.
-The latter makes it possible to write the table to any format supported by tablestack, e.g. <code>td.astable().write("datasets.xlsx")</code>.</p>
-<p>With a profile, pass it with the <code>profile</code> argument (see <a href="../profiles/#generating-rdf">Generating RDF</a>).
-The example below instead uses a JSON-LD context to save all datasets listed in the CSV file <a href="https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.csv">semdata.csv</a> to a triplestore.</p>
+<p>The below example shows how to save all datasets listed in the CSV file <a href="https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.csv">semdata.csv</a> to a triplestore.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc</span><span class="w"> </span><span class="kn">import</span> <span class="n">TableDoc</span>
 
 <span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_context</span>
@@ -2941,41 +2817,6 @@ The example below instead uses a JSON-LD context to save all datasets listed in 
 Without this step, object properties whose values are classes defined in a previously parsed table will silently produce plain triples instead of <code>owl:Restriction</code> nodes.
 See <a href="../customisation/#multi-table-workflows">Multi-table workflows</a> for details and a worked example.</p>
 </blockquote>
-<h2 id="generating-rdf">Generating RDF<a class="headerlink" href="#generating-rdf" title="Permanent link">&para;</a></h2>
-<p>A [documentation table][Documenting as table] is converted to RDF by passing the profile to <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a>:</p>
-<div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="s2">"boxes.xlsx"</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="s2">"wooden_box.json"</span><span class="p">)</span>
-<span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
-</code></pre></div>
-<p>If the workbook has the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>, the profile is read from them and <code>profile</code> can be left out.</p>
-<p>The conversion goes via JSON-LD:</p>
-<ol>
-<li>The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per keyword.
-   The term name is the <code>keyword</code> field.</li>
-<li>Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
-   All cells are processed and checked as described above, and all problems in the table are reported together.</li>
-<li>The dicts are stored with <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.store">store()</a>, with restrictions from [Profile.get_restrictions()].</li>
-</ol>
-<p>Some details:</p>
-<ul>
-<li><strong>Quantities</strong>: A keyword with a <code>unit</code> gives an anonymous instance of the quantity class (the <code>range</code>), with the numerical value and the unit.
-  How the value and unit are represented depends on the EMMO version selected with <code>emmoVersion</code> in <em>profile_metadata</em>.
-  Dimensionless quantities get the unit <code>emmo:UnitOne</code> and, without a range, the type <code>emmo:ISQDimensionlessQuantity</code>.
-  Nested headers, like <code>density.std</code>, add properties to the quantity node.</li>
-<li><strong>Labels</strong>: Terms may be referred to by their labels, like <code>emmo:hasProperty</code> or <code>emmo:Length</code>, if their prefix has label lookup (see <a href="#prefixes">Prefixes</a>).
-  EMMO labels are always resolved.
-  They are resolved to their real IRIs (e.g. <code>emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204</code>), both in the profile fields and in the cell values.
-  [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.</li>
-<li><strong>Nested resources</strong>: The range of the parent keyword gives the type of a nested resource.
-  A nested resource is only created if at least one of its cells is filled.</li>
-<li><strong>Inverse properties</strong>: With <code>inverse=true</code>, the cell value is the subject and the documented resource is the object.</li>
-<li><strong>Classes as values</strong>: For object properties with <code>range=owl:Class</code>, the resource is related to the class with an OWL restriction of type <code>restrictionType</code>.
-  For annotation properties, the class is referred to directly.</li>
-<li><strong>Conformance</strong> is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. <code>length</code> and <code>length[unit=mm]</code>) has a value.
-  Keywords in the profile that are missing in the table are checked as well, and their <code>default</code> is used.</li>
-<li><strong>User context</strong>: A JSON-LD context may be given with the <code>context</code> argument of TableDoc.
-  Headers that are not described in the profile are then accepted if they are defined in the context.
-  The profile takes precedence over the context.</li>
-</ul>
 
 
 
