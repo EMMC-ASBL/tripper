@@ -867,17 +867,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#terminology" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Terminology
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#patterns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -973,6 +962,34 @@
     
   
     Predefined keywords
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminology
   
 
     
@@ -2679,17 +2696,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#terminology" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Terminology
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#patterns" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2728,7 +2734,7 @@
 <blockquote>
 <p><em>This page describes the concepts behind profiles.</em>
 <em>For a hands-on introduction, see the <a href="../../profile-tutorial/">profile tutorial</a> (with the command-line tool) and the <a href="../../profile-python-tutorial/">profile Python tutorial</a>.</em>
-<em>The terms used on this page are defined in the <a href="#terminology">Terminology</a> appendix.</em></p>
+<em>The terms used on this page are defined in the <a href="../terminology/">Terminology</a>.</em></p>
 </blockquote>
 <p>A <em>profile</em> is a single source of truth defining what is expected when documenting resources of various types. It specifies the keywords used to document the resources, including mapping to RDF, the structure of the produced RDF documentation and accepted values.</p>
 <p>Profiles enable validation, by checking that required annotations or properties are present and that values are valid for each relation.</p>
@@ -3187,34 +3193,6 @@ They are listed in a <code>ProfileWarning</code> and in an <code>rdfs:comment</c
 <li>Profiles loaded from a URL are cached, so they also work offline.</li>
 </ul>
 <h2 id="appendix">Appendix<a class="headerlink" href="#appendix" title="Permanent link">&para;</a></h2>
-<h3 id="terminology">Terminology<a class="headerlink" href="#terminology" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>bracket options</strong>: Square brackets appended to a header, written as <code>[label?key1=value1&amp;key2=value2]</code>.
-  They override fields of the keyword for one documentation table only.</li>
-<li><strong>check</strong>: A single test of a value, e.g. against <code>conformance</code>, <code>pattern</code>, <code>regex</code>, <code>choices</code> or <code>maxCount</code>.</li>
-<li><strong>convention</strong>: A rule for how a semantic pattern is expressed in RDF.</li>
-<li><strong>dialect</strong>: A named set of conventions.</li>
-<li><strong>documentation table</strong>: A table that documents data or other resources.
-  Each row describes one resource and each column one of its properties.
-  It holds metadata, not the data itself.</li>
-<li><strong>field</strong>: One attribute in the description of a keyword, such as <code>mapsTo</code> or <code>sep</code>.
-  It is a column in the <em>keywords</em> table.</li>
-<li><strong>header</strong>: The label of a column in a documentation table, e.g. <code>keyword</code>, <code>creator.name</code> or <code>keyword[sep=|]</code>.
-  It refers to a keyword, or to a dotted path of keywords, and may have labels and bracket options.</li>
-<li><strong>keyword</strong>: A term used to document resources, e.g. <code>creator</code> or <code>density</code>.
-  It is described by a row in the <em>keywords</em> table, which tells how it maps to RDF and what values it accepts.</li>
-<li><strong>keywords</strong>: The table describing the keywords of a profile, one keyword per row.</li>
-<li><strong>label</strong>: A string in brackets after a name in a header (e.g. <code>1</code> in <code>@type[1]</code> and <code>a</code> in <code>creator[a].name</code>).
-  It makes headers unique and tells which nested headers belong to the same node.</li>
-<li><strong>prefixes</strong>: Prefix-namespace pairs used in the profile.</li>
-<li><strong>profile</strong>: A single source of truth defining what is expected when documenting resources of various types.
-  It consists of <em>profile_metadata</em>, <em>prefixes</em>, <em>keywords</em> and <em>structure</em>.</li>
-<li><strong>profile_metadata</strong>: Metadata for the profile as key-value pairs.</li>
-<li><strong>semantic pattern</strong>: Something we want to describe that recurs across data, e.g. a quantity with value and unit.</li>
-<li><strong>structure</strong>: Defines the types of documented resources and how they relate to each other (not implemented yet).</li>
-<li><strong>validation</strong>: The whole process of validating a profile, or a documentation table against a profile.
-  It runs all checks and reports all problems together.</li>
-</ul>
 <h3 id="patterns">Patterns<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h3>
 <p>A pattern is a simple alternative to a regular expression.
 The whole value must match.
