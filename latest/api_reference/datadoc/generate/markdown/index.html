@@ -443,34 +443,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../structure-editor/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Structure editor (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2377,10 +2349,10 @@
       <p>Generate Markdown documentation of a profile.</p>
 <p>The documentation has the following parts:</p>
 <ul>
-<li>the title and the <em>about</em> metadata of the profile</li>
+<li>the title and the <em>profile_metadata</em> of the profile</li>
 <li>the prefixes</li>
-<li>an overview table with the most important fields of each header</li>
-<li>one section per header with all its fields</li>
+<li>an overview table with the most important fields of each keyword</li>
+<li>one section per keyword with all its fields</li>
 </ul>
 <p>Table cells are written with inline HTML (<code>&lt;code&gt;</code> and character
 references for <code>|</code>), so that the output renders the same with GitHub
@@ -2471,14 +2443,19 @@ If given, the documentation refers to it.</p></td>
 <span class="sd">    """</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"# </span><span class="si">{</span><span class="n">title</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
 
-    <span class="n">about</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">about</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"title"</span><span class="p">}</span>
-    <span class="n">description</span> <span class="o">=</span> <span class="n">about</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">profile_metadata</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"title"</span>
+    <span class="p">}</span>
+    <span class="n">description</span> <span class="o">=</span> <span class="n">metadata</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">description</span><span class="p">:</span>
         <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">description</span><span class="p">),</span> <span class="s2">""</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">about</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">metadata</span><span class="p">:</span>
         <span class="n">lines</span> <span class="o">+=</span> <span class="n">_table</span><span class="p">(</span>
             <span class="p">[</span><span class="s2">"Key"</span><span class="p">,</span> <span class="s2">"Value"</span><span class="p">],</span>
-            <span class="p">[[</span><span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">k</span><span class="p">),</span> <span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">v</span><span class="p">)]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">about</span><span class="o">.</span><span class="n">items</span><span class="p">()],</span>
+            <span class="p">[</span>
+                <span class="p">[</span><span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">k</span><span class="p">),</span> <span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">v</span><span class="p">)]</span>
+                <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">metadata</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">],</span>
         <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">profile</span><span class="o">.</span><span class="n">prefixes</span><span class="p">:</span>
@@ -2492,16 +2469,16 @@ If given, the documentation refers to it.</p></td>
         <span class="p">)</span>
 
     <span class="n">seen</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">anchors</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">anchor</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">headers</span><span class="p">}</span>
+    <span class="n">anchors</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">anchor</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="p">}</span>
 
-    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"## Headers"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
+    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"## Keywords"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">html_link</span><span class="p">:</span>
         <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span>
             <span class="sa">f</span><span class="s2">"All fields are also shown in [one table](</span><span class="si">{</span><span class="n">html_link</span><span class="si">}</span><span class="s2">)."</span><span class="p">,</span>
             <span class="s2">""</span><span class="p">,</span>
         <span class="p">]</span>
     <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">d</span> <span class="o">=</span> <span class="n">hdr</span><span class="o">.</span><span class="n">asdict</span><span class="p">()</span>
         <span class="n">d</span><span class="p">[</span><span class="s2">"conformance"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span>
         <span class="n">row</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'&lt;a href="#</span><span class="si">{</span><span class="n">anchors</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="si">}</span><span class="s1">"&gt;&lt;code&gt;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">&lt;/code&gt;&lt;/a&gt;'</span><span class="p">]</span>
@@ -2509,8 +2486,8 @@ If given, the documentation refers to it.</p></td>
         <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
     <span class="n">lines</span> <span class="o">+=</span> <span class="n">_table</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">OVERVIEW_FIELDS</span><span class="p">),</span> <span class="n">rows</span><span class="p">)</span>
 
-    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"## Header details"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"## Keyword details"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">d</span> <span class="o">=</span> <span class="n">hdr</span><span class="o">.</span><span class="n">asdict</span><span class="p">()</span>
         <span class="n">d</span><span class="p">[</span><span class="s2">"conformance"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span>
         <span class="k">if</span> <span class="s2">"propertyType"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">d</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"@id"</span><span class="p">,</span> <span class="s2">"@type"</span><span class="p">):</span>
@@ -2522,7 +2499,7 @@ If given, the documentation refers to it.</p></td>
         <span class="n">fieldrows</span> <span class="o">=</span> <span class="p">[</span>
             <span class="p">[</span><span class="n">f</span><span class="p">,</span> <span class="n">html_cell</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">v</span><span class="p">)]</span>
             <span class="k">for</span> <span class="n">f</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">f</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"header"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">field_text</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">f</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"keyword"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">field_text</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
         <span class="p">]</span>
         <span class="k">if</span> <span class="n">fieldrows</span><span class="p">:</span>
             <span class="n">lines</span> <span class="o">+=</span> <span class="n">_table</span><span class="p">([</span><span class="s2">"Field"</span><span class="p">,</span> <span class="s2">"Value"</span><span class="p">],</span> <span class="n">fieldrows</span><span class="p">)</span>

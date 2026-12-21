@@ -443,34 +443,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../structure-editor/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Structure editor (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2375,8 +2347,8 @@
     <div class="doc doc-contents first">
 
       <p>Generate a standalone HTML page documenting a profile.</p>
-<p>The page shows the <em>about</em> metadata, the prefixes and all fields of all
-headers in one wide table.  It has no external dependencies.</p>
+<p>The page shows the <em>profile_metadata</em>, the prefixes and all fields of
+all keywords in one wide table.  It has no external dependencies.</p>
 
 
 
@@ -2402,9 +2374,9 @@ headers in one wide table.  It has no external dependencies.</p>
     <div class="doc doc-contents ">
 
       <p>Return a standalone HTML page documenting <code>profile</code>.</p>
-<p>All fields that are used by any header are shown as columns in one
-wide table.  Each row has an id, so that a header can be linked to
-as <code>page.html#header-&lt;name&gt;</code>.</p>
+<p>All fields that are used by any keyword are shown as columns in one
+wide table.  Each row has an id, so that a keyword can be linked to
+as <code>page.html#keyword-&lt;name&gt;</code>.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -2445,9 +2417,9 @@ as <code>page.html#header-&lt;name&gt;</code>.</p>
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">generate_html</span><span class="p">(</span><span class="n">profile</span><span class="p">:</span> <span class="s2">"Profile"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a standalone HTML page documenting `profile`.</span>
 
-<span class="sd">    All fields that are used by any header are shown as columns in one</span>
-<span class="sd">    wide table.  Each row has an id, so that a header can be linked to</span>
-<span class="sd">    as `page.html#header-&lt;name&gt;`.</span>
+<span class="sd">    All fields that are used by any keyword are shown as columns in one</span>
+<span class="sd">    wide table.  Each row has an id, so that a keyword can be linked to</span>
+<span class="sd">    as `page.html#keyword-&lt;name&gt;`.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        profile: The profile to document.</span>
@@ -2468,10 +2440,12 @@ as <code>page.html#header-&lt;name&gt;</code>.</p>
         <span class="sa">f</span><span class="s2">"&lt;h1&gt;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&lt;/h1&gt;"</span><span class="p">,</span>
     <span class="p">]</span>
 
-    <span class="n">about</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">about</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"title"</span><span class="p">}</span>
-    <span class="k">if</span> <span class="n">about</span><span class="p">:</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">profile_metadata</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"title"</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">metadata</span><span class="p">:</span>
         <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"&lt;table&gt;"</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">about</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">metadata</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"&lt;tr&gt;&lt;th&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">))</span><span class="si">}</span><span class="s2">&lt;/th&gt;"</span>
                 <span class="sa">f</span><span class="s2">"&lt;td&gt;</span><span class="si">{</span><span class="n">html_cell</span><span class="p">(</span><span class="s1">''</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="si">}</span><span class="s2">&lt;/td&gt;&lt;/tr&gt;"</span>
@@ -2490,16 +2464,16 @@ as <code>page.html#header-&lt;name&gt;</code>.</p>
 
     <span class="n">names</span> <span class="o">=</span> <span class="n">used_fields</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
     <span class="n">seen</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">out</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"&lt;h2&gt;Headers&lt;/h2&gt;"</span><span class="p">,</span> <span class="s1">'&lt;div class="wide"&gt;'</span><span class="p">,</span> <span class="s2">"&lt;table&gt;"</span><span class="p">]</span>
+    <span class="n">out</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"&lt;h2&gt;Keywords&lt;/h2&gt;"</span><span class="p">,</span> <span class="s1">'&lt;div class="wide"&gt;'</span><span class="p">,</span> <span class="s2">"&lt;table&gt;"</span><span class="p">]</span>
     <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"&lt;tr&gt;"</span> <span class="o">+</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"&lt;th&gt;</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">&lt;/th&gt;"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"&lt;/tr&gt;"</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">header</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">keyword</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">d</span> <span class="o">=</span> <span class="n">hdr</span><span class="o">.</span><span class="n">asdict</span><span class="p">()</span>
         <span class="n">d</span><span class="p">[</span><span class="s2">"conformance"</span><span class="p">]</span> <span class="o">=</span> <span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span>
         <span class="n">cells</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
             <span class="sa">f</span><span class="s1">'&lt;td class="</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">html_cell</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">n</span><span class="p">))</span><span class="si">}</span><span class="s1">&lt;/td&gt;'</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span>
         <span class="p">)</span>
         <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s1">'&lt;tr id="</span><span class="si">{</span><span class="n">anchor</span><span class="p">(</span><span class="n">header</span><span class="p">,</span><span class="w"> </span><span class="n">seen</span><span class="p">)</span><span class="si">}</span><span class="s1">" class="</span><span class="si">{</span><span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span><span class="si">}</span><span class="s1">"&gt;'</span>
+            <span class="sa">f</span><span class="s1">'&lt;tr id="</span><span class="si">{</span><span class="n">anchor</span><span class="p">(</span><span class="n">keyword</span><span class="p">,</span><span class="w"> </span><span class="n">seen</span><span class="p">)</span><span class="si">}</span><span class="s1">" class="</span><span class="si">{</span><span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span><span class="si">}</span><span class="s1">"&gt;'</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">cells</span><span class="si">}</span><span class="s2">&lt;/tr&gt;"</span>
         <span class="p">)</span>
     <span class="n">out</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"&lt;/table&gt;"</span><span class="p">,</span> <span class="s2">"&lt;/div&gt;"</span><span class="p">,</span> <span class="s2">"&lt;/body&gt;"</span><span class="p">,</span> <span class="s2">"&lt;/html&gt;"</span><span class="p">]</span>
