@@ -23,6 +23,10 @@ Several types of output can be generated from a profile, including:
 - a JSON-LD context with prefixes and mappings
 - R2RML mappings for virtualisation of SQL databases
 
+The figure below shows a typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with [TableDoc].
+
+![Working with a profile](../figs/profile-workflow.svg)
+
 This page describes the concepts behind profiles.
 For a hands-on introduction, see the [profile tutorial] (with the command-line tool) and the [profile Python tutorial].
 The terms used on this page are defined in the [Terminology](#terminology) appendix.
