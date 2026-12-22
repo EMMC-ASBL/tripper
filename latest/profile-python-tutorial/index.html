@@ -556,6 +556,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../structure-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structure editor (prototype)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -821,34 +849,6 @@
     
   
     Predefined keywords
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../datadoc/terminology/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Terminology
   
 
     
@@ -2453,7 +2453,7 @@
 <h1 id="profile-python-tutorial-documenting-a-measurement">Profile Python tutorial — documenting a measurement<a class="headerlink" href="#profile-python-tutorial-documenting-a-measurement" title="Permanent link">&para;</a></h1>
 <p>This tutorial shows how the <a href="../profile-tutorial/">profile tutorial</a> can be reproduced from Python.
 It uses the same example: the density of a beer measured with a hydrometer.
-Read steps 1–3 of the <a href="../profile-tutorial/">profile tutorial</a> first, since they introduce the documentation table and the <em>keywords</em>, <em>prefixes</em> and <em>profile_metadata</em> tables of the profile.</p>
+Read steps 1–3 of the <a href="../profile-tutorial/">profile tutorial</a> first, since they introduce the documentation table, the headers table and the prefixes and about tables.</p>
 <p>The table below shows how the <code>datadoc</code> commands of the profile tutorial map to Python:</p>
 <table>
 <thead>
@@ -2514,10 +2514,10 @@ Read steps 1–3 of the <a href="../profile-tutorial/">profile tutorial</a> firs
 <p>Profiles loaded from a URL are cached, so they also work offline.</p>
 <p>In this tutorial we create the profile directly in Python instead.
 A prefix with options is given as a dict with the namespace IRI and the options.
-The keywords are given as a list of dicts, one for each row of the keywords table:</p>
+The headers are given as a list of dicts, one for each row of the headers table:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Profile</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">profile</span> <span class="o">=</span> <span class="n">Profile</span><span class="p">(</span>
-<span class="o">...</span>     <span class="n">profile_metadata</span><span class="o">=</span><span class="p">{</span>
+<span class="o">...</span>     <span class="n">about</span><span class="o">=</span><span class="p">{</span>
 <span class="o">...</span>         <span class="s2">"iri"</span><span class="p">:</span> <span class="s2">"https://example.com/profiles/density"</span><span class="p">,</span>
 <span class="o">...</span>         <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Density measurement profile"</span><span class="p">,</span>
 <span class="o">...</span>         <span class="s2">"version"</span><span class="p">:</span> <span class="s2">"0.1.0"</span><span class="p">,</span>
@@ -2530,27 +2530,27 @@ The keywords are given as a list of dicts, one for each row of the keywords tabl
 <span class="o">...</span>             <span class="s2">"check"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
 <span class="o">...</span>         <span class="p">},</span>
 <span class="o">...</span>     <span class="p">},</span>
-<span class="o">...</span>     <span class="n">keywords</span><span class="o">=</span><span class="p">[</span>
+<span class="o">...</span>     <span class="n">headers</span><span class="o">=</span><span class="p">[</span>
 <span class="o">...</span>         <span class="p">{</span>
-<span class="o">...</span>             <span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"hasParticipant"</span><span class="p">,</span>
+<span class="o">...</span>             <span class="s2">"header"</span><span class="p">:</span> <span class="s2">"hasParticipant"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"mapsTo"</span><span class="p">:</span> <span class="s2">"emmo:hasParticipant"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"sep"</span><span class="p">:</span> <span class="s2">";"</span><span class="p">,</span>
 <span class="o">...</span>         <span class="p">},</span>
 <span class="o">...</span>         <span class="p">{</span>
-<span class="o">...</span>             <span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"density"</span><span class="p">,</span>
+<span class="o">...</span>             <span class="s2">"header"</span><span class="p">:</span> <span class="s2">"density"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"mapsTo"</span><span class="p">:</span> <span class="s2">"emmo:hasProperty"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"emmo:Density"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"kg/m3"</span><span class="p">,</span>
 <span class="o">...</span>         <span class="p">},</span>
 <span class="o">...</span>         <span class="p">{</span>
-<span class="o">...</span>             <span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"std"</span><span class="p">,</span>
+<span class="o">...</span>             <span class="s2">"header"</span><span class="p">:</span> <span class="s2">"std"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"mapsTo"</span><span class="p">:</span> <span class="s2">"emmo:standardUncertainty"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"xsd:double"</span><span class="p">,</span>
 <span class="o">...</span>         <span class="p">},</span>
 <span class="o">...</span>     <span class="p">],</span>
 <span class="o">...</span> <span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">profile</span>
-<span class="o">&lt;</span><span class="n">Profile</span> <span class="s1">'Density measurement profile'</span> <span class="k">with</span> <span class="mi">3</span> <span class="n">keywords</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="n">Profile</span> <span class="s1">'Density measurement profile'</span> <span class="k">with</span> <span class="mi">3</span> <span class="n">headers</span><span class="o">&gt;</span>
 </code></pre></div>
 <p>The profile can be saved as JSON, Excel or CSV with <a href="../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="n">profile</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"density.json"</span><span class="p">)</span>
@@ -2559,20 +2559,20 @@ The keywords are given as a list of dicts, one for each row of the keywords tabl
 </code></pre></div>
 <h2 id="step-4a-validate-the-profile">Step 4a: Validate the profile<a class="headerlink" href="#step-4a-validate-the-profile" title="Permanent link">&para;</a></h2>
 <p>A profile is checked when it is created.
-All problems are reported together, with the row in the keywords table where they occur:</p>
+All problems are reported together, with the row in the headers table where they occur:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProfileError</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="k">try</span><span class="p">:</span>
 <span class="o">...</span>     <span class="n">Profile</span><span class="p">(</span>
-<span class="o">...</span>         <span class="n">keywords</span><span class="o">=</span><span class="p">[</span>
-<span class="o">...</span>             <span class="p">{</span><span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"@en"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">},</span>
-<span class="o">...</span>             <span class="p">{</span><span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"temperature"</span><span class="p">,</span> <span class="s2">"conformance"</span><span class="p">:</span> <span class="s2">"required"</span><span class="p">},</span>
+<span class="o">...</span>         <span class="n">headers</span><span class="o">=</span><span class="p">[</span>
+<span class="o">...</span>             <span class="p">{</span><span class="s2">"header"</span><span class="p">:</span> <span class="s2">"name"</span><span class="p">,</span> <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"@en"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">},</span>
+<span class="o">...</span>             <span class="p">{</span><span class="s2">"header"</span><span class="p">:</span> <span class="s2">"temperature"</span><span class="p">,</span> <span class="s2">"conformance"</span><span class="p">:</span> <span class="s2">"required"</span><span class="p">},</span>
 <span class="o">...</span>         <span class="p">],</span>
 <span class="o">...</span>     <span class="p">)</span>
 <span class="o">...</span> <span class="k">except</span> <span class="n">ProfileError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
 <span class="o">...</span>     <span class="nb">print</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
 <span class="n">Invalid</span> <span class="n">profile</span><span class="p">:</span>
-  <span class="o">-</span> <span class="n">keywords</span> <span class="n">row</span> <span class="mi">2</span> <span class="p">(</span><span class="s1">'name'</span><span class="p">):</span> <span class="n">unit</span> <span class="s1">'m'</span> <span class="n">given</span> <span class="n">together</span> <span class="k">with</span> <span class="n">language</span> <span class="n">tag</span> <span class="s1">'@en'</span> <span class="k">as</span> <span class="nb">range</span>
-  <span class="o">-</span> <span class="n">keywords</span> <span class="n">row</span> <span class="mi">3</span> <span class="p">(</span><span class="s1">'temperature'</span><span class="p">):</span> <span class="n">invalid</span> <span class="n">conformance</span> <span class="s1">'required'</span><span class="o">.</span> <span class="n">Should</span> <span class="n">be</span> <span class="n">one</span> <span class="n">of</span><span class="p">:</span> <span class="n">mandatory</span><span class="p">,</span> <span class="n">recommended</span><span class="p">,</span> <span class="n">optional</span>
+  <span class="o">-</span> <span class="n">headers</span> <span class="n">row</span> <span class="mi">2</span> <span class="p">(</span><span class="s1">'name'</span><span class="p">):</span> <span class="n">unit</span> <span class="s1">'m'</span> <span class="n">given</span> <span class="n">together</span> <span class="k">with</span> <span class="n">language</span> <span class="n">tag</span> <span class="s1">'@en'</span> <span class="k">as</span> <span class="nb">range</span>
+  <span class="o">-</span> <span class="n">headers</span> <span class="n">row</span> <span class="mi">3</span> <span class="p">(</span><span class="s1">'temperature'</span><span class="p">):</span> <span class="n">invalid</span> <span class="n">conformance</span> <span class="s1">'required'</span><span class="o">.</span> <span class="n">Should</span> <span class="n">be</span> <span class="n">one</span> <span class="n">of</span><span class="p">:</span> <span class="n">mandatory</span><span class="p">,</span> <span class="n">recommended</span><span class="p">,</span> <span class="n">optional</span>
 </code></pre></div>
 <p>Units are not checked when the profile is created, since that requires loading the units from EMMO.
 Call <a href="../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.validate">Profile.validate()</a> to also check that the units are known, that they match the range and that EMMO labels can be resolved:</p>
@@ -2580,7 +2580,6 @@ Call <a href="../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.
 </code></pre></div>
 <h2 id="step-4b-check-the-cells-of-a-documentation-table">Step 4b: Check the cells of a documentation table<a class="headerlink" href="#step-4b-check-the-cells-of-a-documentation-table" title="Permanent link">&para;</a></h2>
 <p><a href="../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.process">Profile.process()</a> processes a cell value for a given header.
-The header refers to a keyword in the profile.
 It splits the cell, expands CURIEs, runs the checks and converts the values:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">profile</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="s2">"@id"</span><span class="p">,</span> <span class="s2">"kb:beer"</span><span class="p">)</span>
 <span class="p">[</span><span class="s1">'https://example.com/kb/beer'</span><span class="p">]</span>
@@ -2634,13 +2633,13 @@ It collects all problems, so that they can be reported together:</p>
 <span class="n">error</span><span class="p">:</span> <span class="n">row</span> <span class="mi">3</span><span class="p">,</span> <span class="n">header</span> <span class="s1">'density'</span><span class="p">:</span> <span class="n">invalid</span> <span class="n">value</span><span class="p">:</span> <span class="n">could</span> <span class="ow">not</span> <span class="n">convert</span> <span class="n">string</span> <span class="n">to</span> <span class="nb">float</span><span class="p">:</span> <span class="n">Literal</span><span class="p">(</span><span class="s1">'heavy'</span><span class="p">,</span> <span class="n">datatype</span><span class="o">=</span><span class="s1">'http://www.w3.org/2001/XMLSchema#double'</span><span class="p">)</span> <span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="s1">'heavy'</span><span class="p">)</span>
 <span class="n">error</span><span class="p">:</span> <span class="n">row</span> <span class="mi">3</span><span class="p">,</span> <span class="n">header</span> <span class="s1">'hasParticipant'</span><span class="p">:</span> <span class="n">value</span> <span class="ow">is</span> <span class="n">neither</span> <span class="n">an</span> <span class="n">IRI</span> <span class="n">nor</span> <span class="n">a</span> <span class="n">CURIE</span> <span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="s1">'beer'</span><span class="p">)</span>
 </code></pre></div>
-<p>Keywords can be made stricter with the fields <code>conformance</code>, <code>pattern</code>, <code>regex</code>, <code>choices</code> and <code>maxCount</code>.
-For example, the following keyword requires an ISO date:</p>
+<p>Headers can be made stricter with the fields <code>conformance</code>, <code>pattern</code>, <code>regex</code>, <code>choices</code> and <code>maxCount</code>.
+For example, the following header requires an ISO date:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">dates</span> <span class="o">=</span> <span class="n">Profile</span><span class="p">(</span>
 <span class="o">...</span>     <span class="n">prefixes</span><span class="o">=</span><span class="p">{</span><span class="s2">"dcterms"</span><span class="p">:</span> <span class="s2">"http://purl.org/dc/terms/"</span><span class="p">},</span>
-<span class="o">...</span>     <span class="n">keywords</span><span class="o">=</span><span class="p">[</span>
+<span class="o">...</span>     <span class="n">headers</span><span class="o">=</span><span class="p">[</span>
 <span class="o">...</span>         <span class="p">{</span>
-<span class="o">...</span>             <span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"issued"</span><span class="p">,</span>
+<span class="o">...</span>             <span class="s2">"header"</span><span class="p">:</span> <span class="s2">"issued"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"mapsTo"</span><span class="p">:</span> <span class="s2">"dcterms:issued"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"range"</span><span class="p">:</span> <span class="s2">"xsd:date"</span><span class="p">,</span>
 <span class="o">...</span>             <span class="s2">"conformance"</span><span class="p">:</span> <span class="s2">"mandatory"</span><span class="p">,</span>
@@ -2716,16 +2715,16 @@ Give the profile with the <code>profile</code> argument:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_csv</span><span class="p">(</span><span class="s2">"measurement.csv"</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="s2">"density/"</span><span class="p">)</span>
 <span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
 </code></pre></div>
-<p>If an Excel workbook has the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>, the profile is picked up automatically, and the first other sheet is read as the documentation table:</p>
+<p>If an Excel workbook has the sheets <code>about</code>, <code>prefixes</code> and <code>headers</code>, the profile is picked up automatically, and the first other sheet is read as the documentation table:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="s2">"measurement.xlsx"</span><span class="p">)</span>
 <span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
 </code></pre></div>
 <p>Some things to note about the generated RDF:</p>
 <ul>
-<li>The quantity node for <code>density</code> follows the EMMO version given by <code>emmoVersion</code> in <em>profile_metadata</em>.
+<li>The quantity node for <code>density</code> follows the EMMO version given by <code>emmoVersion</code> in <em>about</em>.
   With <code>emmoVersion</code> set to "triplestore", the version of EMMO loaded into the triplestore is used.</li>
 <li>Labels tell which nested headers belong to the same resource, e.g. <code>density[a]</code> and <code>density[a].std</code>.</li>
-<li>A keyword with <code>range=owl:Class</code> relates the resource to a class with an OWL restriction (see <code>restrictionType</code>), unless it is an annotation property.</li>
+<li>A header with <code>range=owl:Class</code> relates the resource to a class with an OWL restriction (see <code>restrictionType</code>), unless it is an annotation property.</li>
 </ul>
 <h2 id="step-6-generate-documentation-and-other-artefacts">Step 6: Generate documentation and other artefacts<a class="headerlink" href="#step-6-generate-documentation-and-other-artefacts" title="Permanent link">&para;</a></h2>
 <p>The <code>datadoc profile</code> subcommands for generating documentation and other artefacts correspond to functions in the <code>tripper.datadoc.generate</code> subpackage:</p>
