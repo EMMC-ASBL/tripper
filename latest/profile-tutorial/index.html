@@ -365,10 +365,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#step-2-describe-the-headers" class="md-nav__link">
+  <a href="#step-2-describe-the-keywords" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 2: Describe the headers
+        Step 2: Describe the keywords
       
     </span>
   </a>
@@ -821,6 +821,34 @@
     
   
     Predefined keywords
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../datadoc/terminology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminology
   
 
     
@@ -2349,10 +2377,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#step-2-describe-the-headers" class="md-nav__link">
+  <a href="#step-2-describe-the-keywords" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 2: Describe the headers
+        Step 2: Describe the keywords
       
     </span>
   </a>
@@ -2424,13 +2452,13 @@
 
 <h1 id="profile-tutorial-documenting-a-measurement">Profile tutorial — documenting a measurement<a class="headerlink" href="#profile-tutorial-documenting-a-measurement" title="Permanent link">&para;</a></h1>
 <p><img alt="Measuring the density of a beer with a hydrometer" src="../figs/beer-density.svg" /></p>
-<p>This tutorial shows step by step how to describe the headers of your documentation tables with a <em>profile</em>, and how to use the profile with the <a href="../tools/datadoc/">datadoc</a> command-line tool to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
+<p>This tutorial shows step by step how to describe the keywords used in your documentation tables with a <em>profile</em>, and how to use the profile with the <a href="../tools/datadoc/">datadoc</a> command-line tool to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the <a href="../datadoc/profiles/">user guide for profiles</a>.
 The <a href="../profile-python-tutorial/">profile Python tutorial</a> shows how to do the same from Python.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Profiles replace keywords and themes.</strong>
-Profiles will replace the keywords module and the selection of mappings with <em>theme</em>, which will be deprecated (see <a href="https://github.com/EMMC-ASBL/tripper/issues/606">issue #606</a>).</p>
+Profiles replace and deprecate the keywords module and the use of <em>theme</em> to select mappings (see <a href="https://github.com/EMMC-ASBL/tripper/issues/606">issue #606</a>).</p>
 </div>
 <h2 id="step-1-start-with-your-documentation-table">Step 1: Start with your documentation table<a class="headerlink" href="#step-1-start-with-your-documentation-table" title="Permanent link">&para;</a></h2>
 <p>A <em>documentation table</em> documents data or other resources.
@@ -2489,21 +2517,23 @@ We want the table to produce the following RDF:</p>
 <ul>
 <li>The <code>hasParticipant</code> cell of the measurement holds two values, which are split.</li>
 <li>The two measurement participants (beer and hydrometer) are documented on their own rows.</li>
-<li>The density is in units of kg/m³ (see <a href="#step-2-describe-the-headers">headers table</a>).</li>
+<li>The density is in units of kg/m³ (see the <a href="#step-2-describe-the-keywords">keywords table</a>).</li>
 <li>The dotted header <code>density.std</code> gives the standard deviation of the density.
   It is added to the same node as the density value, and is given in the same unit as the density.</li>
 <li>For convenience, EMMO terms may be written with their label, e.g. <code>emmo:hasProperty</code> instead of <code>emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204</code>.</li>
 </ul>
 <p>To get there, tripper needs to know what each header means.
-This is what a profile describes.</p>
-<h2 id="step-2-describe-the-headers">Step 2: Describe the headers<a class="headerlink" href="#step-2-describe-the-headers" title="Permanent link">&para;</a></h2>
-<p>Create a <em>headers</em> table with one row per header.
-The columns are the <em>fields</em> of a header.
+This is what a profile describes.
+Each header refers to a <em>keyword</em> in the profile.
+A header may also be a dotted path of keywords, like <code>density.std</code>, and have bracket options, like <code>density[unit=g/cm3]</code>.</p>
+<h2 id="step-2-describe-the-keywords">Step 2: Describe the keywords<a class="headerlink" href="#step-2-describe-the-keywords" title="Permanent link">&para;</a></h2>
+<p>Create a <em>keywords</em> table with one row per keyword.
+The columns are the <em>fields</em> of a keyword.
 You only need to fill in the fields that you need:</p>
 <table>
 <thead>
 <tr>
-<th>header</th>
+<th>keyword</th>
 <th>description</th>
 <th>mapsTo</th>
 <th>range</th>
@@ -2542,7 +2572,7 @@ You only need to fill in the fields that you need:</p>
 <ul>
 <li><code>@id</code> and <code>@type</code> are predefined and need no row.
   Add a row for them only to set fields like <code>conformance</code> or <code>default</code>.</li>
-<li><code>mapsTo</code> is the RDF property that the header maps to.</li>
+<li><code>mapsTo</code> is the RDF property that the keyword maps to.</li>
 <li><code>range</code> says what the cell value is:<ul>
 <li>Without a range, the value is an IRI, like <code>kb:beer</code>.</li>
 <li><code>xsd:double</code> means a floating point literal.</li>
@@ -2550,14 +2580,14 @@ You only need to fill in the fields that you need:</p>
 </ul>
 </li>
 <li>The <code>unit</code> specifies that the density value is in units of kg/m³.
-  Without it, the documentation table would need two columns with dotted headers, <code>hasProperty[1].dataValue</code> and <code>hasProperty[1].hasMeasurementUnit</code>, and headers describing <code>hasProperty</code>, <code>dataValue</code> and <code>hasMeasurementUnit</code>.</li>
+  Without it, the documentation table would need two columns with dotted headers, <code>hasProperty[1].dataValue</code> and <code>hasProperty[1].hasMeasurementUnit</code>, and keywords describing <code>hasProperty</code>, <code>dataValue</code> and <code>hasMeasurementUnit</code>.</li>
 <li><code>std</code> has no unit, since it can be used for any quantity, like <code>density.std</code> or <code>temperature.std</code>.
   Its value is in the unit of the quantity it belongs to.</li>
 <li><code>sep</code> says that a <code>hasParticipant</code> cell can hold several values separated by <code>;</code>.</li>
 </ul>
-<p>All fields are described in the <a href="../datadoc/profiles/#headers">fields of a header</a> table in the user guide for profiles.</p>
+<p>All fields are described in the <a href="../datadoc/profiles/#keywords">fields of a keyword</a> table in the user guide for profiles.</p>
 <h2 id="step-3-add-prefixes-and-metadata">Step 3: Add prefixes and metadata<a class="headerlink" href="#step-3-add-prefixes-and-metadata" title="Permanent link">&para;</a></h2>
-<p>The prefixes used in the documentation and headers tables, like <code>kb:</code> and <code>emmo:</code>
+<p>The prefixes used in the documentation and keywords tables, like <code>kb:</code> and <code>emmo:</code>
 must be defined in a <em>prefixes</em> table:</p>
 <table>
 <thead>
@@ -2588,12 +2618,13 @@ must be defined in a <em>prefixes</em> table:</p>
 It is used to e.g. enable <em>label lookup</em> such that terms can be written with their labels, like <code>emmo:Density</code>.
 The options are arguments to <a href="../api_reference/namespace/#tripper.namespace.Namespace">tripper.Namespace</a>, written as <code>key=value</code> pairs separated by <code>&amp;</code>.</p>
 <p>The <code>comment</code> column is optional and is only for humans.</p>
-<p>Finally, an <em>about</em> table holds metadata for the profile as keyword-value pairs:</p>
+<p>Finally, a <em>profile_metadata</em> table holds metadata for the profile as key-value pairs.
+It has no header row, just one key and one value in each row:</p>
 <table>
 <thead>
 <tr>
-<th>keyword</th>
-<th>value</th>
+<th></th>
+<th></th>
 </tr>
 </thead>
 <tbody>
@@ -2615,12 +2646,12 @@ The options are arguments to <a href="../api_reference/namespace/#tripper.namesp
 </tr>
 </tbody>
 </table>
-<p>An full list and explanation of the known keywords in <em>about</em> can be found <a href="../datadoc/profiles/#about">here</a>.</p>
+<p>A full list and explanation of the known keys can be found in the <a href="../datadoc/profiles/#profile-metadata">profile metadata</a> section of the user guide.</p>
 <p>The three tables can be stored in two ways:</p>
 <ul>
-<li><strong>Excel</strong>: Put the tables in sheets named <code>about</code>, <code>prefixes</code> and <code>headers</code>.
+<li><strong>Excel</strong>: Put the tables in sheets named <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>.
   Sheets with your documentation tables may follow in the same workbook.</li>
-<li><strong>CSV</strong>: Put the tables in the files <code>about.csv</code>, <code>prefixes.csv</code> and <code>headers.csv</code> in a directory.
+<li><strong>CSV</strong>: Put the tables in the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code> and <code>keywords.csv</code> in a directory.
   CSV files are easy to review in pull requests and are rendered as tables on GitHub.
   The profile of this tutorial is available in the <a href="https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/density">docs/examples/density/</a> directory.</li>
 </ul>
@@ -2629,7 +2660,7 @@ The options are arguments to <a href="../api_reference/namespace/#tripper.namesp
 <p><strong>Documentation tables can be stored together with the profile.</strong>
 An Excel workbook with a profile may have additional sheets with one or more documentation tables.
 Likewise, the directory with the CSV files of a profile may contain additional CSV files with documentation tables.
-The profile only reads the sheets or files <code>about</code>, <code>prefixes</code> and <code>headers</code>, and ignores the rest.</p>
+The profile only reads the sheets or files <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>, and ignores the rest.</p>
 </div>
 <h2 id="step-4-validate-the-profile-and-the-documentation-table">Step 4: Validate the profile and the documentation table<a class="headerlink" href="#step-4-validate-the-profile-and-the-documentation-table" title="Permanent link">&para;</a></h2>
 <p>The <a href="../tools/datadoc/">datadoc</a> command-line tool has a <code>profile</code> subcommand for working with profiles.
@@ -2658,14 +2689,14 @@ If a term was added to EMMO after the cache was created, the error message tells
 </code></pre></div>
 <p>The generated file <a href="../examples/generated/measurement.ttl">measurement.ttl</a> now contains the RDF shown in step 1, with EMMO terms written with their real IRIs, e.g. <code>emmo:EMMO_ae2d1a96_bfa1_409a_a7d2_03d69e8a125a</code> for <code>emmo:hasParticipant</code>.
 The table is validated against the profile before anything is added to the triplestore.</p>
-<p>For an Excel workbook with the sheets <code>about</code>, <code>prefixes</code> and <code>headers</code>, <code>--profile</code> can be left out.
+<p>For an Excel workbook with the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>, <code>--profile</code> can be left out.
 Use the <code>--backend</code> and <code>--triplestore</code> options of <a href="../tools/datadoc/">datadoc</a> to add the RDF to a persistent triplestore instead of an in-memory store.</p>
 <p>Some things to note about the generated RDF:</p>
 <ul>
-<li>The quantity node for <code>density</code> follows the EMMO version given by <code>emmoVersion</code> in <em>about</em>.
+<li>The quantity node for <code>density</code> follows the EMMO version given by <code>emmoVersion</code> in <em>profile_metadata</em>.
   With <code>emmoVersion</code> set to "triplestore", the version of EMMO loaded into the triplestore is used.</li>
 <li>Labels tell which nested headers belong to the same resource, e.g. <code>density[a]</code> and <code>density[a].std</code>.</li>
-<li>A header with <code>range=owl:Class</code> relates the resource to a class with an OWL restriction (see <code>restrictionType</code>), unless it is an annotation property.</li>
+<li>A keyword with <code>range=owl:Class</code> relates the resource to a class with an OWL restriction (see <code>restrictionType</code>), unless it is an annotation property.</li>
 </ul>
 <h2 id="step-6-generate-documentation-and-other-artefacts">Step 6: Generate documentation and other artefacts<a class="headerlink" href="#step-6-generate-documentation-and-other-artefacts" title="Permanent link">&para;</a></h2>
 <p>A profile is a single source of truth from which several things can be generated:</p>
@@ -2679,8 +2710,8 @@ Use the <code>--backend</code> and <code>--triplestore</code> options of <a href
 </code></pre></div>
 <p>The generated files are available in <a href="https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/generated">docs/examples/generated/</a>:</p>
 <ul>
-<li><code>doc</code> generates Markdown documentation of the headers (<a href="../examples/generated/density/">density.md</a>), with an overview table and one section for each header, and a standalone HTML page with all fields in one wide table (<a href="../examples/generated/density.html">density.html</a>).</li>
-<li><code>template</code> generates an empty documentation table in Excel (<a href="../examples/generated/measurement.xlsx">measurement.xlsx</a>), with dropdowns for headers with <code>choices</code>, comments with the <code>usageNote</code> of each header and highlighted mandatory headers.
+<li><code>doc</code> generates Markdown documentation of the keywords (<a href="../examples/generated/density/">density.md</a>), with an overview table and one section for each keyword, and a standalone HTML page with all fields in one wide table (<a href="../examples/generated/density.html">density.html</a>).</li>
+<li><code>template</code> generates an empty documentation table in Excel (<a href="../examples/generated/measurement.xlsx">measurement.xlsx</a>), with dropdowns for keywords with <code>choices</code>, comments with the <code>usageNote</code> of each keyword and highlighted mandatory keywords.
   This is where the users see the documentation, while they fill in data.</li>
 <li><code>shacl</code> generates SHACL shapes for validating the produced RDF (<a href="../examples/generated/shapes.ttl">shapes.ttl</a>).</li>
 <li><code>context</code> generates a JSON-LD context for documentation tables (<a href="../examples/generated/context.json">context.json</a>).</li>

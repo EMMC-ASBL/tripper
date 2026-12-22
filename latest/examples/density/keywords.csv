@@ -1,4 +1,4 @@
-header,description,usageNote,mapsTo,range,unit,sep
+keyword,description,usageNote,mapsTo,range,unit,sep
 hasParticipant,A participant in a process.,IRIs of the sample and the instruments of a measurement.,emmo:hasParticipant,,,;
 density,Mass per unit volume.,Measured density in kg/m³.,emmo:hasProperty,emmo:Density,kg/m3,
 std,Standard deviation.,In the unit of the quantity it belongs to.,emmo:standardUncertainty,xsd:double,,

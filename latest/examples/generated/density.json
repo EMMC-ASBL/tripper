@@ -1,5 +1,5 @@
 {
-  "about": {
+  "profile_metadata": {
     "iri": "https://example.com/profiles/density",
     "title": "Density measurement profile",
     "version": "0.1.0",
@@ -13,16 +13,16 @@
       "check": true
     }
   },
-  "headers": [
+  "keywords": [
     {
-      "header": "hasParticipant",
+      "keyword": "hasParticipant",
       "description": "A participant in a process.",
       "usageNote": "IRIs of the sample and the instruments of a measurement.",
       "mapsTo": "emmo:hasParticipant",
       "sep": ";"
     },
     {
-      "header": "density",
+      "keyword": "density",
       "description": "Mass per unit volume.",
       "usageNote": "Measured density in kg/m³.",
       "mapsTo": "emmo:hasProperty",
@@ -30,7 +30,7 @@
       "unit": "kg/m3"
     },
     {
-      "header": "std",
+      "keyword": "std",
       "description": "Standard deviation.",
       "usageNote": "In the unit of the quantity it belongs to.",
       "mapsTo": "emmo:standardUncertainty",
