@@ -165,6 +165,123 @@ The *structure* defines the different types of resources that should be document
 > The structure is not implemented yet (see [issue #621]).
 > Until then, the conformance is given with the `conformance` field of the keywords.
 
+The *keywords* tell what a keyword means and which values it accepts.
+The *structure* tells which keywords are expected for each type of resource.
+For example, `title` may be mandatory for a dataset, but not used for a measurement.
+
+As an example, consider a measurement with a substance as input and a dataset as output, where the dataset has a distribution.
+The measurement is done with a characterisation technique.
+The structure may be shown as a diagram:
+
+```mermaid
+flowchart LR
+  A(chameo:CharacterisationTechnique)
+  a[emmo:Measurement<br>- date]
+  b[emmo:Substance<br>- title]
+  c[emmo:Dataset<br>- title<br>- releaseDate]
+  d[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
+  _b1[ ]
+
+  a --hasInput--> b
+  a --hasOutput--> c
+  a -.technique.-> _b1 --a--> A
+  c --distribution--> d
+
+classDef cls fill:#ffff88,stroke:#aaaa66
+classDef indv fill:#afafff,stroke:#222288
+classDef bnode fill:#f8f8f8,stroke:#c0c0c0
+
+class A cls
+class a,b,c,d indv
+class _b1 bnode
+```
+
+The structure has the following elements:
+
+- **Individuals** (lilac boxes) of a class, e.g. `emmo:Measurement`.
+  The box has the class as
+- **Classes** (yellow boxes) are used when the value of a relation is a class rather than an individual.
+- **Blank nodes** (empty boxes) are unnamed resources.
+  In the example, the value of `technique` is an unnamed individual of the class `chameo:CharacterisationTechnique` (written in RDF as an OWL restriction, see `restrictionType`).
+- **Data and annotation properties** are keywords listed below the class, e.g. `title` for `emmo:Substance`.
+- **Relations** (arrows) are keywords for object properties, e.g. `hasInput` from `emmo:Measurement` to `emmo:Substance`.
+  The related resource is described in its own row of a documentation table, or is a *shared* resource (see below).
+
+The conformance is shown as follows:
+
+| Conformance | Relations     | Properties                |
+|-------------|---------------|---------------------------|
+| mandatory   | solid arrow   | written normally          |
+| recommended | dotted arrow  | with a final `*`          |
+| optional    | not shown, or with a final `?` | not shown, or with a final `?` |
+
+A resource may be *shared*, i.e. assumed to already exist in the knowledge graph, like a standard or an instrument documented elsewhere.
+Such resources are referred to, but not documented again.
+In a diagram they are drawn with a paler colour.
+
+The conformance in the structure applies to resources of the given type and overrides the `conformance` field of the keyword.
+Keywords not listed for a type are optional for resources of that type.
+
+A graphical [structure editor] is planned.
+It reads and writes structures as Mermaid diagrams, tables and JSON.
+
+**Table representation**
+
+In a table, each row is a triple, with the columns:
+
+| Column    | Description                                                                                                         |
+|-----------|---------------------------------------------------------------------------------------------------------------------|
+| subject   | The type of resource, as a class IRI or CURIE, or a blank node written as `_:` followed by a name, e.g. `_:b1`.      |
+| predicate | A keyword. `a` relates a blank node to its class.                                                                   |
+| object    | For relations: the type of the related resource, or a blank node. Empty for data and annotation properties.         |
+| options   | Optional `key=value` pairs separated by `&`, as in the `options` column of the [prefixes].                          |
+
+The example above is represented as:
+
+| subject           | predicate    | object                           | options                  |
+|-------------------|--------------|----------------------------------|--------------------------|
+| emmo:Measurement  | hasInput     | emmo:Substance                   |                          |
+| emmo:Measurement  | hasOutput    | emmo:Dataset                     |                          |
+| emmo:Measurement  | technique    | _:b1                             | conformance=recommended  |
+| emmo:Measurement  | date         |                                  |                          |
+| emmo:Substance    | title        |                                  |                          |
+| _:b1              | a            | chameo:CharacterisationTechnique |                          |
+| emmo:Dataset      | distribution | dcat:Distribution                |                          |
+| emmo:Dataset      | title        |                                  |                          |
+| emmo:Dataset      | releaseDate  |                                  |                          |
+| dcat:Distribution | downloadURL  |                                  |                          |
+| dcat:Distribution | accessURL    |                                  | conformance=recommended  |
+| dcat:Distribution | mediaType    |                                  |                          |
+
+The following options are recognised:
+
+| Option      | Description                                                                                                    | Default   |
+|-------------|----------------------------------------------------------------------------------------------------------------|-----------|
+| conformance | "mandatory", "recommended" or "optional".                                                                      | mandatory |
+| shared      | `true` if the subject is a shared resource. Given in a row with empty predicate and object.                   | false     |
+| class       | `true` if the subject is a class rather than a type of resource. Only needed if it is not the object of `a`.  | false     |
+
+Note that the default conformance is "mandatory", since listing a keyword in the structure means that it is expected.
+
+**JSON representation**
+
+In JSON, the structure is a list of objects with the keys `subject`, `predicate` and `object`, and the options as additional keys:
+
+```json
+"structure": [
+  {"subject": "emmo:Measurement", "predicate": "hasInput", "object": "emmo:Substance"},
+  {"subject": "emmo:Measurement", "predicate": "technique", "object": "_:b1", "conformance": "recommended"},
+  {"subject": "dcat:Distribution", "predicate": "accessURL", "conformance": "recommended"}
+]
+```
+
+**Use of the structure**
+
+- **Validation**: Each resource in a documentation table is checked against the structure for its `@type`, and the related resources must have the expected types.
+- **SHACL**: Each type of resource gives a node shape with `sh:targetClass`, and each relation a property shape with `sh:class`.
+- **Documentation templates**: One template table per type of resource, with the keywords of that type as headers.
+- **Documentation**: The structure is shown as a Mermaid diagram.
+
 
 Processing of cell values
 -------------------------
@@ -192,13 +309,15 @@ Profile can be saved to and loaded from the following formats:
 - **Excel**: A workbook with the sheets `profile_metadata`, `prefixes`, `keywords` and `structure`.
   Only the `keywords` sheet is required.
   Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
-- **CSV**: A directory with the files `profile_metadata.csv`, `prefixes.csv` and `keywords.csv`.
+- **CSV**: A directory with the files `profile_metadata.csv`, `prefixes.csv`, `keywords.csv` and `structure.csv`.
   Only `keywords.csv` is required.
   Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
   CSV files are easy to review in pull requests and are rendered as tables on GitHub.
   See [docs/examples/density/](../examples/density/keywords.csv) for an example.
-- **JSON**: A single JSON document with the keys `profile_metadata`, `prefixes` and `keywords`.
+- **JSON**: A single JSON document with the keys `profile_metadata`, `prefixes`, `keywords` and `structure`.
   This is the format used for publishing profiles (see [Publishing profiles](#publishing-profiles)).
+
+The *structure* sheet, file and key are not implemented yet (see [Structure]).
 
 The [Profile.load()] and [Profile.save()] methods read and write all three formats.
 A profile can be converted between them with `datadoc profile convert` (see [datadoc]).
@@ -335,6 +454,8 @@ If both `pattern` and `regex` are given, the value must match both.
 [prefixes]: #prefixes
 [keywords]: #keywords
 [structure]: #structure
+[Structure]: #structure
+[structure editor]: https://github.com/EMMC-ASBL/tripper/issues/622
 [Representing a profile]: #representing-a-profile
 [Profile]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile
 [profile tutorial]: ../profile-tutorial.md
