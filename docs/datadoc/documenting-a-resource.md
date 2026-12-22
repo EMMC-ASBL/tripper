@@ -85,8 +85,7 @@ We therefore have to define them explicitly
     }
     ```
 
-You can use [store()] to save this documentation to a triplestore.
-Since the prefixes "sem" and "kb" are not included in the [Predefined prefixes], they are have to be provided explicitly.
+You can use [store()] to save this documentation to a triplestore, with the prefixes defined above:
 
 ```python
 >>> from tripper import Triplestore
@@ -171,62 +170,72 @@ Saving [semdata.yaml] to a triplestore can e.g. be done with
 
 Documenting as table
 --------------------
-The [TableDoc] class can be used to document multiple resources as rows in a table.
+The [TableDoc] class can be used to document multiple resources as rows in a *documentation table*.
+Each row describes one resource, and each column one of its properties.
+The labels in the first row are the *headers*.
+A documentation table holds metadata, not the data itself.
 
-The table must have a header row with defined keywords (either [predefined][predefined keywords] or provided with a custom context).
-Tripper allows multiple columns with the same keyword in the header.
-Nested fields may be specified as dot-separated keywords.
-Ex: `distribution.downloadURL`.
+The following table, from the [profile tutorial], documents the density measurement of a beer with a hydrometer (also available as [measurement.csv]):
 
-A header that is not defined in the context raises an `InvalidKeywordError`.
-The exception is headers that are real IRIs, which are accepted even if they are not defined in the context.
+| @id            | @type                    | hasParticipant         | density | density.std |
+|----------------|--------------------------|------------------------|---------|-------------|
+| kb:beer        | emmo:Liquid              |                        | 1052    | 5           |
+| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             |
+| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |
 
-Tables are read and written with [tablestack], which requires Python 3.11 or newer.
-CSV and Excel files can be parsed with `TableDoc.parse_csv()` and `TableDoc.parse_excel()`.
-To convert between a TableDoc and a tablestack `Table`, use `TableDoc.fromtable()` and `TableDoc.astable()`.
-The latter makes it possible to write the table to any format supported by tablestack, e.g. `td.astable().write("datasets.xlsx")`.
-This includes full IRIs (e.g. `http://example.com/myproperty`) and prefixed names whose prefix is known to the context (e.g. `dcterms:myproperty`, or `ex:prop` if `ex` is provided with the `prefixes` argument).
-A prefixed name with an unknown prefix raises an `InvalidKeywordError`.
+Each header refers to one or more *keywords*, which tell what the column means.
+The keywords are defined either in a [profile] or in a JSON-LD context (the [predefined keywords] or a custom context).
+In the example above, the profile says that `hasParticipant` may hold several values, that `density` is given in kg/m³, and that `std` (in `density.std`) is the standard deviation.
+See the profile tutorial for the RDF that the table produces.
 
-The header keyword(s) may be followed by an optional square bracket with the following syntax (inspired by URL options):
+
+### Headers
+A header has the following syntax (inspired by URL options):
 
     name[label?key1=value1&key2=value2]
 
 where
 
-- `name`: is the column name that is mapped to a keyword (or set of dot-separated keywords) defined in the JSON-LD context. (_required_)
-  The only formal requirement is that it cannot contain a begin brace ([), but it might be wise to be more strict.
-- `label`: is a label for the column.
-  It is used to make the column unique or to group related columns.
-  The only formal requirement is that is cannot contain a question mark (?) or equal sign (=), but it is probably wise to be more strict.
-  A digit should be allowed.
-- `key`: a key identifying an option for the column.
-  Should be a valid C or Python identifier (regex: `[_a-zA-Z][_a-zA-Z0-9]*`).
-- `value`: the value of a key.
-  Should not contain (unescaped) ampersand (&) or end braces (]).
+- `name`: a keyword, or a dotted path of keywords (see [Nested headers](#nested-headers)). (_required_)
+- `label`: an optional label (see [Labels](#labels)).
+  It may be any string that does not contain `?`, `=` or `]`.
+- `key=value`: optional *bracket options* (see [Bracket options](#bracket-options)).
+  The key should be a valid Python identifier and the value should not contain `&` or `]`.
 
-Currently recognised keys:
+The question mark may be left out when there is no label, e.g. `keyword[sep=|]`.
+Without a question mark, the brackets contain options if they contain `=`, otherwise a label.
+In a dotted header, each name may have a label, but only the brackets at the end of the header may contain options, e.g. `density[a].std[unit=g/cm3]`.
 
-- **`unit`**: A unit symbol. All numbers in this column have this unit.
-- **`sep`**: Separator character. A common user request when you have multiple values for a column, is to be able to provide multiple values in a single cell, instead of duplicating the column. This option makes it possible to specify a separator character that can be used in this column.
-
-!!! warning
-    The syntax for the square brackets is currently experimental and may change in the future.
+The keywords in a header must be defined in the profile or the context, be a full IRI (e.g. `http://example.com/myproperty`) or be a CURIE with a known prefix (e.g. `dcterms:myproperty`, or `ex:prop` if `ex` is provided with the `prefixes` argument).
+Otherwise it is an error (with a context, an `InvalidKeywordError` is raised).
+With a profile, full IRIs and CURIEs not described in the profile produce literals.
 
 
-### Examples of use cases
-
-Ensure that columns are unique (e.g. for use with pandas):
+### Labels
+A label makes headers unique, e.g. for use with pandas:
 
 | @id | @type[1] | @type[2] |
 |-----|----------|----------|
 
-Grouping of columns (e.g. for DLite datamodels):
+Labels also group related columns of nested resources (see [Nested headers](#nested-headers)):
 
 | @id | @type | distribution[1].downloadURL | distribution[1].mediaType | distribution[2].accessURL |
 |-----|-------|-----------------------------|---------------------------|---------------------------|
 
-Specifying unit:
+
+### Bracket options
+Bracket options override fields of the keyword for one documentation table only.
+The following options are recognised:
+
+- **`unit`**: A unit symbol. All numbers in the column have this unit.
+- **`sep`**: A separator, which allows several values in one cell instead of duplicating the column.
+- **`strip`**: Whether to strip leading and trailing whitespace from the values.
+- **`conformance`**: Whether the column is mandatory, recommended or optional.
+
+With a profile, all four options are supported (see the [fields of a keyword]).
+With a JSON-LD context, only `sep` is currently applied.
+
+Specifying a unit:
 
 | @id          | @type       | length[unit=m]  |
 |--------------|-------------|-----------------|
@@ -238,21 +247,16 @@ Specifying a separator:
 |-----------|--------------|--------------------|
 | ex:mydata | emmo:Dataset | geology;stone;cave |
 
-Combining label ('temsample') and unit ('unit=mm'):
+Combining a label (`temsample`) and a unit:
 
 | @id       | @type        | diameter[temsample?unit=mm] |
 |-----------|--------------|-----------------------------|
 | ex:mydata | emmo:Dataset | 3.0                         |
 
-Same as above, but with sample being a blank node (labeled 'temsample') with property `diameter` (with unit mm).
-In this case, we put the label on the `hasSample` property and the unit on the `diameter` property:
 
-| @id       | @type        | hasSample[temsample].diameter[unit=mm] |
-|-----------|--------------|----------------------------------------|
-| ex:mydata | emmo:Dataset | 3.0                                    |
-
-
-### Complete example
+### Nested headers
+A dotted header like `distribution.downloadURL` describes a nested resource.
+It refers to two keywords, `distribution` and `downloadURL`.
 For example, the table
 
 | @id | distribution.downloadURL |
@@ -265,14 +269,35 @@ corresponds to the following turtle representation:
 ```turtle
 :a dcat:distribution [
     a dcat:Distribution ;
-    downloadURL "http://example.com/a.txt" ] .
+    dcat:downloadURL "http://example.com/a.txt" ] .
 
 :b dcat:distribution [
     a dcat:Distribution ;
-    downloadURL "http://example.com/b.txt" ] .
+    dcat:downloadURL "http://example.com/b.txt" ] .
 ```
 
-The below example shows how to save all datasets listed in the CSV file [semdata.csv] to a triplestore.
+The following rules apply:
+
+- The range of the parent keyword gives the type of the nested resource.
+- A nested resource is a blank node unless an `@id` is given (e.g. `distribution.@id`).
+- Nested headers with the same parents and the same labels belong to the same node.
+  For example, `density[a].std` and `density[a].@id` describe one density quantity, while `density[b].std` describes another.
+  Likewise, `hasSample[temsample].diameter[unit=mm]` puts the label on the sample and the unit on its diameter.
+- The conformance of a nested header applies only when its parent exists (requires a profile).
+- Nested headers of a header with a unit are added to its quantity node (requires a profile).
+  For example, with a `std` keyword mapped to `emmo:standardUncertainty`, `density.std` gives the standard deviation of the density, in the unit of the density.
+  Labels connect them if there are several densities, e.g. `density[a]` and `density[a].std`.
+  It is an error to fill in `density.std` without exactly one value for `density`.
+
+
+### Reading and saving tables
+Tables are read and written with [tablestack], which requires Python 3.11 or newer.
+CSV and Excel files can be parsed with `TableDoc.parse_csv()` and `TableDoc.parse_excel()`.
+To convert between a TableDoc and a tablestack `Table`, use `TableDoc.fromtable()` and `TableDoc.astable()`.
+The latter makes it possible to write the table to any format supported by tablestack, e.g. `td.astable().write("datasets.xlsx")`.
+
+With a profile, pass it with the `profile` argument (see [Generating RDF]).
+The example below instead uses a JSON-LD context to save all datasets listed in the CSV file [semdata.csv] to a triplestore.
 
 ```python
 >>> from tripper.datadoc import TableDoc
@@ -321,6 +346,48 @@ The below example shows how to save all datasets listed in the CSV file [semdata
 > See [Multi-table workflows] for details and a worked example.
 
 
+Generating RDF
+--------------
+A [documentation table][Documenting as table] is converted to RDF by passing the profile to [TableDoc]:
+
+```python
+td = TableDoc.parse_excel("boxes.xlsx", profile="wooden_box.json")
+td.save(ts)
+```
+
+If the workbook has the sheets `profile_metadata`, `prefixes` and `keywords`, the profile is read from them and `profile` can be left out.
+
+The conversion goes via JSON-LD:
+
+1. The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per keyword.
+   The term name is the `keyword` field.
+2. Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
+   All cells are processed and checked as described above, and all problems in the table are reported together.
+3. The dicts are stored with [store()], with restrictions from [Profile.get_restrictions()].
+
+Some details:
+
+- **Quantities**: A keyword with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
+  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in [profile_metadata].
+  Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
+  Nested headers, like `density.std`, add properties to the quantity node.
+- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes]).
+  EMMO labels are always resolved.
+  They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
+  [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.
+- **Nested resources**: The range of the parent keyword gives the type of a nested resource.
+  A nested resource is only created if at least one of its cells is filled.
+- **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
+- **Classes as values**: For object properties with `range=owl:Class`, the resource is related to the class with an OWL restriction of type `restrictionType`.
+  For annotation properties, the class is referred to directly.
+- **Conformance** is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. `length` and `length[unit=mm]`) has a value.
+  Keywords in the profile that are missing in the table are checked as well, and their `default` is used.
+- **User context**: A JSON-LD context may be given with the `context` argument of TableDoc.
+  Headers that are not described in the profile are then accepted if they are defined in the context.
+  The profile takes precedence over the context.
+
+
+
 [tripper.datadoc]: https://emmc-asbl.github.io/tripper/latest/datadoc/introduction
 [DCAT vocabulary]: https://www.w3.org/TR/vocab-dcat-3/
 [DLite]: https://github.com/SINTEF/dlite
@@ -341,8 +408,16 @@ The below example shows how to save all datasets listed in the CSV file [semdata
 [save_datadoc()]:
 ../api_reference/datadoc/dataset.md/#tripper.datadoc.dataset.save_datadoc
 [TableDoc]: ../api_reference/datadoc/tabledoc.md/#tripper.datadoc.tabledoc.TableDoc
+[profile]: profiles.md
+[profile tutorial]: ../profile-tutorial.md
+[measurement.csv]: ../examples/measurement.csv
+[fields of a keyword]: profiles.md#keywords
+[Generating RDF]: #generating-rdf
 [tablestack]: https://github.com/MaterialsCommons/tablestack
 [Multi-table workflows]: customisation.md#multi-table-workflows
+[Documenting as table]: documenting-a-resource.md#documenting-as-table
+[profile_metadata]: profiles.md#profile-metadata
+[prefixes]: profiles.md#prefixes
 [semdata.yaml]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.yaml
 [semdata.csv]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.csv
 

@@ -2,10 +2,10 @@
 
 The documentation has the following parts:
 
-- the title and the *about* metadata of the profile
+- the title and the *profile_metadata* of the profile
 - the prefixes
-- an overview table with the most important fields of each header
-- one section per header with all its fields
+- an overview table with the most important fields of each keyword
+- one section per keyword with all its fields
 
 Table cells are written with inline HTML (`<code>` and character
 references for `|`), so that the output renders the same with GitHub
@@ -45,14 +45,19 @@ def generate_markdown(
     """
     lines = [f"# {title(profile)}", ""]
 
-    about = {k: v for k, v in profile.about.items() if k != "title"}
-    description = about.pop("description", None)
+    metadata = {
+        k: v for k, v in profile.profile_metadata.items() if k != "title"
+    }
+    description = metadata.pop("description", None)
     if description:
         lines += [str(description), ""]
-    if about:
+    if metadata:
         lines += _table(
             ["Key", "Value"],
-            [[html_cell("", k), html_cell("", v)] for k, v in about.items()],
+            [
+                [html_cell("", k), html_cell("", v)]
+                for k, v in metadata.items()
+            ],
         )
 
     if profile.prefixes:
@@ -66,16 +71,16 @@ def generate_markdown(
         )
 
     seen: dict[str, int] = {}
-    anchors = {name: anchor(name, seen) for name in profile.headers}
+    anchors = {name: anchor(name, seen) for name in profile.keywords}
 
-    lines += ["## Headers", ""]
+    lines += ["## Keywords", ""]
     if html_link:
         lines += [
             f"All fields are also shown in [one table]({html_link}).",
             "",
         ]
     rows = []
-    for name, hdr in profile.headers.items():
+    for name, hdr in profile.keywords.items():
         d = hdr.asdict()
         d["conformance"] = hdr.conformance
         row = [f'<a href="#{anchors[name]}"><code>{name}</code></a>']
@@ -83,8 +88,8 @@ def generate_markdown(
         rows.append(row)
     lines += _table(list(OVERVIEW_FIELDS), rows)
 
-    lines += ["## Header details", ""]
-    for name, hdr in profile.headers.items():
+    lines += ["## Keyword details", ""]
+    for name, hdr in profile.keywords.items():
         d = hdr.asdict()
         d["conformance"] = hdr.conformance
         if "propertyType" not in d and name not in ("@id", "@type"):
@@ -96,7 +101,7 @@ def generate_markdown(
         fieldrows = [
             [f, html_cell(f, v)]
             for f, v in d.items()
-            if f not in ("header", "description") and field_text(v)
+            if f not in ("keyword", "description") and field_text(v)
         ]
         if fieldrows:
             lines += _table(["Field", "Value"], fieldrows)

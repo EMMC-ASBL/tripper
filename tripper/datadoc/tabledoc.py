@@ -575,10 +575,10 @@ class TableDoc:
     ) -> "TableDoc":
         """Parse an Excel file.
 
-        If `profile` is not given and the workbook has a `headers` sheet,
-        the profile is read from the `about`, `prefixes` and `headers`
-        sheets of the workbook.  The default `sheet` is then the first
-        sheet that is not one of these.
+        If `profile` is not given and the workbook has a `keywords`
+        sheet, the profile is read from the `profile_metadata`,
+        `prefixes` and `keywords` sheets of the workbook.  The default
+        `sheet` is then the first sheet that is not one of these.
 
         Arguments:
             excelfile: Name or URL of Excel file to parse, or a binary
@@ -631,7 +631,7 @@ class TableDoc:
                 data = excelfile.read()
             excelfile = io.BytesIO(data)
             sheetnames = _sheetnames(data)
-            if profile is None and "headers" in sheetnames:
+            if profile is None and "keywords" in sheetnames:
                 profile = Profile.from_excel(data)
             if sheet == 0 and any(s in PROFILE_SHEETS for s in sheetnames):
                 others = [s for s in sheetnames if s not in PROFILE_SHEETS]

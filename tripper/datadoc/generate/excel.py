@@ -51,10 +51,10 @@ def generate_template(
         fields: The fields shown in the cell comments of the headers.
             With a single field, the comment is its value.  Otherwise
             each field is written as `field: value` on its own line.
-        include_profile: Whether to also add the `about`, `prefixes` and
-            `headers` sheets of the profile, such that the template can
-            be read with `TableDoc.parse_excel()` without giving the
-            profile.
+        include_profile: Whether to also add the `profile_metadata`,
+            `prefixes` and `keywords` sheets of the profile, such that
+            the template can be read with `TableDoc.parse_excel()`
+            without giving the profile.
         sheet: Name of the sheet with the documentation table.
         rows: Number of rows that the dropdowns apply to.
 
@@ -71,7 +71,7 @@ def generate_template(
     if unknown:
         raise ValueError(f"unknown fields: {', '.join(sorted(unknown))}")
 
-    names = list(headers) if headers else list(profile.headers)
+    names = list(headers) if headers else list(profile.keywords)
     if "@id" not in [n.split("[", 1)[0] for n in names]:
         names.insert(0, "@id")
 
@@ -82,7 +82,7 @@ def generate_template(
     choices_ws = None
 
     for col, name in enumerate(names, start=1):
-        hdr = profile.get_header(name)
+        hdr = profile.get_keyword(name)
         letter = get_column_letter(col)
         cell = ws.cell(row=1, column=col, value=name)
         ws.column_dimensions[letter].width = max(12, len(name) + 4)

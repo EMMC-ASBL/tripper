@@ -23,25 +23,25 @@ Example profile from issue #606.
 | skos | http://www.w3.org/2004/02/skos/core# |
 | avail | http://data.europa.eu/r5r/availability/ |
 
-## Headers
+## Keywords
 
 All fields are also shown in [one table](wooden_box.html).
 
-| header | description | mapsTo | range | conformance | unit |
+| keyword | description | mapsTo | range | conformance | unit |
 |---|---|---|---|---|---|
-| <a href="#header-at-id"><code>@id</code></a> | IRI of the documented resource. |  |  | mandatory |  |
-| <a href="#header-at-type"><code>@type</code></a> | Class of the documented resource. |  |  | recommended |  |
-| <a href="#header-keyword"><code>keyword</code></a> | A keyword or tag describing a resource. | <code>dcat:keyword</code> | <code>@en</code> | optional |  |
-| <a href="#header-length"><code>length</code></a> | Extent of a spatial dimension. | <code>emmo:hasProperty</code> | <code>emmo:Length</code> | mandatory | <code>m</code> |
-| <a href="#header-creator"><code>creator</code></a> | An entity responsible for making the resource. | <code>dcterms:creator</code> | <code>foaf:Agent</code> | optional |  |
-| <a href="#header-name"><code>name</code></a> |  | <code>foaf:name</code> | <code>xsd:string</code> | optional |  |
-| <a href="#header-creator-name"><code>creator.name</code></a> |  | <code>foaf:name</code> | <code>xsd:string</code> | mandatory |  |
-| <a href="#header-orcid"><code>orcid</code></a> |  | <code>dcterms:identifier</code> |  | optional |  |
-| <a href="#header-availability"><code>availability</code></a> |  | <code>dcat:availability</code> | <code>skos:Concept</code> | optional |  |
+| <a href="#keyword-at-id"><code>@id</code></a> | IRI of the documented resource. |  |  | mandatory |  |
+| <a href="#keyword-at-type"><code>@type</code></a> | Class of the documented resource. |  |  | recommended |  |
+| <a href="#keyword-keyword"><code>keyword</code></a> | A keyword or tag describing a resource. | <code>dcat:keyword</code> | <code>@en</code> | optional |  |
+| <a href="#keyword-length"><code>length</code></a> | Extent of a spatial dimension. | <code>emmo:hasProperty</code> | <code>emmo:Length</code> | mandatory | <code>m</code> |
+| <a href="#keyword-creator"><code>creator</code></a> | An entity responsible for making the resource. | <code>dcterms:creator</code> | <code>foaf:Agent</code> | optional |  |
+| <a href="#keyword-name"><code>name</code></a> |  | <code>foaf:name</code> | <code>xsd:string</code> | optional |  |
+| <a href="#keyword-creator-name"><code>creator.name</code></a> |  | <code>foaf:name</code> | <code>xsd:string</code> | mandatory |  |
+| <a href="#keyword-orcid"><code>orcid</code></a> |  | <code>dcterms:identifier</code> |  | optional |  |
+| <a href="#keyword-availability"><code>availability</code></a> |  | <code>dcat:availability</code> | <code>skos:Concept</code> | optional |  |
 
-## Header details
+## Keyword details
 
-<a id="header-at-id"></a>
+<a id="keyword-at-id"></a>
 
 ### `@id`
 
@@ -51,7 +51,7 @@ IRI of the documented resource.
 |---|---|
 | conformance | mandatory |
 
-<a id="header-at-type"></a>
+<a id="keyword-at-type"></a>
 
 ### `@type`
 
@@ -61,7 +61,7 @@ Class of the documented resource.
 |---|---|
 | conformance | recommended |
 
-<a id="header-keyword"></a>
+<a id="keyword-keyword"></a>
 
 ### `keyword`
 
@@ -75,7 +75,7 @@ A keyword or tag describing a resource.
 | conformance | optional |
 | sep | <code>;</code> |
 
-<a id="header-length"></a>
+<a id="keyword-length"></a>
 
 ### `length`
 
@@ -90,7 +90,7 @@ Extent of a spatial dimension.
 | conformance | mandatory |
 | unit | <code>m</code> |
 
-<a id="header-creator"></a>
+<a id="keyword-creator"></a>
 
 ### `creator`
 
@@ -103,7 +103,7 @@ An entity responsible for making the resource.
 | propertyType | object (inferred) |
 | conformance | optional |
 
-<a id="header-name"></a>
+<a id="keyword-name"></a>
 
 ### `name`
 
@@ -114,7 +114,7 @@ An entity responsible for making the resource.
 | propertyType | data (inferred) |
 | conformance | optional |
 
-<a id="header-creator-name"></a>
+<a id="keyword-creator-name"></a>
 
 ### `creator.name`
 
@@ -125,7 +125,7 @@ An entity responsible for making the resource.
 | propertyType | data (inferred) |
 | conformance | mandatory |
 
-<a id="header-orcid"></a>
+<a id="keyword-orcid"></a>
 
 ### `orcid`
 
@@ -137,7 +137,7 @@ An entity responsible for making the resource.
 | pattern | <code>https://orcid.org/####-####-####-###[0-9X]</code> |
 | iri | <code>https://orcid.org/{}</code> |
 
-<a id="header-availability"></a>
+<a id="keyword-availability"></a>
 
 ### `availability`
 

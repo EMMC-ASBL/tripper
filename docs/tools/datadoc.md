@@ -101,7 +101,7 @@ This is useful if you are working with an in-memory triplestore.
 
 The `--profile` option gives a [profile] describing the headers of a CSV or Excel documentation table.
 It may be a file path, a URL or a CURIE with a prefix given with `--prefix`.
-For an Excel workbook with the sheets `about`, `prefixes` and `headers`, the profile in the workbook is used automatically.
+For an Excel workbook with the sheets `profile_metadata`, `prefixes` and `keywords`, the profile in the workbook is used automatically.
 
 ```shell
 datadoc add --profile wooden_box.json boxes.csv --dump boxes.ttl

@@ -100,7 +100,12 @@ def test_template(tmp_path):
         ]
     )
     wb = load_workbook(path)
-    assert wb.sheetnames == ["data", "about", "prefixes", "headers"]
+    assert wb.sheetnames == [
+        "data",
+        "profile_metadata",
+        "prefixes",
+        "keywords",
+    ]
     assert [c.value for c in wb["data"][1]] == ["@id", "length", "keyword"]
     assert wb["data"]["B1"].comment.text == "Extent of a spatial dimension."
 

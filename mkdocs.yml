@@ -42,7 +42,11 @@ markdown_extensions:
       use_pygments: true
       pygments_lang_class: true
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.inlinehilite
   - pymdownx.tabbed:
       alternate_style: true
@@ -102,6 +106,7 @@ nav:
     - Customisation: datadoc/customisation.md
     - Predefined prefixes: datadoc/prefixes.md
     - Predefined keywords: datadoc/keywords.md
+    - Terminology: datadoc/terminology.md
   - Units and quantities: units/units.md
   - Session: session.md
   - ... | api_reference/**

@@ -23,6 +23,7 @@ repos:
     - id: debug-statements
     - id: check-yaml
       name: Check YAML
+      args: [--unsafe]  # allow the !!python/name tag in mkdocs.yml
     - id: check-toml
       name: Check TOML
     - id: trailing-whitespace

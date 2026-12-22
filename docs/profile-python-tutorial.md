@@ -5,7 +5,7 @@ Profile Python tutorial — documenting a measurement
 
 This tutorial shows how the [profile tutorial] can be reproduced from Python.
 It uses the same example: the density of a beer measured with a hydrometer.
-Read steps 1–3 of the [profile tutorial] first, since they introduce the documentation table, the headers table and the prefixes and about tables.
+Read steps 1–3 of the [profile tutorial] first, since they introduce the documentation table and the *keywords*, *prefixes* and *profile_metadata* tables of the profile.
 
 The table below shows how the `datadoc` commands of the profile tutorial map to Python:
 
@@ -48,12 +48,12 @@ Profiles loaded from a URL are cached, so they also work offline.
 
 In this tutorial we create the profile directly in Python instead.
 A prefix with options is given as a dict with the namespace IRI and the options.
-The headers are given as a list of dicts, one for each row of the headers table:
+The keywords are given as a list of dicts, one for each row of the keywords table:
 
 ```python
 >>> from tripper.datadoc import Profile
 >>> profile = Profile(
-...     about={
+...     profile_metadata={
 ...         "iri": "https://example.com/profiles/density",
 ...         "title": "Density measurement profile",
 ...         "version": "0.1.0",
@@ -66,27 +66,27 @@ The headers are given as a list of dicts, one for each row of the headers table:
 ...             "check": True,
 ...         },
 ...     },
-...     headers=[
+...     keywords=[
 ...         {
-...             "header": "hasParticipant",
+...             "keyword": "hasParticipant",
 ...             "mapsTo": "emmo:hasParticipant",
 ...             "sep": ";",
 ...         },
 ...         {
-...             "header": "density",
+...             "keyword": "density",
 ...             "mapsTo": "emmo:hasProperty",
 ...             "range": "emmo:Density",
 ...             "unit": "kg/m3",
 ...         },
 ...         {
-...             "header": "std",
+...             "keyword": "std",
 ...             "mapsTo": "emmo:standardUncertainty",
 ...             "range": "xsd:double",
 ...         },
 ...     ],
 ... )
 >>> profile
-<Profile 'Density measurement profile' with 3 headers>
+<Profile 'Density measurement profile' with 3 keywords>
 
 ```
 
@@ -102,22 +102,22 @@ profile.save("density", format="csv")  # directory with CSV files
 Step 4a: Validate the profile
 -----------------------------
 A profile is checked when it is created.
-All problems are reported together, with the row in the headers table where they occur:
+All problems are reported together, with the row in the keywords table where they occur:
 
 ```python
 >>> from tripper.datadoc.errors import ProfileError
 >>> try:
 ...     Profile(
-...         headers=[
-...             {"header": "name", "range": "@en", "unit": "m"},
-...             {"header": "temperature", "conformance": "required"},
+...         keywords=[
+...             {"keyword": "name", "range": "@en", "unit": "m"},
+...             {"keyword": "temperature", "conformance": "required"},
 ...         ],
 ...     )
 ... except ProfileError as exc:
 ...     print(exc)
 Invalid profile:
-  - headers row 2 ('name'): unit 'm' given together with language tag '@en' as range
-  - headers row 3 ('temperature'): invalid conformance 'required'. Should be one of: mandatory, recommended, optional
+  - keywords row 2 ('name'): unit 'm' given together with language tag '@en' as range
+  - keywords row 3 ('temperature'): invalid conformance 'required'. Should be one of: mandatory, recommended, optional
 
 ```
 
@@ -133,6 +133,7 @@ Call [Profile.validate()] to also check that the units are known, that they matc
 Step 4b: Check the cells of a documentation table
 -------------------------------------------------
 [Profile.process()] processes a cell value for a given header.
+The header refers to a keyword in the profile.
 It splits the cell, expands CURIEs, runs the checks and converts the values:
 
 ```python
@@ -203,15 +204,15 @@ error: row 3, header 'hasParticipant': value is neither an IRI nor a CURIE (valu
 
 ```
 
-Headers can be made stricter with the fields `conformance`, `pattern`, `regex`, `choices` and `maxCount`.
-For example, the following header requires an ISO date:
+Keywords can be made stricter with the fields `conformance`, `pattern`, `regex`, `choices` and `maxCount`.
+For example, the following keyword requires an ISO date:
 
 ```python
 >>> dates = Profile(
 ...     prefixes={"dcterms": "http://purl.org/dc/terms/"},
-...     headers=[
+...     keywords=[
 ...         {
-...             "header": "issued",
+...             "keyword": "issued",
 ...             "mapsTo": "dcterms:issued",
 ...             "range": "xsd:date",
 ...             "conformance": "mandatory",
@@ -315,7 +316,7 @@ td = TableDoc.parse_csv("measurement.csv", profile="density/")
 td.save(ts)
 ```
 
-If an Excel workbook has the sheets `about`, `prefixes` and `headers`, the profile is picked up automatically, and the first other sheet is read as the documentation table:
+If an Excel workbook has the sheets `profile_metadata`, `prefixes` and `keywords`, the profile is picked up automatically, and the first other sheet is read as the documentation table:
 
 ```python
 td = TableDoc.parse_excel("measurement.xlsx")
@@ -324,10 +325,10 @@ td.save(ts)
 
 Some things to note about the generated RDF:
 
-- The quantity node for `density` follows the EMMO version given by `emmoVersion` in *about*.
+- The quantity node for `density` follows the EMMO version given by `emmoVersion` in *profile_metadata*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
 - Labels tell which nested headers belong to the same resource, e.g. `density[a]` and `density[a].std`.
-- A header with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
+- A keyword with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
 Step 6: Generate documentation and other artefacts
