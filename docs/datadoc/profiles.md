@@ -30,11 +30,11 @@ A profile has four parts:
 - **[structure]**: Defines the different types of resources that should be documented and how they relate to each other. Typically represented graphically or as a table.
 
 ### Profile metadata
-Specifies metadata for a profile as key-value pairs.
-It has the following representations:
+Metadata information about a profile, typically intended for catalogue entries. Handled as key-value pairs, internally within the profile, and serialised to an RDF-graph for cataloguing.
 
-- **Python**: dict
-- **table**: A table with two columns, key and value, and no header row.
+In Python it is a dict that can be serialised to:
+
+- **table**: An Excel/CSV table with two columns, key and value, and no header row.
 - **JSON**: JSON object.
 
 The table below lists the keys that can be used in the *profile_metadata*.
@@ -52,7 +52,11 @@ Other keys are allowed, but are not interpreted by tripper.
 | lookup      | Whether to look up vocabularies and ontologies, e.g. for a default `propertyType` or `description`. Not implemented yet. | false                |
 
 ### Prefixes
-The *prefixes* table has the columns:
+The prefixes maps a prefix to an namespace. They allow writing IRIs in compact form, like emmo:Atom instead of https://w3id.org/emmo#Atom.
+
+In Python *prefixes* are represented as a dict mapping prefix strings to [tripper.Namespace] objects.
+
+It can also be represented as a table with four columns:
 
 | Column    | Description                                                                                                                         |
 |-----------|-------------------------------------------------------------------------------------------------------------------------------------|
@@ -60,8 +64,6 @@ The *prefixes* table has the columns:
 | namespace | The namespace IRI, e.g. `https://w3id.org/emmo#`.                                                                                   |
 | options   | Optional arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`, e.g. `label_annotations=true&check=true`. |
 | comment   | Optional comment, only for humans. It is not kept when the profile is converted to JSON.                                            |
-
-The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
 
 A prefix with options becomes a [tripper.Namespace] object in `Profile.prefixes` and `Profile.get_prefixes()`, created with the given arguments.
 Other prefixes are strings.
@@ -96,7 +98,12 @@ In JSON, a prefix with options is written as an object with the namespace IRI an
 ```
 
 ### Keywords
-The *keywords* table has one row per keyword.
+Defines the keywords used to document the resources. When the resource is documented as a table, the keywords correspond to the column headers.
+
+In Python, *keywords* are represented as a sequence of [Keyword] objects.
+
+The *keywords* can also be  represented as a table where each row defines a keyword.
+Such a table has one row per keyword.
 The columns are the *fields* of a keyword.
 A row does not need to specify all fields.
 
@@ -336,6 +343,7 @@ If both `pattern` and `regex` are given, the value must match both.
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
+[Keyword]: ../api_reference/namespace.md#tripper.datadoc.profile.Keyword
 [Profile.load()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
 [Profile.save()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
 [Profile.validate()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
