@@ -52,11 +52,11 @@ Other keys are allowed, but are not interpreted by tripper.
 | lookup      | Whether to look up vocabularies and ontologies, e.g. for a default `propertyType` or `description`. Not implemented yet. | false                |
 
 ### Prefixes
-The prefixes maps a prefix to an namespace. They allow writing IRIs in compact form, like emmo:Atom instead of https://w3id.org/emmo#Atom.
+The prefixes maps a prefix to an namespace. They allow writing IRIs in compact form, like `emmo:Atom` instead of `https://w3id.org/emmo#Atom`.
 
 In Python *prefixes* are represented as a dict mapping prefix strings to [tripper.Namespace] objects.
 
-It can also be represented as a table with four columns:
+It can also be represented as a table with the following four columns:
 
 | Column    | Description                                                                                                                         |
 |-----------|-------------------------------------------------------------------------------------------------------------------------------------|
@@ -100,7 +100,7 @@ In JSON, a prefix with options is written as an object with the namespace IRI an
 ### Keywords
 Defines the keywords used to document the resources. When the resource is documented as a table, the keywords correspond to the column headers.
 
-In Python, *keywords* are represented as a sequence of [Keyword] objects.
+In Python, *keywords* are represented as a sequence of [Keyword] objects that have the *fields* listed in the table below as attributes.
 
 The *keywords* can also be  represented as a table where each row defines a keyword.
 Such a table has one row per keyword.
@@ -114,9 +114,9 @@ A row does not need to specify all fields.
 | usageNote       | A note about how this keyword is intended to be used in the current context.                                                               |          |
 | example         | Example value(s) for this keyword.                                                                                                         |          |
 | mapsTo          | IRI of the property that this keyword maps to. Corresponds to `@id` in JSON-LD.                                                            |          |
-| range           | What the cell value is (see [Range](#range)). If not given, the value is an IRI.                       |          |
+| range           | What the cell value is (see [Range](#range)). If not given, the value is an IRI.                                                           |          |
 | inverse         | Whether `mapsTo` refers to the inverse property. Corresponds to `@reverse` in JSON-LD.                                                     | false    |
-| propertyType    | "object", "data" or "annotation". See [propertyType](#propertyType).                                                 |          |
+| propertyType    | "object", "data" or "annotation". See [propertyType](#propertyType).                                                                       |          |
 | restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some     |
 | conformance     | "mandatory", "recommended" or "optional". A missing value for a mandatory keyword is an error and for a recommended keyword a warning.     | optional |
 | unit            | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1`, `-` or `emmo:UnitOne` means dimensionless.                      |          |
@@ -127,7 +127,7 @@ A row does not need to specify all fields.
 | regex           | A regular expression that the value must match (with Python `re.fullmatch()`).                                                             |          |
 | default         | A value used when the cell is empty or the column is missing. It must pass the checks.                                                     |          |
 | choices         | Allowed values, separated with `\|`. IRIs are compared after prefix expansion.                                                             |          |
-| iri             | IRI template applied to values that are not IRIs, e.g. `https://orcid.org/{}`.                                                             |          |
+| iri             | IRI template used for R2RML mappings. It creates IRIs from values that are not IRIs, e.g. `https://orcid.org/{}`.                          |          |
 
 The keywords `@id` and `@type` are predefined and need no row.
 Add a row for them only to set fields like `conformance` or `default`.
@@ -139,6 +139,7 @@ The most specific match wins.
 **Range**
 
 The `range` field tells what the cell value is:
+
 - For an **object property**: the class of the referenced resource, or `owl:Class` if the cell value is a class.
   The value is an IRI.
 - For a **data or annotation property**: the datatype of the literal, e.g. `xsd:double`.
@@ -176,51 +177,50 @@ The structure may be shown as a diagram:
 ```mermaid
 flowchart LR
   A(chameo:CharacterisationTechnique)
-  a[emmo:Measurement<br>- date]
-  b[emmo:Substance<br>- title]
-  c[emmo:Dataset<br>- title<br>- releaseDate]
+  measurements[emmo:Measurement<br>- date]
+  substances[emmo:Substance<br>- title]
+  datasets[emmo:Dataset<br>- title<br>- releaseDate]
   d[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
   _b1[ ]
 
-  a --hasInput--> b
-  a --hasOutput--> c
-  a -.technique.-> _b1 --a--> A
-  c --distribution--> d
+  measurements --hasInput--> substances
+  measurements --hasOutput--> datasets
+  measurements -.technique.-> _b1 --a--> A
+  datasets --distribution--> d
 
 classDef cls fill:#ffff88,stroke:#aaaa66
 classDef indv fill:#afafff,stroke:#222288
 classDef bnode fill:#f8f8f8,stroke:#c0c0c0
 
 class A cls
-class a,b,c,d indv
+class measurements,substances,datasets,d indv
 class _b1 bnode
 ```
 
 The structure has the following elements:
 
 - **Individuals** (lilac boxes) of a class, e.g. `emmo:Measurement`.
-  The box has the class as
-- **Classes** (yellow boxes) are used when the value of a relation is a class rather than an individual.
+  The box has the class IRI as label with data/annotation properties as bullet points below, e.g. `title` for `emmo:Substance`.
+- **Classes** (yellow boxes). It has the IRI of the parent class as label and annotation properties as bullet points below.
 - **Blank nodes** (empty boxes) are unnamed resources.
   In the example, the value of `technique` is an unnamed individual of the class `chameo:CharacterisationTechnique` (written in RDF as an OWL restriction, see `restrictionType`).
-- **Data and annotation properties** are keywords listed below the class, e.g. `title` for `emmo:Substance`.
-- **Relations** (arrows) are keywords for object properties, e.g. `hasInput` from `emmo:Measurement` to `emmo:Substance`.
-  The related resource is described in its own row of a documentation table, or is a *shared* resource (see below).
+- **Object properties** (arrows) are relations between nodes, e.g. `hasInput` from `emmo:Measurement` to `emmo:Substance`.
+  The related resource is described in its own row of a documentation table.
 
-The conformance is shown as follows:
-
-| Conformance | Relations     | Properties                |
-|-------------|---------------|---------------------------|
-| mandatory   | solid arrow   | written normally          |
-| recommended | dotted arrow  | with a final `*`          |
-| optional    | not shown, or with a final `?` | not shown, or with a final `?` |
-
-A resource may be *shared*, i.e. assumed to already exist in the knowledge graph, like a standard or an instrument documented elsewhere.
+A resource may be *shared*, i.e. assumed to already exist in the knowledge graph (or just maintained outside the current scope), like a standard or an instrument documented elsewhere.
 Such resources are referred to, but not documented again.
 In a diagram they are drawn with a paler colour.
 
-The conformance in the structure applies to resources of the given type and overrides the `conformance` field of the keyword.
+The *conformance* in the structure applies to resources of the given type and overrides the `conformance` field of the keyword.
 Keywords not listed for a type are optional for resources of that type.
+
+The conformance is shown as follows:
+
+| Conformance | Relations                      | Properties                     |
+|-------------|--------------------------------|--------------------------------|
+| mandatory   | solid arrow                    | written normally               |
+| recommended | dotted arrow                   | with a final `*`               |
+| optional    | not shown, or with a final `?` | not shown, or with a final `?` |
 
 A graphical [structure editor] is planned.
 It reads and writes structures as Mermaid diagrams, tables and JSON.
@@ -229,37 +229,37 @@ It reads and writes structures as Mermaid diagrams, tables and JSON.
 
 In a table, each row is a triple, with the columns:
 
-| Column    | Description                                                                                                         |
-|-----------|---------------------------------------------------------------------------------------------------------------------|
-| subject   | The type of resource, as a class IRI or CURIE, or a blank node written as `_:` followed by a name, e.g. `_:b1`.      |
-| predicate | A keyword. `a` relates a blank node to its class.                                                                   |
-| object    | For relations: the type of the related resource, or a blank node. Empty for data and annotation properties.         |
-| options   | Optional `key=value` pairs separated by `&`, as in the `options` column of the [prefixes].                          |
+| Column    | Description                                                                                                     |
+|-----------|-----------------------------------------------------------------------------------------------------------------|
+| subject   | The type of resource, as a class IRI or CURIE, or a blank node written as `_:` followed by a name, e.g. `_:b1`. |
+| predicate | A keyword. `a` relates a blank node to its class.                                                               |
+| object    | For relations: the type of the related resource, or a blank node. Empty for data and annotation properties.     |
+| options   | Optional `key=value` pairs separated by `&`, as in the `options` column of the [prefixes].                      |
 
 The example above is represented as:
 
-| subject           | predicate    | object                           | options                  |
-|-------------------|--------------|----------------------------------|--------------------------|
-| emmo:Measurement  | hasInput     | emmo:Substance                   |                          |
-| emmo:Measurement  | hasOutput    | emmo:Dataset                     |                          |
-| emmo:Measurement  | technique    | _:b1                             | conformance=recommended  |
-| emmo:Measurement  | date         |                                  |                          |
-| emmo:Substance    | title        |                                  |                          |
-| _:b1              | a            | chameo:CharacterisationTechnique |                          |
-| emmo:Dataset      | distribution | dcat:Distribution                |                          |
-| emmo:Dataset      | title        |                                  |                          |
-| emmo:Dataset      | releaseDate  |                                  |                          |
-| dcat:Distribution | downloadURL  |                                  |                          |
-| dcat:Distribution | accessURL    |                                  | conformance=recommended  |
-| dcat:Distribution | mediaType    |                                  |                          |
+| subject           | predicate    | object                           | options                 |
+|-------------------|--------------|----------------------------------|-------------------------|
+| emmo:Measurement  | hasInput     | emmo:Substance                   |                         |
+| emmo:Measurement  | hasOutput    | emmo:Dataset                     |                         |
+| emmo:Measurement  | technique    | _:b1                             | conformance=recommended |
+| emmo:Measurement  | date         |                                  |                         |
+| emmo:Substance    | title        |                                  |                         |
+| _:b1              | a            | chameo:CharacterisationTechnique |                         |
+| emmo:Dataset      | distribution | dcat:Distribution                |                         |
+| emmo:Dataset      | title        |                                  |                         |
+| emmo:Dataset      | releaseDate  |                                  |                         |
+| dcat:Distribution | downloadURL  |                                  |                         |
+| dcat:Distribution | accessURL    |                                  | conformance=recommended |
+| dcat:Distribution | mediaType    |                                  |                         |
 
 The following options are recognised:
 
-| Option      | Description                                                                                                    | Default   |
-|-------------|----------------------------------------------------------------------------------------------------------------|-----------|
-| conformance | "mandatory", "recommended" or "optional".                                                                      | mandatory |
-| shared      | `true` if the subject is a shared resource. Given in a row with empty predicate and object.                   | false     |
-| class       | `true` if the subject is a class rather than a type of resource. Only needed if it is not the object of `a`.  | false     |
+| Option      | Description                                                                                                  | Default   |
+|-------------|--------------------------------------------------------------------------------------------------------------|-----------|
+| conformance | "mandatory", "recommended" or "optional".                                                                    | mandatory |
+| shared      | `true` if the subject is a shared resource. Given in a row with empty predicate and object.                  | false     |
+| class       | `true` if the subject is a class rather than a type of resource. Only needed if it is not the object of `a`. | false     |
 
 Note that the default conformance is "mandatory", since listing a keyword in the structure means that it is expected.
 
@@ -306,6 +306,7 @@ Representing a profile
 In Python are profiles represented by [Profile] objects, with attributes for each of the four parts.
 
 Profile can be saved to and loaded from the following formats:
+
 - **Excel**: A workbook with the sheets `profile_metadata`, `prefixes`, `keywords` and `structure`.
   Only the `keywords` sheet is required.
   Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
@@ -339,14 +340,14 @@ Generating artifacts
 The `tripper.datadoc.generate` subpackage generates the following from a profile.
 They are also available with the `datadoc profile` command (see [datadoc]).
 
-| Function              | Command                    | Output                                  |
-|-----------------------|----------------------------|-----------------------------------------|
-| [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                  |
-| [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                    |
+| Function              | Command                    | Output                                       |
+|-----------------------|----------------------------|----------------------------------------------|
+| [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                       |
+| [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                         |
 | [generate_template()] | `datadoc profile template` | Excel/CSV templates for documentation tables |
-| [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                            |
-| [generate_context()]  | `datadoc profile context`  | JSON-LD context                         |
-| [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                           |
+| [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                                 |
+| [generate_context()]  | `datadoc profile context`  | JSON-LD context                              |
+| [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                                |
 
 
 ### Documentation
