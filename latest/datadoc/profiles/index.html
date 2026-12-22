@@ -2754,11 +2754,10 @@ Profiles replace and deprecate the keywords module and the use of <em>theme</em>
 <li><strong><a href="#structure">structure</a></strong>: Defines the different types of resources that should be documented and how they relate to each other. Typically represented graphically or as a table.</li>
 </ul>
 <h3 id="profile-metadata">Profile metadata<a class="headerlink" href="#profile-metadata" title="Permanent link">&para;</a></h3>
-<p>Specifies metadata for a profile as key-value pairs.
-It has the following representations:</p>
+<p>Metadata information about a profile, typically intended for catalogue entries. Handled as key-value pairs, internally within the profile, and serialised to an RDF-graph for cataloguing.</p>
+<p>In Python it is a dict that can be serialised to:</p>
 <ul>
-<li><strong>Python</strong>: dict</li>
-<li><strong>table</strong>: A table with two columns, key and value, and no header row.</li>
+<li><strong>table</strong>: An Excel/CSV table with two columns, key and value, and no header row.</li>
 <li><strong>JSON</strong>: JSON object.</li>
 </ul>
 <p>The table below lists the keys that can be used in the <em>profile_metadata</em>.
@@ -2815,7 +2814,9 @@ Other keys are allowed, but are not interpreted by tripper.</p>
 </tbody>
 </table>
 <h3 id="prefixes">Prefixes<a class="headerlink" href="#prefixes" title="Permanent link">&para;</a></h3>
-<p>The <em>prefixes</em> table has the columns:</p>
+<p>The prefixes maps a prefix to an namespace. They allow writing IRIs in compact form, like emmo:Atom instead of https://w3id.org/emmo#Atom.</p>
+<p>In Python <em>prefixes</em> are represented as a dict mapping prefix strings to <a href="../../api_reference/namespace/#tripper.namespace.Namespace">tripper.Namespace</a> objects.</p>
+<p>It can also be represented as a table with four columns:</p>
 <table>
 <thead>
 <tr>
@@ -2842,7 +2843,6 @@ Other keys are allowed, but are not interpreted by tripper.</p>
 </tr>
 </tbody>
 </table>
-<p>The prefixes <code>rdf</code>, <code>rdfs</code>, <code>owl</code> and <code>xsd</code> are always known.</p>
 <p>A prefix with options becomes a <a href="../../api_reference/namespace/#tripper.namespace.Namespace">tripper.Namespace</a> object in <code>Profile.prefixes</code> and <code>Profile.get_prefixes()</code>, created with the given arguments.
 Other prefixes are strings.
 The allowed options are:</p>
@@ -2895,7 +2895,10 @@ Creating a profile and expanding prefixes never load ontologies.</p>
 <span class="p">}</span>
 </code></pre></div>
 <h3 id="keywords">Keywords<a class="headerlink" href="#keywords" title="Permanent link">&para;</a></h3>
-<p>The <em>keywords</em> table has one row per keyword.
+<p>Defines the keywords used to document the resources. When the resource is documented as a table, the keywords correspond to the column headers.</p>
+<p>In Python, <em>keywords</em> are represented as a sequence of <a href="../../api_reference/namespace/#tripper.datadoc.profile.Keyword">Keyword</a> objects.</p>
+<p>The <em>keywords</em> can also be  represented as a table where each row defines a keyword.
+Such a table has one row per keyword.
 The columns are the <em>fields</em> of a keyword.
 A row does not need to specify all fields.</p>
 <table>
@@ -3032,6 +3035,233 @@ Annotation properties must always be marked explicitly.</p>
 <p>The structure is not implemented yet (see <a href="https://github.com/EMMC-ASBL/tripper/issues/621">issue #621</a>).
 Until then, the conformance is given with the <code>conformance</code> field of the keywords.</p>
 </div>
+<p>The <em>keywords</em> tell what a keyword means and which values it accepts.
+The <em>structure</em> tells which keywords are expected for each type of resource.
+For example, <code>title</code> may be mandatory for a dataset, but not used for a measurement.</p>
+<p>As an example, consider a measurement with a substance as input and a dataset as output, where the dataset has a distribution.
+The measurement is done with a characterisation technique.
+The structure may be shown as a diagram:</p>
+<pre class="mermaid"><code>flowchart LR
+  A(chameo:CharacterisationTechnique)
+  a[emmo:Measurement&lt;br&gt;- date]
+  b[emmo:Substance&lt;br&gt;- title]
+  c[emmo:Dataset&lt;br&gt;- title&lt;br&gt;- releaseDate]
+  d[dcat:Distribution&lt;br&gt;- downloadURL&lt;br&gt;- accessURL*&lt;br&gt;- mediaType]
+  _b1[ ]
+
+  a --hasInput--&gt; b
+  a --hasOutput--&gt; c
+  a -.technique.-&gt; _b1 --a--&gt; A
+  c --distribution--&gt; d
+
+classDef cls fill:#ffff88,stroke:#aaaa66
+classDef indv fill:#afafff,stroke:#222288
+classDef bnode fill:#f8f8f8,stroke:#c0c0c0
+
+class A cls
+class a,b,c,d indv
+class _b1 bnode</code></pre>
+<p>The structure has the following elements:</p>
+<ul>
+<li><strong>Individuals</strong> (lilac boxes) of a class, e.g. <code>emmo:Measurement</code>.
+  The box has the class as</li>
+<li><strong>Classes</strong> (yellow boxes) are used when the value of a relation is a class rather than an individual.</li>
+<li><strong>Blank nodes</strong> (empty boxes) are unnamed resources.
+  In the example, the value of <code>technique</code> is an unnamed individual of the class <code>chameo:CharacterisationTechnique</code> (written in RDF as an OWL restriction, see <code>restrictionType</code>).</li>
+<li><strong>Data and annotation properties</strong> are keywords listed below the class, e.g. <code>title</code> for <code>emmo:Substance</code>.</li>
+<li><strong>Relations</strong> (arrows) are keywords for object properties, e.g. <code>hasInput</code> from <code>emmo:Measurement</code> to <code>emmo:Substance</code>.
+  The related resource is described in its own row of a documentation table, or is a <em>shared</em> resource (see below).</li>
+</ul>
+<p>The conformance is shown as follows:</p>
+<table>
+<thead>
+<tr>
+<th>Conformance</th>
+<th>Relations</th>
+<th>Properties</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mandatory</td>
+<td>solid arrow</td>
+<td>written normally</td>
+</tr>
+<tr>
+<td>recommended</td>
+<td>dotted arrow</td>
+<td>with a final <code>*</code></td>
+</tr>
+<tr>
+<td>optional</td>
+<td>not shown, or with a final <code>?</code></td>
+<td>not shown, or with a final <code>?</code></td>
+</tr>
+</tbody>
+</table>
+<p>A resource may be <em>shared</em>, i.e. assumed to already exist in the knowledge graph, like a standard or an instrument documented elsewhere.
+Such resources are referred to, but not documented again.
+In a diagram they are drawn with a paler colour.</p>
+<p>The conformance in the structure applies to resources of the given type and overrides the <code>conformance</code> field of the keyword.
+Keywords not listed for a type are optional for resources of that type.</p>
+<p>A graphical <a href="https://github.com/EMMC-ASBL/tripper/issues/622">structure editor</a> is planned.
+It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
+<p><strong>Table representation</strong></p>
+<p>In a table, each row is a triple, with the columns:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>subject</td>
+<td>The type of resource, as a class IRI or CURIE, or a blank node written as <code>_:</code> followed by a name, e.g. <code>_:b1</code>.</td>
+</tr>
+<tr>
+<td>predicate</td>
+<td>A keyword. <code>a</code> relates a blank node to its class.</td>
+</tr>
+<tr>
+<td>object</td>
+<td>For relations: the type of the related resource, or a blank node. Empty for data and annotation properties.</td>
+</tr>
+<tr>
+<td>options</td>
+<td>Optional <code>key=value</code> pairs separated by <code>&amp;</code>, as in the <code>options</code> column of the <a href="#prefixes">prefixes</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>The example above is represented as:</p>
+<table>
+<thead>
+<tr>
+<th>subject</th>
+<th>predicate</th>
+<th>object</th>
+<th>options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>emmo:Measurement</td>
+<td>hasInput</td>
+<td>emmo:Substance</td>
+<td></td>
+</tr>
+<tr>
+<td>emmo:Measurement</td>
+<td>hasOutput</td>
+<td>emmo:Dataset</td>
+<td></td>
+</tr>
+<tr>
+<td>emmo:Measurement</td>
+<td>technique</td>
+<td>_:b1</td>
+<td>conformance=recommended</td>
+</tr>
+<tr>
+<td>emmo:Measurement</td>
+<td>date</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>emmo:Substance</td>
+<td>title</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>_:b1</td>
+<td>a</td>
+<td>chameo:CharacterisationTechnique</td>
+<td></td>
+</tr>
+<tr>
+<td>emmo:Dataset</td>
+<td>distribution</td>
+<td>dcat:Distribution</td>
+<td></td>
+</tr>
+<tr>
+<td>emmo:Dataset</td>
+<td>title</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>emmo:Dataset</td>
+<td>releaseDate</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>dcat:Distribution</td>
+<td>downloadURL</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>dcat:Distribution</td>
+<td>accessURL</td>
+<td></td>
+<td>conformance=recommended</td>
+</tr>
+<tr>
+<td>dcat:Distribution</td>
+<td>mediaType</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The following options are recognised:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>conformance</td>
+<td>"mandatory", "recommended" or "optional".</td>
+<td>mandatory</td>
+</tr>
+<tr>
+<td>shared</td>
+<td><code>true</code> if the subject is a shared resource. Given in a row with empty predicate and object.</td>
+<td>false</td>
+</tr>
+<tr>
+<td>class</td>
+<td><code>true</code> if the subject is a class rather than a type of resource. Only needed if it is not the object of <code>a</code>.</td>
+<td>false</td>
+</tr>
+</tbody>
+</table>
+<p>Note that the default conformance is "mandatory", since listing a keyword in the structure means that it is expected.</p>
+<p><strong>JSON representation</strong></p>
+<p>In JSON, the structure is a list of objects with the keys <code>subject</code>, <code>predicate</code> and <code>object</code>, and the options as additional keys:</p>
+<div class="language-json highlight"><pre><span></span><code><span class="nt">"structure"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"emmo:Measurement"</span><span class="p">,</span><span class="w"> </span><span class="nt">"predicate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hasInput"</span><span class="p">,</span><span class="w"> </span><span class="nt">"object"</span><span class="p">:</span><span class="w"> </span><span class="s2">"emmo:Substance"</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"emmo:Measurement"</span><span class="p">,</span><span class="w"> </span><span class="nt">"predicate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"technique"</span><span class="p">,</span><span class="w"> </span><span class="nt">"object"</span><span class="p">:</span><span class="w"> </span><span class="s2">"_:b1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"conformance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"recommended"</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"dcat:Distribution"</span><span class="p">,</span><span class="w"> </span><span class="nt">"predicate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"accessURL"</span><span class="p">,</span><span class="w"> </span><span class="nt">"conformance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"recommended"</span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+<p><strong>Use of the structure</strong></p>
+<ul>
+<li><strong>Validation</strong>: Each resource in a documentation table is checked against the structure for its <code>@type</code>, and the related resources must have the expected types.</li>
+<li><strong>SHACL</strong>: Each type of resource gives a node shape with <code>sh:targetClass</code>, and each relation a property shape with <code>sh:class</code>.</li>
+<li><strong>Documentation templates</strong>: One template table per type of resource, with the keywords of that type as headers.</li>
+<li><strong>Documentation</strong>: The structure is shown as a Mermaid diagram.</li>
+</ul>
 <h2 id="processing-of-cell-values">Processing of cell values<a class="headerlink" href="#processing-of-cell-values" title="Permanent link">&para;</a></h2>
 <p>The fields of a keyword are applied in the following order:</p>
 <ol>
@@ -3052,13 +3282,14 @@ Hence, a column with the template <code>https://orcid.org/{}</code> may contain 
 - <strong>Excel</strong>: A workbook with the sheets <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
   Only the <code>keywords</code> sheet is required.
   Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
-- <strong>CSV</strong>: A directory with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code> and <code>keywords.csv</code>.
+- <strong>CSV</strong>: A directory with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code>, <code>keywords.csv</code> and <code>structure.csv</code>.
   Only <code>keywords.csv</code> is required.
   Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
   CSV files are easy to review in pull requests and are rendered as tables on GitHub.
   See <a href="../../examples/density/keywords.csv">docs/examples/density/</a> for an example.
-- <strong>JSON</strong>: A single JSON document with the keys <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>.
+- <strong>JSON</strong>: A single JSON document with the keys <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
   This is the format used for publishing profiles (see <a href="#publishing-profiles">Publishing profiles</a>).</p>
+<p>The <em>structure</em> sheet, file and key are not implemented yet (see <a href="#structure">Structure</a>).</p>
 <p>The <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.load">Profile.load()</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a> methods read and write all three formats.
 A profile can be converted between them with <code>datadoc profile convert</code> (see <a href="../../tools/datadoc/">datadoc</a>).</p>
 <h2 id="creating-a-profile">Creating a profile<a class="headerlink" href="#creating-a-profile" title="Permanent link">&para;</a></h2>
