@@ -2814,9 +2814,9 @@ Other keys are allowed, but are not interpreted by tripper.</p>
 </tbody>
 </table>
 <h3 id="prefixes">Prefixes<a class="headerlink" href="#prefixes" title="Permanent link">&para;</a></h3>
-<p>The prefixes maps a prefix to an namespace. They allow writing IRIs in compact form, like emmo:Atom instead of https://w3id.org/emmo#Atom.</p>
+<p>The prefixes maps a prefix to an namespace. They allow writing IRIs in compact form, like <code>emmo:Atom</code> instead of <code>https://w3id.org/emmo#Atom</code>.</p>
 <p>In Python <em>prefixes</em> are represented as a dict mapping prefix strings to <a href="../../api_reference/namespace/#tripper.namespace.Namespace">tripper.Namespace</a> objects.</p>
-<p>It can also be represented as a table with four columns:</p>
+<p>It can also be represented as a table with the following four columns:</p>
 <table>
 <thead>
 <tr>
@@ -2896,7 +2896,7 @@ Creating a profile and expanding prefixes never load ontologies.</p>
 </code></pre></div>
 <h3 id="keywords">Keywords<a class="headerlink" href="#keywords" title="Permanent link">&para;</a></h3>
 <p>Defines the keywords used to document the resources. When the resource is documented as a table, the keywords correspond to the column headers.</p>
-<p>In Python, <em>keywords</em> are represented as a sequence of <a href="../../api_reference/namespace/#tripper.datadoc.profile.Keyword">Keyword</a> objects.</p>
+<p>In Python, <em>keywords</em> are represented as a sequence of <a href="../../api_reference/namespace/#tripper.datadoc.profile.Keyword">Keyword</a> objects that have the <em>fields</em> listed in the table below as attributes.</p>
 <p>The <em>keywords</em> can also be  represented as a table where each row defines a keyword.
 Such a table has one row per keyword.
 The columns are the <em>fields</em> of a keyword.
@@ -3002,7 +3002,7 @@ A row does not need to specify all fields.</p>
 </tr>
 <tr>
 <td>iri</td>
-<td>IRI template applied to values that are not IRIs, e.g. <code>https://orcid.org/{}</code>.</td>
+<td>IRI template used for R2RML mappings. It creates IRIs from values that are not IRIs, e.g. <code>https://orcid.org/{}</code>.</td>
 <td></td>
 </tr>
 </tbody>
@@ -3013,14 +3013,16 @@ Add a row for them only to set fields like <code>conformance</code> or <code>def
 The most specific match wins.</p>
 <p><a id="range"></a>
 <strong>Range</strong></p>
-<p>The <code>range</code> field tells what the cell value is:
-- For an <strong>object property</strong>: the class of the referenced resource, or <code>owl:Class</code> if the cell value is a class.
-  The value is an IRI.
-- For a <strong>data or annotation property</strong>: the datatype of the literal, e.g. <code>xsd:double</code>.
-- For a <strong>localised string</strong>: an @-sign followed by the language code, e.g. <code>@en</code>.
-- If <strong><code>unit</code></strong> is given: the quantity class, e.g. <code>emmo:Length</code>.
+<p>The <code>range</code> field tells what the cell value is:</p>
+<ul>
+<li>For an <strong>object property</strong>: the class of the referenced resource, or <code>owl:Class</code> if the cell value is a class.
+  The value is an IRI.</li>
+<li>For a <strong>data or annotation property</strong>: the datatype of the literal, e.g. <code>xsd:double</code>.</li>
+<li>For a <strong>localised string</strong>: an @-sign followed by the language code, e.g. <code>@en</code>.</li>
+<li>If <strong><code>unit</code></strong> is given: the quantity class, e.g. <code>emmo:Length</code>.
   The value becomes a quantity node with the numerical value and the unit.
-  The datatype of the numerical value is given by the quantity convention (<code>xsd:double</code> for EMMO).</p>
+  The datatype of the numerical value is given by the quantity convention (<code>xsd:double</code> for EMMO).</li>
+</ul>
 <p><a id="propertyType"></a>
 <strong>propertyType</strong></p>
 <p>If <code>propertyType</code> is not given, it defaults to "data" if <code>range</code> is a language tag, a datatype in the XSD namespace, <code>rdfs:Literal</code> or one of <code>rdf:langString</code>, <code>rdf:HTML</code>, <code>rdf:JSON</code> and <code>rdf:XMLLiteral</code>.
@@ -3043,35 +3045,39 @@ The measurement is done with a characterisation technique.
 The structure may be shown as a diagram:</p>
 <pre class="mermaid"><code>flowchart LR
   A(chameo:CharacterisationTechnique)
-  a[emmo:Measurement&lt;br&gt;- date]
-  b[emmo:Substance&lt;br&gt;- title]
-  c[emmo:Dataset&lt;br&gt;- title&lt;br&gt;- releaseDate]
+  measurements[emmo:Measurement&lt;br&gt;- date]
+  substances[emmo:Substance&lt;br&gt;- title]
+  datasets[emmo:Dataset&lt;br&gt;- title&lt;br&gt;- releaseDate]
   d[dcat:Distribution&lt;br&gt;- downloadURL&lt;br&gt;- accessURL*&lt;br&gt;- mediaType]
   _b1[ ]
 
-  a --hasInput--&gt; b
-  a --hasOutput--&gt; c
-  a -.technique.-&gt; _b1 --a--&gt; A
-  c --distribution--&gt; d
+  measurements --hasInput--&gt; substances
+  measurements --hasOutput--&gt; datasets
+  measurements -.technique.-&gt; _b1 --a--&gt; A
+  datasets --distribution--&gt; d
 
 classDef cls fill:#ffff88,stroke:#aaaa66
 classDef indv fill:#afafff,stroke:#222288
 classDef bnode fill:#f8f8f8,stroke:#c0c0c0
 
 class A cls
-class a,b,c,d indv
+class measurements,substances,datasets,d indv
 class _b1 bnode</code></pre>
 <p>The structure has the following elements:</p>
 <ul>
 <li><strong>Individuals</strong> (lilac boxes) of a class, e.g. <code>emmo:Measurement</code>.
-  The box has the class as</li>
-<li><strong>Classes</strong> (yellow boxes) are used when the value of a relation is a class rather than an individual.</li>
+  The box has the class IRI as label with data/annotation properties as bullet points below, e.g. <code>title</code> for <code>emmo:Substance</code>.</li>
+<li><strong>Classes</strong> (yellow boxes). It has the IRI of the parent class as label and annotation properties as bullet points below.</li>
 <li><strong>Blank nodes</strong> (empty boxes) are unnamed resources.
   In the example, the value of <code>technique</code> is an unnamed individual of the class <code>chameo:CharacterisationTechnique</code> (written in RDF as an OWL restriction, see <code>restrictionType</code>).</li>
-<li><strong>Data and annotation properties</strong> are keywords listed below the class, e.g. <code>title</code> for <code>emmo:Substance</code>.</li>
-<li><strong>Relations</strong> (arrows) are keywords for object properties, e.g. <code>hasInput</code> from <code>emmo:Measurement</code> to <code>emmo:Substance</code>.
-  The related resource is described in its own row of a documentation table, or is a <em>shared</em> resource (see below).</li>
+<li><strong>Object properties</strong> (arrows) are relations between nodes, e.g. <code>hasInput</code> from <code>emmo:Measurement</code> to <code>emmo:Substance</code>.
+  The related resource is described in its own row of a documentation table.</li>
 </ul>
+<p>A resource may be <em>shared</em>, i.e. assumed to already exist in the knowledge graph (or just maintained outside the current scope), like a standard or an instrument documented elsewhere.
+Such resources are referred to, but not documented again.
+In a diagram they are drawn with a paler colour.</p>
+<p>The <em>conformance</em> in the structure applies to resources of the given type and overrides the <code>conformance</code> field of the keyword.
+Keywords not listed for a type are optional for resources of that type.</p>
 <p>The conformance is shown as follows:</p>
 <table>
 <thead>
@@ -3099,11 +3105,6 @@ class _b1 bnode</code></pre>
 </tr>
 </tbody>
 </table>
-<p>A resource may be <em>shared</em>, i.e. assumed to already exist in the knowledge graph, like a standard or an instrument documented elsewhere.
-Such resources are referred to, but not documented again.
-In a diagram they are drawn with a paler colour.</p>
-<p>The conformance in the structure applies to resources of the given type and overrides the <code>conformance</code> field of the keyword.
-Keywords not listed for a type are optional for resources of that type.</p>
 <p>A graphical <a href="https://github.com/EMMC-ASBL/tripper/issues/622">structure editor</a> is planned.
 It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
 <p><strong>Table representation</strong></p>
@@ -3278,17 +3279,19 @@ Hence, a column with the template <code>https://orcid.org/{}</code> may contain 
 <p>Boolean fields only accept "true" or "false" (not case sensitive).</p>
 <h2 id="representing-a-profile">Representing a profile<a class="headerlink" href="#representing-a-profile" title="Permanent link">&para;</a></h2>
 <p>In Python are profiles represented by <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile">Profile</a> objects, with attributes for each of the four parts.</p>
-<p>Profile can be saved to and loaded from the following formats:
-- <strong>Excel</strong>: A workbook with the sheets <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
+<p>Profile can be saved to and loaded from the following formats:</p>
+<ul>
+<li><strong>Excel</strong>: A workbook with the sheets <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
   Only the <code>keywords</code> sheet is required.
-  Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
-- <strong>CSV</strong>: A directory with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code>, <code>keywords.csv</code> and <code>structure.csv</code>.
+  Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.</li>
+<li><strong>CSV</strong>: A directory with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code>, <code>keywords.csv</code> and <code>structure.csv</code>.
   Only <code>keywords.csv</code> is required.
   Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
   CSV files are easy to review in pull requests and are rendered as tables on GitHub.
-  See <a href="../../examples/density/keywords.csv">docs/examples/density/</a> for an example.
-- <strong>JSON</strong>: A single JSON document with the keys <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
-  This is the format used for publishing profiles (see <a href="#publishing-profiles">Publishing profiles</a>).</p>
+  See <a href="../../examples/density/keywords.csv">docs/examples/density/</a> for an example.</li>
+<li><strong>JSON</strong>: A single JSON document with the keys <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
+  This is the format used for publishing profiles (see <a href="#publishing-profiles">Publishing profiles</a>).</li>
+</ul>
 <p>The <em>structure</em> sheet, file and key are not implemented yet (see <a href="#structure">Structure</a>).</p>
 <p>The <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.load">Profile.load()</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a> methods read and write all three formats.
 A profile can be converted between them with <code>datadoc profile convert</code> (see <a href="../../tools/datadoc/">datadoc</a>).</p>
