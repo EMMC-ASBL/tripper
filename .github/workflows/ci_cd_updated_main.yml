@@ -1,8 +1,11 @@
 name: CI/CD - New updates to 'master'
 
 on:
+  workflow_dispatch:  # Allow running the workflow manually
   push:
-    branches: [master]
+    branches:
+      - master
+      - 620-rework-profile-presentations  # TODO: remove
 
 # Deploy one push at a time, such that mike doesn't push concurrently
 # to gh-pages
