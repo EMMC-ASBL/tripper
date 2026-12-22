@@ -1,6 +1,7 @@
 name: CD - Publish
 
 on:
+  workflow_dispatch:  # Allow running the workflow manually
   release:
     types:
     - published
