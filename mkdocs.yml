@@ -93,6 +93,7 @@ nav:
   - Backend discovery: backend_discovery.md
   - Tools:
     - datadoc: tools/datadoc.md
+    - Structure editor (prototype): structure-editor/index.html
   - Data documentation:
     - Introduction: datadoc/introduction.md
     - Documenting a resource: datadoc/documenting-a-resource.md
