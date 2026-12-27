@@ -175,26 +175,35 @@ The measurement is done with a characterisation technique.
 The structure may be shown as a diagram:
 
 ```mermaid
+---
+config:
+  theme: base
+  themeCSS: ".indv .nodeLabel, .indv .nodeLabel p {color: #ffffff !important;}"
+  themeVariables:
+    edgeLabelBackground: white
+  darkMode: false
+---
 flowchart LR
-  A(chameo:CharacterisationTechnique)
+  measurementClasses([emmo:Measurement<br>- elucidation])
   measurements[emmo:Measurement<br>- date]
   substances[emmo:Substance<br>- title]
   datasets[emmo:Dataset<br>- title<br>- releaseDate]
+  a[chameo:CharacterisationTechnique]
   d[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
-  _b1[ ]
 
+  measurements --@type--> measurementClasses
   measurements --hasInput--> substances
   measurements --hasOutput--> datasets
-  measurements -.technique.-> _b1 --a--> A
+  measurements -.technique.-> a
   datasets --distribution--> d
 
-classDef cls fill:#ffff88,stroke:#aaaa66
-classDef indv fill:#afafff,stroke:#222288
+classDef cls fill:#d99b26,stroke:#aaaa66
+classDef indv fill:#804691,stroke:#6f3e6b,color:#ffffff
 classDef bnode fill:#f8f8f8,stroke:#c0c0c0
 
-class A cls
-class measurements,substances,datasets,d indv
-class _b1 bnode
+class measurementClasses cls
+class measurements,substances,datasets indv
+class a,d bnode
 ```
 
 The structure has the following elements:
@@ -202,7 +211,7 @@ The structure has the following elements:
 - **Individuals** (lilac boxes) of a class, e.g. `emmo:Measurement`.
   The box has the class IRI as label with data/annotation properties as bullet points below, e.g. `title` for `emmo:Substance`.
 - **Classes** (yellow boxes). It has the IRI of the parent class as label and annotation properties as bullet points below.
-- **Blank nodes** (empty boxes) are unnamed resources.
+- **Blank nodes** (gray boxes) are unnamed resources.
   In the example, the value of `technique` is an unnamed individual of the class `chameo:CharacterisationTechnique` (written in RDF as an OWL restriction, see `restrictionType`).
 - **Object properties** (arrows) are relations between nodes, e.g. `hasInput` from `emmo:Measurement` to `emmo:Substance`.
   The related resource is described in its own row of a documentation table.
@@ -465,7 +474,7 @@ If both `pattern` and `regex` are given, the value must match both.
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
-[Keyword]: ../api_reference/namespace.md#tripper.datadoc.profile.Keyword
+[Keyword]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Keyword
 [Profile.load()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
 [Profile.save()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
 [Profile.validate()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
