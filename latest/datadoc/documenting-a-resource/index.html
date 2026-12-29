@@ -2807,6 +2807,7 @@ Use a profile instead, see the <a href="../migration/">migration guide</a>.</p>
   This is the common case.</li>
 <li><strong>Abstract resources</strong> are things that do not exist (yet), like a general description of a task in a workflow or a type of dataset.
   They are documented as classes (<code>@type: owl:Class</code>), such that actual executions of the task can be documented as individuals of the class.
+  Their relations to other resources are stored as OWL restrictions (see <a href="../classdoc/#restrictions">Restrictions</a>).
   See <a href="../classdoc/">Documenting abstract resources</a>.</li>
 </ul>
 <p>In a profile, a keyword whose values are classes has <code>range=owl:Class</code> (see the <a href="../profile-reference/#keywords">profile reference</a>), and a class is shown as a yellow oval in the <a href="../profiles/#structure">structure</a>.</p>
