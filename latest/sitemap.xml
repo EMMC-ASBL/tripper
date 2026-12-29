@@ -177,7 +177,11 @@
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/customisation/</loc>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/custom-context/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/documentation-tables/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
@@ -193,15 +197,11 @@
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/keywords-process/</loc>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/measurement-example/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
-         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/keywords/</loc>
-         <lastmod>2026-12-29</lastmod>
-    </url>
-    <url>
-         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/prefixes-process/</loc>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/migration/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
@@ -209,7 +209,35 @@
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/profile-reference/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
          <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/profiles/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/python-dicts/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/terminology/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/yaml-files/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/legacy/customisation/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/legacy/keywords-process/</loc>
+         <lastmod>2026-12-29</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/datadoc/legacy/keywords/</loc>
          <lastmod>2026-12-29</lastmod>
     </url>
     <url>
