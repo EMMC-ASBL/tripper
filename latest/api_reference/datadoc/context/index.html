@@ -2221,6 +2221,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tripper.datadoc.context.is_datatype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_datatype()
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3345,6 +3356,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#tripper.datadoc.context.is_datatype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        is_datatype()
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3375,6 +3397,7 @@
 
 
   <div class="doc doc-children">
+
 
 
 
@@ -3845,7 +3868,8 @@ Context        </code>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">getdef</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"@id"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">is_data_property</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Returns whether `name` appears to be a data property."""</span>
+<span class="w">        </span><span class="sd">"""Returns whether `name` appears to be a data property, i.e. if</span>
+<span class="sd">        its `@type` is a recognised datatype (see `is_datatype()`)."""</span>
         <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span> <span class="ow">or</span> <span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">is_object_property</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
             <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_annotation_property</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
@@ -3853,7 +3877,11 @@ Context        </code>
         <span class="p">):</span>
             <span class="k">return</span> <span class="kc">False</span>
         <span class="nb">type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getdef</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@type"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">type</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"@id"</span><span class="p">,</span> <span class="n">RDFS</span><span class="o">.</span><span class="n">Class</span><span class="p">,</span> <span class="n">OWL</span><span class="o">.</span><span class="n">Class</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">type</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"@"</span><span class="p">):</span>
+            <span class="nb">type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">is_datatype</span><span class="p">(</span><span class="nb">type</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">is_annotation_property</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Returns whether `name` appears to be an annotation property."""</span>
@@ -4840,12 +4868,14 @@ defined in the context. Otherwise, an empty dict will be returned.</p>
 
     <div class="doc doc-contents ">
 
-      <p>Returns whether <code>name</code> appears to be a data property.</p>
+      <p>Returns whether <code>name</code> appears to be a data property, i.e. if
+its <code>@type</code> is a recognised datatype (see <code>is_datatype()</code>).</p>
 
         <details class="quote">
           <summary>Source code in <code>tripper/datadoc/context.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_data_property</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Returns whether `name` appears to be a data property."""</span>
+<span class="w">    </span><span class="sd">"""Returns whether `name` appears to be a data property, i.e. if</span>
+<span class="sd">    its `@type` is a recognised datatype (see `is_datatype()`)."""</span>
     <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span> <span class="ow">or</span> <span class="p">(</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">is_object_property</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_annotation_property</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
@@ -4853,7 +4883,11 @@ defined in the context. Otherwise, an empty dict will be returned.</p>
     <span class="p">):</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="nb">type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">getdef</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@type"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">type</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"@id"</span><span class="p">,</span> <span class="n">RDFS</span><span class="o">.</span><span class="n">Class</span><span class="p">,</span> <span class="n">OWL</span><span class="o">.</span><span class="n">Class</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">type</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"@"</span><span class="p">):</span>
+        <span class="nb">type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="nb">type</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">is_datatype</span><span class="p">(</span><span class="nb">type</span><span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
@@ -5525,6 +5559,37 @@ for.  Built-in themes:
     <span class="k">if</span> <span class="n">prefixes</span><span class="p">:</span>
         <span class="n">context</span><span class="o">.</span><span class="n">add_prefixes</span><span class="p">(</span><span class="n">prefixes</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">context</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-function">
+
+
+
+<h2 id="tripper.datadoc.context.is_datatype" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">is_datatype</span><span class="p">(</span><span class="n">iri</span><span class="p">)</span></code>
+
+
+<a href="#tripper.datadoc.context.is_datatype" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents ">
+
+      <p>Return whether <code>iri</code> is a recognised datatype.</p>
+<p>These are all IRIs in the XSD namespace and the IRIs in <code>DATATYPES</code>.</p>
+
+        <details class="quote">
+          <summary>Source code in <code>tripper/datadoc/context.py</code></summary>
+          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_datatype</span><span class="p">(</span><span class="n">iri</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return whether `iri` is a recognised datatype.</span>
+
+<span class="sd">    These are all IRIs in the XSD namespace and the IRIs in `DATATYPES`.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">iri</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">XSD</span><span class="p">))</span> <span class="ow">or</span> <span class="n">iri</span> <span class="ow">in</span> <span class="n">DATATYPES</span>
 </code></pre></div>
         </details>
     </div>
