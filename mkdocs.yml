@@ -110,10 +110,10 @@ nav:
       - Reference: datadoc/profile-reference.md
       - Migrating to profiles: datadoc/migration.md
     - Searching for and fetching resources: datadoc/fetching-resources-from-a-triplestore.md
+    - Predefined prefixes: datadoc/prefixes.md
     - Terminology: datadoc/terminology.md
     - Legacy (deprecated):
       - Customisation: datadoc/legacy/customisation.md
-      - Predefined prefixes: datadoc/legacy/prefixes.md
       - Predefined keywords: datadoc/legacy/keywords.md
   - Tools:
     - datadoc: tools/datadoc.md

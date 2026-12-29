@@ -158,7 +158,7 @@ See [YAML files] for how to save a multi-resource dict as YAML.
 [Distribution]: legacy/keywords.md#properties-on-distribution
 [JSON-LD]: https://www.w3.org/TR/json-ld/
 [Predefined keywords]: legacy/keywords.md
-[predefined prefixes]: legacy/prefixes.md
+[predefined prefixes]: prefixes.md
 [Resource]: legacy/keywords.md#properties-on-resource
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [told()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.told

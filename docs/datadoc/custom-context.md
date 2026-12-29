@@ -232,7 +232,7 @@ kb:batch1 a myonto:Batch,
 [default context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json
 [default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json
 [predefined keywords]: legacy/keywords.md
-[predefined prefixes]: legacy/prefixes.md
+[predefined prefixes]: prefixes.md
 [profile]: profiles.md
 [Python dicts]: python-dicts.md
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store

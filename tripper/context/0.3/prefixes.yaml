@@ -3,15 +3,12 @@ theme: ddoc:prefixes
 #basedOn:
 
 prefixes:
-  rights: "http://publications.europa.eu/resource/authority/access-right/"
   adms: "http://www.w3.org/ns/adms#"
   dcat: "http://www.w3.org/ns/dcat#"
-  dcatap: "http://data.europa.eu/r5r/"
   dcterms: "http://purl.org/dc/terms/"
   dctype: "http://purl.org/dc/dcmitype/"
-  ddoc: "https://w3id.org/emmo/application/datadoc#"
-  eli: "http://data.europa.eu/eli/ontology#"
   foaf: "http://xmlns.com/foaf/0.1/"
+  geo: "http://www.opengis.net/ont/geosparql#"
   iana: "https://www.iana.org/assignments/media-types/"
   locn: "http://www.w3.org/ns/locn#"
   odrl: "http://www.w3.org/ns/odrl/2/"
@@ -23,11 +20,45 @@ prefixes:
   skos: "http://www.w3.org/2004/02/skos/core#"
   spdx: "http://spdx.org/rdf/terms#"
   stat: "http://purl.org/adms/status/"
+  time: "http://www.w3.org/2006/time#"
   vann: "http://purl.org/vocab/vann/"
   vcard: "http://www.w3.org/2006/vcard/ns#"
   xsd: "http://www.w3.org/2001/XMLSchema#"
-  avail: "http://publications.europa.eu/resource/authority/planned-availability/"
 
-  emmo: "https://w3id.org/emmo#"
-  oteio: "https://w3id.org/emmo/domain/oteio#"
+  # EU namespaces
+  avail: "http://publications.europa.eu/resource/authority/planned-availability/"
+  dcatap: "http://data.europa.eu/r5r/"
+  eli: "http://data.europa.eu/eli/ontology#"
+  eurio: "http://data.europa.eu/s66#"
+  rights: "http://publications.europa.eu/resource/authority/access-right/"
+
+  # Other namespaces
+  atom: "https://w3id.org/emmo/domain/atomistic#"
+  battery: "https://w3id.org/emmo/domain/battery#"
   chameo: "https://w3id.org/emmo/domain/characterisation-methodology/chameo#"
+  chems: "https://w3id.org/emmo/domain/chemical-substance#"
+  concrete: "https://w3id.org/emmo/domain/concrete#"
+  ddoc: "https://w3id.org/emmo/application/datadoc#"
+  doam: "https://w3id.org/emmo/domain/doam#"
+  dom: "https://w3id.org/emmo/domain/microscopy#"
+  echo: "https://w3id.org/emmo/domain/electrochemistry#"
+  emmo: "https://w3id.org/emmo#"
+  gpo: "https://gpo.ontology.link/"
+  magmo: "https://w3id.org/emmo/domain/magnetic-materials#"
+  micro: "https://w3id.org/emmo/domain/microstructure#"
+  neo: "https://w3id.org/emmo/domain/neo#"
+  oteio: "https://w3id.org/emmo/domain/oteio#"
+
+# Titled groups of prefixes in the documentation (docs/datadoc/prefixes.md).
+# A prefix belongs to the first group with a namespace that starts with one
+# of the strings in `namespaces`.  Prefixes that are not in any group are
+# listed first, without a title.
+prefixGroups:
+  - title: EU namespaces
+    namespaces:
+      - "http://publications.europa.eu/"
+      - "http://data.europa.eu/"
+  - title: EMMO namespaces
+    namespaces:
+      - "https://w3id.org/emmo"
+      - "https://gpo.ontology.link/"

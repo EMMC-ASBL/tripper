@@ -466,7 +466,7 @@ Run `datadoc profile <sub-command> --help` for all options.
 
 
 
-[Predefined prefixes]: ../datadoc/legacy/prefixes.md
+[Predefined prefixes]: ../datadoc/prefixes.md
 [Predefined keywords]: ../datadoc/legacy/keywords.md
 [session]: ../session.md
 [profile]: ../datadoc/profiles.md
