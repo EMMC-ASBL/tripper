@@ -95,7 +95,7 @@ A row does not need to specify all fields.
 | usageNote       | A note about how this keyword is intended to be used in the current context.                                                               |          |
 | example         | Example value(s) for this keyword.                                                                                                         |          |
 | mapsTo          | IRI of the property that this keyword maps to. Corresponds to `@id` in JSON-LD.                                                            |          |
-| range           | What the cell value is (see [Range](#range)). If not given, the value is an IRI.                                                           |          |
+| range           | What the cell value is (see [Range](#range)). If neither `range` nor `propertyType` is given, the value is a literal.                      |          |
 | inverse         | Whether `mapsTo` refers to the inverse property. Corresponds to `@reverse` in JSON-LD.                                                     | false    |
 | propertyType    | "object", "data" or "annotation". See [propertyType](#property-type).                                                                      |          |
 | restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some     |
@@ -121,6 +121,7 @@ The `range` field tells what the cell value is:
 - For an **object property**: the class of the referenced resource, or `owl:Class` if the cell value is a class.
   The value is an IRI.
 - For a **data or annotation property**: the datatype of the literal, e.g. `xsd:double`.
+  An annotation property with a range that is not a datatype (e.g. `foaf:Document` for `rdfs:seeAlso`) has IRI values.
 - For a **localised string**: an @-sign followed by the language code, e.g. `@en`.
 - If **`unit`** is given: the quantity class, e.g. `emmo:Length`.
   The value becomes a quantity node with the numerical value and the unit.
@@ -129,10 +130,20 @@ The `range` field tells what the cell value is:
 <a id="property-type"></a>
 **propertyType**
 
-If `propertyType` is not given, it defaults to "data" if `range` is a language tag, a datatype in the XSD namespace, `rdfs:Literal` or one of `rdf:langString`, `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.
-Otherwise it is "object".
-Set `propertyType` to "data" if `range` is another datatype (e.g. `geo:wktLiteral`), since tripper cannot recognise it without an ontology lookup.
-Annotation properties must always be marked explicitly.
+If `propertyType` is not given, it defaults to
+
+| Keyword                                                                        | Default property type | Value   |
+|--------------------------------------------------------------------------------|-----------------------|---------|
+| has a `unit`, an `iri` template or `inverse=true`                              | object                | IRI     |
+| `range` is a language tag, `rdfs:Literal` or a [recognised datatype]           | data                  | literal |
+| `range` is something else, e.g. a class                                        | object                | IRI     |
+| no `range`                                                                     | annotation            | literal |
+
+Set `propertyType` to "data" if `range` is a datatype that is not recognised, since tripper cannot recognise it without an ontology lookup.
+
+The defaults follow the [rules for JSON-LD contexts], where a term without `@type` is an annotation property with literal values.
+Since a missing `range` is easily overlooked, a `ProfileWarning` lists the keywords with `mapsTo`, but without `range` and `propertyType`.
+For an object property, give the class of the referenced resources as `range` (e.g. `emmo:Participant` for `hasParticipant`), or `propertyType=object`.
 
 It is an error to give a `unit` together with a datatype or language tag as range, or to combine `range=owl:Class` with `propertyType=data`.
 
@@ -358,3 +369,5 @@ Colour codes used in the graphical representation of structures.
 [t-keywords-table]: terminology.md#keywords-table
 [t-profile]: terminology.md#profile
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
+[recognised datatype]: classdoc.md#recognised-datatypes
+[rules for JSON-LD contexts]: classdoc.md#property-type-from-context

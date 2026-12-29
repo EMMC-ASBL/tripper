@@ -48,6 +48,7 @@ The rules depend on whether the documented resource is a class (it has `@type: o
 | class               | data property       | literal               | `value` restriction           |
 | anything else       |                     |                       | ordinary triple               |
 
+<a id="property-type-from-context"></a>
 The property type is decided from the definition of the keyword in the JSON-LD context:
 
 | Definition in the JSON-LD context | Property type       | Example                                                           |
@@ -69,6 +70,7 @@ Classes documented at the top level of the source passed to [store()] are added 
 Classes documented in other sources, like a previously parsed table, are not known unless they are added with [update_context()] (see [Multi-table workflows]).
 If a class is not known, it is silently treated as an individual, i.e. a relation from a class gives a `value` restriction and a relation from an individual gives an ordinary triple.
 
+<a id="recognised-datatypes"></a>
 The following IRIs are recognised as datatypes:
 
 - any IRI in the `xsd` namespace

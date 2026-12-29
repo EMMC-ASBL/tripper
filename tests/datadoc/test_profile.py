@@ -26,7 +26,7 @@ from tripper.datadoc.profile import (
     parse_header,
 )
 from tripper.literal import Literal
-from tripper.namespace import XSD
+from tripper.namespace import OWL, XSD
 from tripper.utils import AttrDict
 
 PROFILE = indir / "profiles" / "wooden_box.json"
@@ -298,7 +298,7 @@ def test_invalid_profile():
                 {"keyword": "r", "maxCount": "0"},
                 {"keyword": "s", "restrictionType": "min x"},
                 {"keyword": "t", "pattern": "(a|b"},
-                {"keyword": "u", "default": "xx:a"},
+                {"keyword": "u", "default": "xx:a", "propertyType": "object"},
                 {
                     "keyword": "v",
                     "default": "ex:a;ex:b",
@@ -572,7 +572,13 @@ def test_get_keyword(profile):
 
 def test_property_type():
     """Test the default property type."""
-    assert Keyword("a").property_type == "object"
+    # Without range, like a JSON-LD term without @type
+    assert Keyword("a").property_type == "annotation"
+    # Values that are IRIs or nodes
+    assert Keyword("a", iri="https://orcid.org/{}").property_type == "object"
+    assert Keyword("a", inverse=True).property_type == "object"
+    assert Keyword("a", unit="m").property_type == "object"
+    # Depending on range
     assert Keyword("a", range="foaf:Agent").property_type == "object"
     assert Keyword("a", range="owl:Class").property_type == "object"
     assert Keyword("a", range="xsd:string").property_type == "data"
@@ -580,9 +586,13 @@ def test_property_type():
     assert Keyword("a", range="rdfs:Literal").property_type == "data"
     assert Keyword("a", range="rdf:JSON").property_type == "data"
     assert Keyword("a", range=str(XSD.date)).property_type == "data"
-    # Unknown datatypes are not recognised without a lookup
+    # The datatypes recognised in JSON-LD contexts are also recognised
     wkt = "http://www.opengis.net/ont/geosparql#wktLiteral"
-    assert Keyword("a", range=wkt).property_type == "object"
+    assert Keyword("a", range=wkt).property_type == "data"
+    assert Keyword("a", range=str(OWL.real)).property_type == "data"
+    # Other datatypes are not recognised without a lookup
+    mytype = "http://example.com/myDatatype"
+    assert Keyword("a", range=mytype).property_type == "object"
     assert Keyword("a", range="emmo:Length", unit="m").property_type == (
         "object"
     )
@@ -598,12 +608,48 @@ def test_property_type():
     assert Keyword("a", sep=";").multivalued is True
 
 
+def test_unspecified_property_type_warning():
+    """Mapped keywords without `propertyType` and `range` give a warning,
+    since they are taken as annotation properties with literal values."""
+    keywords = [
+        {"keyword": "title", "mapsTo": "ex:title"},
+        {"keyword": "note", "mapsTo": "ex:note"},
+        {
+            "keyword": "hasPart",
+            "mapsTo": "ex:hasPart",
+            "propertyType": "object",
+        },
+        {"keyword": "date", "mapsTo": "ex:date", "range": "xsd:date"},
+        {
+            "keyword": "orcid",
+            "mapsTo": "ex:orcid",
+            "iri": "https://orcid.org/{}",
+        },
+        {"keyword": "partOf", "mapsTo": "ex:hasPart", "inverse": True},
+        {"keyword": "unmapped"},
+    ]
+    prefixes = {"ex": "http://example.com/"}
+    with pytest.warns(ProfileWarning) as record:
+        Profile(keywords, prefixes=prefixes, units=False)
+    [message] = [str(w.message) for w in record]
+    assert "with literal values: title, note. Give `propertyType`" in message
+
+
 def test_value_kind():
     """Test value_kind()."""
     assert Keyword("@id").value_kind() == "iri"
     assert Keyword("@type", range="xsd:string").value_kind() == "iri"
-    assert Keyword("a").value_kind() == "iri"
-    assert Keyword("a", propertyType="annotation").value_kind() == "iri"
+    assert Keyword("a").value_kind() == "literal"
+    assert Keyword("a", propertyType="object").value_kind() == "iri"
+    assert Keyword("a", iri="https://orcid.org/{}").value_kind() == "iri"
+    # Annotation properties: literals without range, otherwise IRIs
+    assert Keyword("a", propertyType="annotation").value_kind() == "literal"
+    assert (
+        Keyword(
+            "a", propertyType="annotation", range="foaf:Agent"
+        ).value_kind()
+        == "iri"
+    )
     assert Keyword("a", range="owl:Class").value_kind() == "iri"
     assert Keyword("a", unit="m").value_kind() == "quantity"
     assert Keyword("a", range="@en").value_kind() == "lang"
@@ -815,7 +861,7 @@ def test_process_conversion(profile):
     assert value == "http://www.w3.org/2002/07/owl#Thing"
     assert not isinstance(value, Literal)
     assert Keyword("a", propertyType="annotation").process("owl:Thing") == [
-        "http://www.w3.org/2002/07/owl#Thing"
+        Literal("owl:Thing")
     ]
     # Unit gives xsd:double
     [q] = Keyword("a", unit="kg").process("2")
