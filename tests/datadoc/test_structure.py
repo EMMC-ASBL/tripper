@@ -194,7 +194,7 @@ def test_save_load_excel():
 def test_no_structure():
     """A profile without structure has no structure sheet or key."""
     profile = Profile(
-        [{"keyword": "title", "mapsTo": "ex:title"}],
+        [{"keyword": "title", "mapsTo": "ex:title", "range": "@en"}],
         prefixes={"ex": "http://example.com/"},
     )
     assert profile.structure is None

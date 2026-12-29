@@ -16,12 +16,12 @@
     {"keyword": "title", "mapsTo": "dcterms:title", "range": "@en"},
     {"keyword": "releaseDate", "mapsTo": "dcterms:issued", "range": "xsd:date"},
     {"keyword": "elucidation", "mapsTo": "emmo:EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9", "propertyType": "annotation"},
-    {"keyword": "hasInput", "mapsTo": "emmo:EMMO_36e69413_8c59_4799_946c_10b05d266e22", "sep": ";"},
-    {"keyword": "hasOutput", "mapsTo": "emmo:EMMO_c4bace1d_4db0_4cd3_87e9_18122bae2840", "sep": ";"},
-    {"keyword": "technique", "mapsTo": "emmo:EMMO_2a0c5ef5_8ec4_4a1c_8e4d_5f23f3c5b7c8"},
+    {"keyword": "hasInput", "mapsTo": "emmo:EMMO_36e69413_8c59_4799_946c_10b05d266e22", "propertyType": "object", "sep": ";"},
+    {"keyword": "hasOutput", "mapsTo": "emmo:EMMO_c4bace1d_4db0_4cd3_87e9_18122bae2840", "propertyType": "object", "sep": ";"},
+    {"keyword": "technique", "mapsTo": "emmo:EMMO_2a0c5ef5_8ec4_4a1c_8e4d_5f23f3c5b7c8", "range": "chameo:CharacterisationTechnique"},
     {"keyword": "distribution", "mapsTo": "dcat:distribution", "range": "dcat:Distribution"},
-    {"keyword": "downloadURL", "mapsTo": "dcat:downloadURL"},
-    {"keyword": "accessURL", "mapsTo": "dcat:accessURL"},
+    {"keyword": "downloadURL", "mapsTo": "dcat:downloadURL", "range": "rdfs:Resource"},
+    {"keyword": "accessURL", "mapsTo": "dcat:accessURL", "range": "rdfs:Resource"},
     {"keyword": "mediaType", "mapsTo": "dcat:mediaType", "range": "xsd:string"}
   ],
   "structure": [
