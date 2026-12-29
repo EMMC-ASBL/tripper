@@ -50,11 +50,16 @@ The rules depend on whether the documented resource is a class (it has `@type: o
 
 The property type is decided from the definition of the keyword in the JSON-LD context:
 
-| Definition in the JSON-LD context                     | Property type       | Example                                                       |
-|-------------------------------------------------------|---------------------|---------------------------------------------------------------|
-| no `@type`, or a `@language`                          | annotation property | `"title": {"@id": "dcterms:title", "@language": "en"}`        |
-| `"@type": "@id"`                                      | object property     | `"hasPart": {"@id": "emmo:hasPart", "@type": "@id"}`          |
-| a datatype as `@type`                                 | data property       | `"temperature": {"@id": "ex:temperature", "@type": "xsd:double"}` |
+| Definition in the JSON-LD context | Property type       | Example                                                           |
+|-----------------------------------|---------------------|-------------------------------------------------------------------|
+| no `@type`, or a `@language`      | annotation property | `"title": {"@id": "dcterms:title", "@language": "en"}`            |
+| `"@type": "@id"`                  | object property     | `"hasPart": {"@id": "emmo:hasPart", "@type": "@id"}`              |
+| a datatype as `@type`             | data property       | `"temperature": {"@id": "ex:temperature", "@type": "xsd:double"}` |
+
+The rules apply to each element of a list value.
+A string value of an object property is taken as an IRI, and a string value of a data property as a literal, even if it looks like an IRI.
+For a data property with `"@type": "@json"`, the whole value is one JSON literal.
+A property that is not defined in the context only gives a restriction if its value is a class.
 
 The properties `subClassOf`, `range` and `domain`, and keywords starting with `@`, never give restrictions.
 Object properties with literal values or data properties with non-literal values will result in an error.
@@ -62,7 +67,16 @@ Object properties with literal values or data properties with non-literal values
 A value is recognised as a class if it is documented in place (as a dict with `@type: owl:Class` or `subClassOf`), or if it is a class known to the context.
 Classes documented at the top level of the source passed to [store()] are added to the context before the restriction types are inferred.
 Classes documented in other sources, like a previously parsed table, are not known unless they are added with [update_context()] (see [Multi-table workflows]).
-If a class is not known, the relation silently becomes an ordinary triple.
+If a class is not known, it is silently treated as an individual, i.e. a relation from a class gives a `value` restriction and a relation from an individual gives an ordinary triple.
+
+The following IRIs are recognised as datatypes:
+
+- any IRI in the `xsd` namespace
+- `rdf:JSON`, `rdf:HTML`
+- `rdf:langString`, `rdf:dirLangString`, `rdf:XMLLiteral`, `rdf:PlainLiteral` (superseded by `xsd:string` and `rdf:langString`)
+- `owl:real`, `owl:rational`
+- `time:generalYear`, `time:generalMonth`, `time:generalDay`
+- `geo:wktLiteral`, `geo:gmlLiteral`
 
 ### Choosing the restriction types explicitly
 To use other restriction types than the inferred ones, pass a `restrictions` dict to [store()].
