@@ -1,4 +1,10 @@
-# Predefined prefixes
+Predefined prefixes
+===================
+
+> [!WARNING]
+> **Deprecated:** This page is generated with the deprecated keywords module.
+> Use a profile instead, see the [migration guide].
+
 All namespace prefixes listed on this page are defined in the [default JSON-LD context].
 See [User-defined prefixes] for how to extend this list with additional namespace prefixes.
 
@@ -34,4 +40,5 @@ See [User-defined prefixes] for how to extend this list with additional namespac
 
 
 [default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json
-[User-defined prefixes]: customisation.md/#user-defined-prefixes
+[User-defined prefixes]: ../custom-context.md#user-defined-prefixes
+[migration guide]: ../migration.md

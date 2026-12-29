@@ -1,4 +1,5 @@
-# Measurement example
+Measurement example
+===================
 Mermaid code for the [measurement example](profiles.md#measurement-example-figure):
 
 ```

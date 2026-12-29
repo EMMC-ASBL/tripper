@@ -92,22 +92,32 @@ plugins:
 
 nav:
   - Home: index.md
-  - Tutorial: tutorial.md
-  - Profile tutorial: profile-tutorial.md
-  - Profile Python tutorial: profile-python-tutorial.md
-  - Backend discovery: backend_discovery.md
-  - Tools:
-    - datadoc: tools/datadoc.md
+  - Tutorials:
+    - Triplestore: tutorial.md
+    - Profiles (command line): profile-tutorial.md
+    - Profiles (Python): profile-python-tutorial.md
   - Data documentation:
     - Introduction: datadoc/introduction.md
-    - Documenting a resource: datadoc/documenting-a-resource.md
-    - Documenting abstract resources: datadoc/classdoc.md
+    - Documenting a resource:
+      - Which approach?: datadoc/documenting-a-resource.md
+      - Documentation tables: datadoc/documentation-tables.md
+      - Python dicts: datadoc/python-dicts.md
+      - YAML files: datadoc/yaml-files.md
+      - Abstract resources: datadoc/classdoc.md
+      - Custom JSON-LD context: datadoc/custom-context.md
+    - Profiles:
+      - Concepts: datadoc/profiles.md
+      - Reference: datadoc/profile-reference.md
+      - Migrating to profiles: datadoc/migration.md
     - Searching for and fetching resources: datadoc/fetching-resources-from-a-triplestore.md
-    - Profiles: datadoc/profiles.md
-    - Customisation: datadoc/customisation.md
-    - Predefined prefixes: datadoc/prefixes.md
-    - Predefined keywords: datadoc/keywords.md
     - Terminology: datadoc/terminology.md
+    - Legacy (deprecated):
+      - Customisation: datadoc/legacy/customisation.md
+      - Predefined prefixes: datadoc/legacy/prefixes.md
+      - Predefined keywords: datadoc/legacy/keywords.md
+  - Tools:
+    - datadoc: tools/datadoc.md
+  - Backend discovery: backend_discovery.md
   - Units and quantities: units/units.md
   - Session: session.md
   - ... | api_reference/**

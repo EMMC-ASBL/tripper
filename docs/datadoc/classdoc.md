@@ -1,5 +1,10 @@
 Documenting abstract resources
-------------------------------
+==============================
+> [!WARNING]
+> **Outdated:** This page is old and will be updated.
+> It uses the keywords of the deprecated keywords module.
+> With a profile, a keyword whose values are classes is described with `range=owl:Class` and `restrictionType` (see the [profile reference]), and the planned [structure] will describe classes as class nodes.
+
 Resources that do not exist are called *abstract resources*.
 A typical example of an abstract resource is a procedure that has not been performed (yet), like a general description of a task in a workflow.
 
@@ -61,3 +66,7 @@ It is consistent with the physicalistic/nominalistic approach taken by major ont
     ],
 }
 ```
+
+
+[profile reference]: profile-reference.md#keywords
+[structure]: profiles.md#structure

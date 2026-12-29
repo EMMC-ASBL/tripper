@@ -218,7 +218,7 @@ class TableDoc:
             return ld["@graph"]
 
         # Parse column headers. Follow the syntax defined in
-        # https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
+        # https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/
         columns = [
             Column(head, context=self.context, strip=self.strip)
             for head in self.headers
@@ -381,7 +381,7 @@ class TableDoc:
 
         References:
         [tablestack]: https://github.com/MaterialsCommons/tablestack
-        [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
+        [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/
         """
         return TableDoc(
             headers=table.headers,
@@ -491,7 +491,7 @@ class TableDoc:
         Note:
             For situations in which multiple resources are involved,
             see [multi-table workflows]:
-            https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-workflows
+            https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-table-workflows
 
         References:
         [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters
@@ -747,7 +747,7 @@ class Column:
 
         Arguments:
             header: Column header. For the allowed syntax of the header label
-                `header`, see https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
+                `header`, see https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/
             context: Optional context. Used for deriving datatype.
             strip: Whether to strip white spaces from `header`.
 

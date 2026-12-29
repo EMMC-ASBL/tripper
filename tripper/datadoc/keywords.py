@@ -59,6 +59,14 @@ logger = logging.getLogger(__name__)
 
 
 # Pre-defined conformance levels
+# Deprecation note added to the generated Markdown documentation
+DEPRECATION_NOTE = (
+    "> [!WARNING]\n"
+    "> **Deprecated:** This page is generated with the deprecated keywords "
+    "module.\n"
+    "> Use a profile instead, see the [migration guide]."
+)
+
 CONFORMANCE_MAPS = {
     "mandatory": "mandatory",
     DDOC.mandatory: "mandatory",
@@ -1740,6 +1748,11 @@ class Keywords:
         out = [
             "<!-- Do not edit! This file is generated with Tripper. -->",
             "",
+            "Predefined keywords",
+            "===================",
+            "",
+            DEPRECATION_NOTE,
+            "",
             header,
             "",
         ]
@@ -1756,7 +1769,8 @@ class Keywords:
             "",
         ]
         special_keywords = [
-            "## Special keywords (from JSON-LD)",
+            "Special keywords (from JSON-LD)",
+            "-------------------------------",
             "See the [JSON-LD specification] for more details.",
             "",
             "| Keyword    | Range         | Conformance | Definition                                                              | Usage note |",  # noqa: E501
@@ -1789,7 +1803,9 @@ class Keywords:
                     raise MissingKeyError(cls)
 
             out.append("")
-            out.append(f"## Properties on [{shortname}]")
+            title = f"Properties on [{shortname}]"
+            out.append(title)
+            out.append("-" * len(title))
             if "description" in resource:
                 out.append(resource.description)
             if "subClassOf" in resource:
@@ -1824,6 +1840,7 @@ class Keywords:
             "[@base]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords",
             "[@vocab]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords",
             "[@graph]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords",
+            "[migration guide]: ../migration.md",
         ]
         refs.extend(extra_refs)
         out.append("")
@@ -1836,7 +1853,11 @@ class Keywords:
     def save_markdown_prefixes(self, outfile: "FileLoc") -> None:
         """Save markdown file with documentation of the prefixes."""
         out = [
-            "# Predefined prefixes",
+            "Predefined prefixes",
+            "===================",
+            "",
+            DEPRECATION_NOTE,
+            "",
             (
                 "All namespace prefixes listed on this page are defined in "
                 "the [default JSON-LD context]."
@@ -1856,7 +1877,8 @@ class Keywords:
         out.extend(
             [
                 "[default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json",
-                "[User-defined prefixes]: customisation.md/#user-defined-prefixes",  # noqa: E501
+                "[User-defined prefixes]: ../custom-context.md#user-defined-prefixes",  # noqa: E501
+                "[migration guide]: ../migration.md",
             ]
         )
         with open(outfile, "w", encoding="utf-8") as f:

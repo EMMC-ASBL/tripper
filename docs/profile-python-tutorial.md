@@ -5,7 +5,7 @@ Profile Python tutorial — documenting a measurement
 
 This tutorial shows how the [profile tutorial] can be reproduced from Python.
 It uses the same example: the density of a beer measured with a hydrometer.
-Read steps 1–3 of the [profile tutorial] first, since they introduce the documentation table and the *keywords*, *prefixes* and *profile_metadata* tables of the profile.
+Read steps 1–3 of the [profile tutorial] first, since they introduce the [*documentation table*][t-documentation-table] and the [*keywords*][t-keywords-table], [*prefixes*][t-prefixes] and [*profile_metadata*][t-profile-metadata] tables of the [*profile*][t-profile].
 
 The table below shows how the `datadoc` commands of the profile tutorial map to Python:
 
@@ -327,7 +327,7 @@ Some things to note about the generated RDF:
 
 - The quantity node for `density` follows the EMMO version given by `emmoVersion` in *profile_metadata*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
-- Labels tell which nested headers belong to the same resource, e.g. `density[a]` and `density[a].std`.
+- Bracket labels tell which nested headers belong to the same resource, e.g. `density[a]` and `density[a].std`.
 - A keyword with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
@@ -402,3 +402,8 @@ See the [user guide for profiles] for details about what is generated.
 [mapping.ttl]: examples/generated/mapping.ttl
 [density.xlsx]: examples/generated/density.xlsx
 [density.json]: examples/generated/density.json
+[t-documentation-table]: datadoc/terminology.md#documentation-table
+[t-keywords-table]: datadoc/terminology.md#keywords-table
+[t-prefixes]: datadoc/terminology.md#prefixes
+[t-profile-metadata]: datadoc/terminology.md#profile-metadata
+[t-profile]: datadoc/terminology.md#profile

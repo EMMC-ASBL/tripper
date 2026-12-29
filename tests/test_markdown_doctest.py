@@ -20,13 +20,15 @@ fuseki_files = {"session.md"}
 # Markdown files (relative to docs/) with doctests that need tablestack,
 # which requires Python 3.11 or newer
 tablestack_files = {
-    "datadoc/documenting-a-resource.md",
+    "datadoc/documentation-tables.md",
 }
 
 # Markdown files (relative to docs/) with doctests that need internet access
 network_files = {
-    "datadoc/customisation.md",
-    "datadoc/documenting-a-resource.md",
+    "datadoc/custom-context.md",
+    "datadoc/documentation-tables.md",
+    "datadoc/python-dicts.md",
+    "datadoc/yaml-files.md",
     "datadoc/fetching-resources-from-a-triplestore.md",
     "profile-python-tutorial.md",  # loads EMMO for label lookup
     "tutorial.md",

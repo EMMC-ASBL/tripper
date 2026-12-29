@@ -5,7 +5,7 @@ Profile tutorial — documenting a measurement
 
 ![Measuring the density of a beer with a hydrometer](figs/beer-density.svg)
 
-This tutorial shows step by step how to describe the keywords used in your documentation tables with a *profile*, and how to use the profile with the [datadoc] command-line tool to check the tables, generate RDF from them and generate documentation, Excel and CSV templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
+This tutorial shows step by step how to describe the keywords used in your documentation tables with a [*profile*][t-profile], and how to use the profile with the [datadoc] command-line tool to check the tables, generate RDF from them and generate documentation, Excel templates, SHACL shapes, JSON-LD contexts and R2RML mappings.
 The concepts behind profiles are explained in the [user guide for profiles].
 The [profile Python tutorial] shows how to do the same from Python.
 
@@ -16,7 +16,7 @@ The [profile Python tutorial] shows how to do the same from Python.
 
 Step 1: Start with your documentation table
 -------------------------------------------
-A *documentation table* documents data or other resources.
+A [*documentation table*][t-documentation-table] documents data or other resources.
 Each row describes one resource and each column one of its properties.
 
 As an example, assume that you have measured the density of a beer with a hydrometer, and documented the measurement with the following table (also available as the CSV file [measurement.csv]):
@@ -27,7 +27,10 @@ As an example, assume that you have measured the density of a beer with a hydrom
 | kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             |
 | kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |
 
-The labels in the first row (`@id`, `@type`, `hasParticipant`, ...) are the *headers*.
+To keep the example short, this table documents a substance, an instrument and a measurement together.
+Normally, it would be split into one table per type of resource (see [this note][one table per node]).
+
+The column names in the first row (`@id`, `@type`, `hasParticipant`, ...) are the [*headers*][t-header].
 We want the table to produce the following RDF:
 
 ```turtle
@@ -56,14 +59,14 @@ The example shows some key concepts:
 
 To get there, tripper needs to know what each header means.
 This is what a profile describes.
-Each header refers to a *keyword* in the profile.
+Each header refers to a [*keyword*][t-keyword] in the profile.
 A header may also be a dotted path of keywords, like `density.std`, and have bracket options, like `density[unit=g/cm3]`.
 
 
 Step 2: Describe the keywords
 -----------------------------
-Create a *keywords* table with one row per keyword.
-The columns are the *fields* of a keyword.
+Create a [*keywords table*][t-keywords-table] with one row per keyword.
+The columns are the [*fields*][t-field] of a keyword.
 You only need to fill in the fields that you need:
 
 | keyword        | description                 | mapsTo                   | range        | unit  | sep |
@@ -93,7 +96,7 @@ All fields are described in the [fields of a keyword] table in the user guide fo
 Step 3: Add prefixes and metadata
 ---------------------------------
 The prefixes used in the documentation and keywords tables, like `kb:` and `emmo:`
-must be defined in a *prefixes* table:
+must be defined in a [*prefixes*][t-prefixes] table:
 
 | prefix | namespace               | options                           | comment                        |
 |--------|-------------------------|-----------------------------------|--------------------------------|
@@ -108,7 +111,7 @@ The options are arguments to [tripper.Namespace], written as `key=value` pairs s
 
 The `comment` column is optional and is only for humans.
 
-Finally, a *profile_metadata* table holds metadata for the profile as key-value pairs.
+Finally, a [*profile_metadata*][t-profile-metadata] table holds metadata for the profile as key-value pairs.
 It has no header row, just one key and one value in each row:
 
 |             |                                      |
@@ -184,7 +187,7 @@ Some things to note about the generated RDF:
 
 - The quantity node for `density` follows the EMMO version given by `emmoVersion` in *profile_metadata*.
   With `emmoVersion` set to "triplestore", the version of EMMO loaded into the triplestore is used.
-- Labels tell which nested headers belong to the same resource, e.g. `density[a]` and `density[a].std`.
+- Bracket labels tell which nested headers belong to the same resource, e.g. `density[a]` and `density[a].std`.
 - A keyword with `range=owl:Class` relates the resource to a class with an OWL restriction (see `restrictionType`), unless it is an annotation property.
 
 
@@ -224,8 +227,8 @@ See the [user guide for profiles] for details about what is generated.
 [tripper.Namespace]: api_reference/namespace.md#tripper.namespace.Namespace
 [datadoc]: tools/datadoc.md
 [keywords table]: #step-2-describe-the-keywords
-[fields of a keyword]: datadoc/profiles.md#keywords
-[profile metadata]: datadoc/profiles.md#profile-metadata
+[fields of a keyword]: datadoc/profile-reference.md#keywords
+[profile metadata]: datadoc/profile-reference.md#profile-metadata
 [profile Python tutorial]: profile-python-tutorial.md
 [docs/examples/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples
 [docs/examples/generated/]: https://github.com/EMMC-ASBL/tripper/tree/master/docs/examples/generated
@@ -238,3 +241,12 @@ See the [user guide for profiles] for details about what is generated.
 [mapping.ttl]: examples/generated/mapping.ttl
 [density.xlsx]: examples/generated/density.xlsx
 [density.json]: examples/generated/density.json
+[t-profile]: datadoc/terminology.md#profile
+[t-documentation-table]: datadoc/terminology.md#documentation-table
+[t-header]: datadoc/terminology.md#header
+[t-keyword]: datadoc/terminology.md#keyword
+[t-keywords-table]: datadoc/terminology.md#keywords-table
+[t-field]: datadoc/terminology.md#field
+[t-prefixes]: datadoc/terminology.md#prefixes
+[t-profile-metadata]: datadoc/terminology.md#profile-metadata
+[one table per node]: datadoc/documentation-tables.md#one-table-per-node
