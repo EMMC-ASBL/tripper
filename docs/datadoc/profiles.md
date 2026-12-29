@@ -46,10 +46,10 @@ The [*structure*][t-structure] defines the different types of resources that sho
 It also includes [*conformance*][t-conformance], i.e. whether the relations (properties) are mandatory, recommended or optional.
 So while *keywords* tell what a keyword means and which values it accepts, the *structure* tells which keywords are expected for each type of resource.
 
+The structure is optional.
+Without a structure, the conformance is given with the `conformance` field of the keywords, and all keywords may be used in all documentation tables.
+
 > [!NOTE]
-> The structure is not implemented yet (see [issue #621]).
-> Until then, the conformance is given with the `conformance` field of the keywords.
->
 > A graphical [structure editor] is planned.
 > It reads and writes structures as Mermaid diagrams, tables and JSON.
 
@@ -122,8 +122,10 @@ In the graph representation the *conformance* is specified as follows:
 
 **Use of the structure**
 
-- **Validation**: Each documentation table is checked against the node with the same node label.
-  Its resources must be of the class given by the `a` row (or a subclass, for class nodes), have the expected properties, and the related resources must be documented in the tables of the related nodes, or be of the expected class.
+- **Validation**: Each documentation table is checked against the node with the same node label (see [Validation](#validation)).
+  Its resources get the class given by the `a` row and must have the expected properties.
+  The related resources must be documented in the tables of the related nodes, or be of the expected class.
+  The latter is checked by the SHACL shapes.
 - **SHACL**: Each node label gives a node shape, and each relation a property shape with `sh:class` (and `sh:node` for blank nodes).
   If several node labels have the same class (e.g. both input and output substances), they cannot all target the class with `sh:targetClass`, and must instead be targeted via their relations (`sh:targetObjectsOf`).
 - **Documentation templates**: One template table per node label (blank nodes and shared resources excluded), named by the node label and with the keywords of that node as headers.
@@ -166,7 +168,7 @@ Like profiles, conventions and dialects will be referred to by a name, a file pa
 
 Representing a profile
 ----------------------
-In Python, profiles are represented by [Profile] objects, with the attributes `profile_metadata`, `prefixes` and `keywords`.
+In Python, profiles are represented by [Profile] objects, with the attributes `profile_metadata`, `prefixes`, `keywords` and `structure` (a [Structure] object, or None).
 
 Profiles can be saved to and loaded from the following formats:
 
@@ -180,8 +182,6 @@ Profiles can be saved to and loaded from the following formats:
   See [docs/examples/density/](../examples/density/keywords.csv) for an example.
 - **JSON**: A single JSON document with the keys `profile_metadata`, `prefixes`, `keywords` and `structure`.
   This is the format used for publishing profiles (see [Publishing profiles](#publishing-profiles)).
-
-The *structure* sheet, file and key are not implemented yet (see [Structure]).
 
 The [Profile.load()] and [Profile.save()] methods read and write all three formats.
 A profile can be converted between them with `datadoc profile convert` (see [datadoc]).
@@ -277,7 +277,14 @@ In Python, the problems are collected in a `ValidationReport` passed to [Profile
 Without a report, errors raise a `ValidationError` and warnings are emitted as `ValidationWarning`.
 On the command line, the exit status is non-zero if there are errors.
 
-With a [structure](#structure), each documentation table will also be checked against the node with the same [node label][t-node-label].
+With a [structure](#structure), each documentation table is also checked against the node with the same [node label][t-node-label] as the file stem (CSV) or the sheet name (Excel).
+The node may also be given explicitly, with the `node` argument of [TableDoc] and [Profile.table_to_dicts()] or `--node` on the command line.
+Then
+
+- the conformance of the properties in the structure overrides the `conformance` field of the keywords (but not bracket options),
+- headers that are not properties of the node give warnings,
+- missing values for mandatory (recommended) properties of blank nodes give errors (warnings), if the blank node has a value, and
+- the class of the node (and of blank nodes) is added to the `@type` of the documented resources.
 
 
 Generating artifacts
@@ -319,7 +326,6 @@ Publishing profiles
 [generated artifacts]: profile-reference.md#generated-artifacts
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
 [issue #619]: https://github.com/EMMC-ASBL/tripper/issues/619
-[issue #621]: https://github.com/EMMC-ASBL/tripper/issues/621
 [keywords]: profile-reference.md#keywords
 [mermaid code]: measurement-example.md
 [migration guide]: migration.md
@@ -339,7 +345,7 @@ Publishing profiles
 [profile_metadata]: profile-reference.md#profile-metadata
 [Representing a profile]: #representing-a-profile
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
-[Structure]: #structure
+[Structure]: ../api_reference/datadoc/structure.md#tripper.datadoc.structure.Structure
 [structure editor]: https://github.com/EMMC-ASBL/tripper/issues/622
 [t-conformance]: terminology.md#conformance
 [t-convention]: terminology.md#convention

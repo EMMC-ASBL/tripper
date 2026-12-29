@@ -116,7 +116,7 @@ Example
 > [!WARNING]
 > **Outdated:** This example is old and will be updated.
 > It uses the keywords of the deprecated keywords module.
-> With a profile, a keyword whose values are classes is described with `range=owl:Class` and `restrictionType` (see the [profile reference]), and the planned [structure] will describe classes as class nodes.
+> With a profile, a keyword whose values are classes is described with `range=owl:Class` and `restrictionType` (see the [profile reference]), and the [structure] describes classes as class nodes.
 
 ```python
 {

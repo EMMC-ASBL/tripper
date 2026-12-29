@@ -79,6 +79,11 @@ class TableDoc:
             are not loaded and `context` is only used for headers that
             are not described in the profile.  The profile takes
             precedence over `context`.
+        node: Label of the node in the structure of the profile that the
+            table documents.  The table is then checked against this
+            node (see `Profile.table_to_dicts()`).  When the table is
+            read from a file, the default is the file stem (CSV) or the
+            sheet name (Excel), if this is a node label.
     """
 
     def __init__(
@@ -95,6 +100,7 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
         profile: "Optional[Union[Profile, str, Path]]" = None,
+        node: "Optional[str]" = None,
     ) -> None:
         if profile is not None and not isinstance(profile, Profile):
             profile = Profile.load(profile, prefixes=prefixes)
@@ -111,6 +117,7 @@ class TableDoc:
         self.type = type
         self.theme = theme
         self.profile = profile
+        self.node = node
         if profile is not None and keywords is None and theme is None:
             self.keywords = Keywords(theme=None)
         else:
@@ -205,7 +212,11 @@ class TableDoc:
         """
         if self.profile is not None:
             results = self.profile.table_to_dicts(
-                self.headers, self.data, context=self.context, ts=ts
+                self.headers,
+                self.data,
+                context=self.context,
+                ts=ts,
+                node=self.node,
             )
             ld = told(
                 results,
@@ -354,6 +365,7 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
         profile: "Optional[Union[Profile, str, Path]]" = None,
+        node: "Optional[str]" = None,
     ) -> "TableDoc":
         """Create new TableDoc instance from a tablestack Table.
 
@@ -375,6 +387,9 @@ class TableDoc:
                 resolve relative IRIs.
             profile: A profile describing the headers.  See the
                 `profile` argument of TableDoc.
+            node: Label of the structure node that the table documents.
+                Defaults to the name of `table`, if it is a node label in
+                the structure of the profile.
 
         Returns:
             New TableDoc instance.
@@ -383,7 +398,7 @@ class TableDoc:
         [tablestack]: https://github.com/MaterialsCommons/tablestack
         [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/
         """
-        return TableDoc(
+        td = TableDoc(
             headers=table.headers,
             data=table.rows,
             type=type,
@@ -395,7 +410,17 @@ class TableDoc:
             redefine=redefine,
             baseiri=baseiri,
             profile=profile,
+            node=node,
         )
+        structure = td.profile.structure if td.profile else None
+        if (
+            node is None
+            and structure is not None
+            and table.name in structure.nodes
+            and not structure.nodes[table.name].is_bnode
+        ):
+            td.node = table.name
+        return td
 
     def astable(
         self, prefixes: "Optional[dict]" = None, name: "Optional[str]" = None
@@ -441,6 +466,7 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
         profile: "Optional[Union[Profile, str, Path]]" = None,
+        node: "Optional[str]" = None,
         **kwargs,
     ) -> "TableDoc":
         """Parse a CSV file.
@@ -481,6 +507,9 @@ class TableDoc:
                 resolve relative IRIs. (I.e. Not valid URLs).
             profile: A profile describing the headers.  See the
                 `profile` argument of TableDoc.
+            node: Label of the structure node that the table documents.
+                Defaults to the file stem, if it is a node label in the
+                structure of the profile.
             kwargs: Additional keyword arguments overriding individual
                 formatting parameters.  For more details, see
                 [Dialects and Formatting Parameters].
@@ -520,6 +549,7 @@ class TableDoc:
             redefine=redefine,
             baseiri=baseiri,
             profile=profile,
+            node=node,
         )
 
     def write_csv(
@@ -572,13 +602,14 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
         profile: "Optional[Union[Profile, str, Path]]" = None,
+        node: "Optional[str]" = None,
     ) -> "TableDoc":
         """Parse an Excel file.
 
         If `profile` is not given and the workbook has a `keywords`
         sheet, the profile is read from the `profile_metadata`,
-        `prefixes` and `keywords` sheets of the workbook.  The default
-        `sheet` is then the first sheet that is not one of these.
+        `prefixes`, `keywords` and `structure` sheets of the workbook.
+        The default `sheet` is then the first sheet that is not one of these.
 
         Arguments:
             excelfile: Name or URL of Excel file to parse, or a binary
@@ -612,6 +643,9 @@ class TableDoc:
                 resolve relative IRIs. (I.e. Not valid URLs).
             profile: A profile describing the headers.  See the
                 `profile` argument of TableDoc.
+            node: Label of the structure node that the table documents.
+                Defaults to the sheet name, if it is a node label in the
+                structure of the profile.
 
         Returns:
             New TableDoc instance.
@@ -663,6 +697,7 @@ class TableDoc:
             redefine=redefine,
             baseiri=baseiri,
             profile=profile,
+            node=node,
         )
 
     def unique_headers(self):

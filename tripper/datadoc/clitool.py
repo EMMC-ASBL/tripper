@@ -42,6 +42,7 @@ def subcommand_add(ts, args):
             redefine=args.redefine,
             baseiri=args.base_iri,
             profile=profile,
+            node=args.node,
         )
         td.save(ts)
     elif fmt in ("csv",):
@@ -62,6 +63,7 @@ def subcommand_add(ts, args):
             redefine=args.redefine,
             baseiri=args.base_iri,
             profile=profile,
+            node=args.node,
             **kw,
         )
         td.save(ts)
@@ -112,16 +114,21 @@ def subcommand_profile_validate(ts, args):
             sheet = args.sheet
             if isinstance(sheet, str) and sheet.isdigit():
                 sheet = int(sheet)
-            td = TableDoc.parse_excel(table, profile=profile, sheet=sheet)
+            td = TableDoc.parse_excel(
+                table, profile=profile, sheet=sheet, node=args.node
+            )
         elif suffix == ".csv":
-            td = TableDoc.parse_csv(table, profile=profile)
+            td = TableDoc.parse_csv(table, profile=profile, node=args.node)
         else:
             raise ValueError(f"unsupported table format: {table}")
-        profile.table_to_dicts(td.headers, td.data, ts=ts, report=report)
+        profile.table_to_dicts(
+            td.headers, td.data, ts=ts, report=report, node=td.node
+        )
         for issue in report.issues:
             print(f"{table}: {issue}")
+        node = f" (node {td.node})" if td.node else ""
         if report.ok:
-            print(f"Table {table}: ok")
+            print(f"Table {table}{node}: ok")
         else:
             failed = True
     if failed:
@@ -158,6 +165,7 @@ def subcommand_profile_template(ts, args):
         headers=args.header,
         fields=args.field or ("usageNote",),
         include_profile=args.include_profile,
+        nodes=args.node,
     )
 
 
@@ -320,8 +328,16 @@ def maincommand(argv=None):
             "Path, URL or CURIE of a profile describing the headers of a "
             "CSV or Excel documentation table.  A CURIE is expanded with "
             "the prefixes given with --prefix.  For Excel input, a profile "
-            "in the `profile_metadata`, `prefixes` and `keywords` sheets "
-            "of the workbook is used automatically."
+            "in the `profile_metadata`, `prefixes`, `keywords` and "
+            "`structure` sheets of the workbook is used automatically."
+        ),
+    )
+    parser_add.add_argument(
+        "--node",
+        help=(
+            "Label of the node in the structure of the profile that the "
+            "table documents.  Defaults to the file stem (CSV) or sheet "
+            "name (Excel), if it is a node label."
         ),
     )
     parser_add.add_argument(
@@ -415,6 +431,14 @@ def maincommand(argv=None):
         ),
     )
     p.add_argument(
+        "--node",
+        help=(
+            "Label of the node in the structure of the profile that the "
+            "tables document.  Defaults to the file stem (CSV) or sheet "
+            "name (Excel), if it is a node label."
+        ),
+    )
+    p.add_argument(
         "--no-units",
         action="store_true",
         help="Don't check units (avoids loading EMMO).",
@@ -443,7 +467,11 @@ def maincommand(argv=None):
     )
 
     p = profile_subparsers.add_parser(
-        "template", help="Generate an Excel template for documentation tables."
+        "template",
+        help=(
+            "Generate an Excel template for documentation tables.  With a "
+            "structure, one sheet per node."
+        ),
     )
     p.set_defaults(func=subcommand_profile_template)
     p.add_argument("profile", help=profile_help)
@@ -459,7 +487,18 @@ def maincommand(argv=None):
         action="append",
         help=(
             "Header to include as a column.  May be given multiple times.  "
-            "The default is all headers in the profile."
+            "The default is all headers in the profile, or the properties "
+            "of the nodes if the profile has a structure."
+        ),
+    )
+    p.add_argument(
+        "--node",
+        action="append",
+        help=(
+            "Label of a structure node to make a template sheet for.  May "
+            "be given multiple times.  The default is all nodes that are "
+            "documented in their own tables, if the profile has a "
+            "structure."
         ),
     )
     p.add_argument(
