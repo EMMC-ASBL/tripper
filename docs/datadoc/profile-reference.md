@@ -212,20 +212,6 @@ The [measurement example] is represented as:
 ]
 ```
 
-### Colour codes
-Colour codes used in the graphical representation of structures.
-
-| Resource type       | Emoji        | Dark HEX                                                               | Original HEX                                                           | Bright HEX                                                             |
-|---------------------|--------------|------------------------------------------------------------------------|------------------------------------------------------------------------|------------------------------------------------------------------------|
-| Class               | 🟡 `U+1F7E1` | <span class="colour-swatch" style="--swatch:#997A00"></span> `#997A00` | <span class="colour-swatch" style="--swatch:#E6B800"></span> `#E6B800` | <span class="colour-swatch" style="--swatch:#FFF2A8"></span> `#FFF2A8` |
-| Individual          | 🟣 `U+1F7E3` | <span class="colour-swatch" style="--swatch:#634580"></span> `#634580` | <span class="colour-swatch" style="--swatch:#9467BD"></span> `#9467BD` | <span class="colour-swatch" style="--swatch:#E4D4F2"></span> `#E4D4F2` |
-| Blank node          | ⚪ `U+26AA`  | <span class="colour-swatch" style="--swatch:#C0C0C0"></span> `#C0C0C0` | <span class="colour-swatch" style="--swatch:#F8F8F8"></span> `#F8F8F8` |                                                                        |
-| Object property     | 🔵 `U+1F535` | <span class="colour-swatch" style="--swatch:#145078"></span> `#145078` | <span class="colour-swatch" style="--swatch:#1F77B4"></span> `#1F77B4` | <span class="colour-swatch" style="--swatch:#C5E3F6"></span> `#C5E3F6` |
-| Data property       | 🟢 `U+1F7E2` | <span class="colour-swatch" style="--swatch:#1D6B1D"></span> `#1D6B1D` | <span class="colour-swatch" style="--swatch:#2CA02C"></span> `#2CA02C` | <span class="colour-swatch" style="--swatch:#C9EDC9"></span> `#C9EDC9` |
-| Annotation property | 🟠 `U+1F7E0` | <span class="colour-swatch" style="--swatch:#A65300"></span> `#A65300` | <span class="colour-swatch" style="--swatch:#FF7F0E"></span> `#FF7F0E` | <span class="colour-swatch" style="--swatch:#FFE0BD"></span> `#FFE0BD` |
-| Datatype            | 🔴 `U+1F534` | <span class="colour-swatch" style="--swatch:#701C1C"></span> `#701C1C` | <span class="colour-swatch" style="--swatch:#A52A2A"></span> `#A52A2A` | <span class="colour-swatch" style="--swatch:#F2CCCC"></span> `#F2CCCC` |
-
-
 Processing of cell values
 -------------------------
 The fields of a keyword are applied in the following order:
@@ -306,8 +292,10 @@ Multivalued keywords (with `sep`), nested headers, keywords with `inverse` and k
 They are listed in a `ProfileWarning` and in an `rdfs:comment` on the triples map.
 
 
-Patterns
+Appendix
 --------
+
+### Patterns
 A pattern is a simple alternative to a regular expression.
 The whole value must match.
 The following characters are special:
@@ -334,6 +322,20 @@ If both `pattern` and `regex` are given, the value must match both.
 | DOI               | `10.*/*`        |
 | CSV or Excel file | `*.(csv\|xlsx)` |
 | Optional sign     | `(+\|-\|)##`    |
+
+
+### Colour codes
+Colour codes used in the graphical representation of structures.
+
+| Resource type       | Emoji        | Dark HEX                                                               | Original HEX                                                           | Bright HEX                                                             |
+|---------------------|--------------|------------------------------------------------------------------------|------------------------------------------------------------------------|------------------------------------------------------------------------|
+| Class               | 🟡 `U+1F7E1` | <span class="colour-swatch" style="--swatch:#997A00"></span> `#997A00` | <span class="colour-swatch" style="--swatch:#E6B800"></span> `#E6B800` | <span class="colour-swatch" style="--swatch:#FFF2A8"></span> `#FFF2A8` |
+| Individual          | 🟣 `U+1F7E3` | <span class="colour-swatch" style="--swatch:#634580"></span> `#634580` | <span class="colour-swatch" style="--swatch:#9467BD"></span> `#9467BD` | <span class="colour-swatch" style="--swatch:#E4D4F2"></span> `#E4D4F2` |
+| Blank node          | ⚪ `U+26AA`  | <span class="colour-swatch" style="--swatch:#C0C0C0"></span> `#C0C0C0` | <span class="colour-swatch" style="--swatch:#F8F8F8"></span> `#F8F8F8` |                                                                        |
+| Object property     | 🔵 `U+1F535` | <span class="colour-swatch" style="--swatch:#145078"></span> `#145078` | <span class="colour-swatch" style="--swatch:#1F77B4"></span> `#1F77B4` | <span class="colour-swatch" style="--swatch:#C5E3F6"></span> `#C5E3F6` |
+| Data property       | 🟢 `U+1F7E2` | <span class="colour-swatch" style="--swatch:#1D6B1D"></span> `#1D6B1D` | <span class="colour-swatch" style="--swatch:#2CA02C"></span> `#2CA02C` | <span class="colour-swatch" style="--swatch:#C9EDC9"></span> `#C9EDC9` |
+| Annotation property | 🟠 `U+1F7E0` | <span class="colour-swatch" style="--swatch:#A65300"></span> `#A65300` | <span class="colour-swatch" style="--swatch:#FF7F0E"></span> `#FF7F0E` | <span class="colour-swatch" style="--swatch:#FFE0BD"></span> `#FFE0BD` |
+| Datatype            | 🔴 `U+1F534` | <span class="colour-swatch" style="--swatch:#701C1C"></span> `#701C1C` | <span class="colour-swatch" style="--swatch:#A52A2A"></span> `#A52A2A` | <span class="colour-swatch" style="--swatch:#F2CCCC"></span> `#F2CCCC` |
 
 
 [bracket options]: documentation-tables.md#bracket-options

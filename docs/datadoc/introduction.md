@@ -41,7 +41,7 @@ flowchart TB
   contacts[foaf:Person<br>- name<br>- email]
   sessions[emmo:Workflow<br>- date<br>- description*]
   samples[emmo:Sample<br>- title<br>- location*<br>- description*]
-  _:composition[emmo:Composition]
+  compositions[emmo:Composition]
   measurements[emmo:Measurement<br>- date]
   _:technique[ ]
   Techniques([chameo:CharacterisationTechnique<br>- elucidation])
@@ -57,17 +57,17 @@ flowchart TB
   projects --contactPoint--> contacts
   sessions --hasInput--> samples
   sessions --hasOutput--> results
-  samples -.hasComposition.-> _:composition
+  samples -.hasProperty.-> compositions
   measurements --isTaskOf--> sessions
   measurements --hasInput--> samples
   measurements --technique--> _:technique
   _:technique --a--> Techniques
-  measurements --hasOperator--> researchers
   measurements -.hasInterpreter.-> instruments
+  measurements --hasOperator--> researchers
   measurements --hasOutput--> datasets
   datasets --isDatumOf--> results
-  datasets --distribution--> _:distribution
   datasets --creator--> researchers
+  datasets --distribution--> _:distribution
   datasets -.rightsHolder.-> organisations
   datasets --license--> licenses
 
@@ -77,8 +77,8 @@ classDef bnode fill:#f8f8f8,stroke:#c0c0c0
 classDef sharedIndv fill:#E4D4F2,stroke:#9467bd
 
 class Techniques cls
-class sessions,samples,measurements,results,datasets indv
-class _:composition,_:technique,_:distribution bnode
+class sessions,samples,measurements,results,datasets,compositions indv
+class _:technique,_:distribution bnode
 class projects,contacts,instruments,researchers,organisations,licenses sharedIndv
 ```
 _**Measurement workflow**: The structure of a profile for documenting a measurement workflow (inspired by [PhysMetDoc])._

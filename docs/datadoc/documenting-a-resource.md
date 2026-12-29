@@ -10,10 +10,10 @@ Which approach should I use?
 
 | Approach                 | Use it when                                                                                                                                                                                       | Keywords defined by                                          |
 |--------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
-| [Documentation tables]   | You document many similar resources, like samples, measurements or datasets, in Excel or CSV, possibly by people who don't know RDF. The tables are validated and templates can be generated. | a [profile] (or, with limitations, a [JSON-LD context][Tables with a JSON-LD context]) |
-| [Single-resource dicts]  | You document one resource at a time from a Python program, e.g. a script that registers the output of a simulation.                                                                              | the [default JSON-LD context] or a [custom JSON-LD context]  |
-| [Multi-resource dicts]   | You document several related resources from a Python program in one go, with shared prefixes and context.                                                                                       | the [default JSON-LD context] or a [custom JSON-LD context]  |
-| [YAML files]             | You keep the documentation of a few resources of different types, e.g. a project with its instruments and datasets, in a version-controlled text file.                                          | the [default JSON-LD context] or a [custom JSON-LD context]  |
+| [Documentation tables]   | You document many similar resources, like samples, measurements or datasets, in Excel or CSV, possibly by people who don't know RDF. The tables are validated and templates can be generated. | a [profile] (or, with limitations, a [JSON-LD context]) |
+| [Single-resource dicts]  | You document one resource at a time from a Python program, e.g. a script that registers the output of a simulation.                                                                              | [JSON-LD context] |
+| [Multi-resource dicts]   | You document several related resources from a Python program in one go, with shared prefixes and context.                                                                                        | [JSON-LD context] |
+| [YAML files]             | You keep the documentation of a few resources of different types, e.g. a project with its instruments and datasets, in a version-controlled text file.                                           | [JSON-LD context] |
 
 For most users, documentation tables with a profile is the recommended approach.
 Start with the [profile tutorial].
@@ -44,11 +44,9 @@ In a profile, a keyword whose values are classes has `range=owl:Class` (see the 
 [Multi-resource dicts]: python-dicts.md#multi-resource-dict
 [YAML files]: yaml-files.md
 [Documenting abstract resources]: classdoc.md
-[Tables with a JSON-LD context]: documentation-tables.md#tables-with-a-json-ld-context
+[JSON-LD context]: documentation-tables.md#tables-with-a-json-ld-context
 [profile reference]: profile-reference.md#keywords
 [structure]: profiles.md#structure
 [profile]: profiles.md
 [profile tutorial]: ../profile-tutorial.md
-[default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json
-[custom JSON-LD context]: custom-context.md
 [migration guide]: migration.md

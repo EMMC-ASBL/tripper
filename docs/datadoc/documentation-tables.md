@@ -143,7 +143,6 @@ The table is validated against the profile before anything is written to the tri
 See [Generating RDF] for how the table is converted to RDF.
 
 
-
 Tables with a JSON-LD context
 -----------------------------
 The `__init__()` method of the [TableDoc] class takes a `context` argument with which a user-defined context can be provided.
@@ -151,7 +150,7 @@ The value of the `context` argument is the same as for the `@context` key of a [
 
 A JSON-LD context is more limited than a profile, since it only defines the mapping of the keywords (and whether their values are IRIs).
 If only a JSON-LD context is provided, a corresponding minimal profile is created and used internally.
-This profile has no units, conformance or patterns, and only the `sep` bracket option is applied.
+This profile has only prefixes and mappings, not metadata, structure or [keywords fields] apart from _mapsTo_, _inverse_, and _range_.
 
 The example below uses a JSON-LD context to save all datasets listed in the CSV file [semdata.csv] to a triplestore.
 
@@ -200,7 +199,8 @@ The example below uses a JSON-LD context to save all datasets listed in the CSV 
 
 ```
 
-> **Note**: If you parse multiple CSV files that cross-reference each other's classes (e.g. a table of dataset types referenced as `hasInput`/`hasOutput` in a computations table), you must call `update_context()` with the first table's output before parsing the next table.
+> [!NOTE]
+> If you parse multiple CSV files that cross-reference each other's classes (e.g. a table of dataset types referenced as `hasInput`/`hasOutput` in a computations table), you must call `update_context()` with the first table's output before parsing the next table.
 > Without this step, object properties whose values are classes defined in a previously parsed table will silently produce plain triples instead of `owl:Restriction` nodes.
 > See [Multi-table workflows] below for details and a worked example.
 
@@ -309,3 +309,5 @@ store(ts, dicts, context=context)
 [semdata.csv]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.csv
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [update_context()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.update_context
+[default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json
+[custom JSON-LD context]: custom-context.md
