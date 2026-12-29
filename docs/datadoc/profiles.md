@@ -160,19 +160,17 @@ It is an error to give a `unit` together with a datatype or language tag as rang
 
 
 ### Structure
-The *structure* defines the different types of resources that should be documented and how they relate to each other, including the conformance of their relations and properties.
+The *structure* defines the different types of resources that should be documented and how they relate to each other.
+It also includes *conformance*, i.e. whether the relations (properties) are mandatory, recommended or optional.
+So while *keywords* tell what a keyword means and which values it accepts, the *structure* tells which keywords are expected for each type of resource.
 
 > [!NOTE]
 > The structure is not implemented yet (see [issue #621]).
 > Until then, the conformance is given with the `conformance` field of the keywords.
 
-The *keywords* tell what a keyword means and which values it accepts.
-The *structure* tells which keywords are expected for each type of resource.
-For example, `title` may be mandatory for a dataset, but not used for a measurement.
-
+The structure may be represented as a graph with different types of resources as nodes and the relations as directed edges.
 As an example, consider a measurement with a substance as input and a dataset as output, where the dataset has a distribution.
-The measurement is done with a characterisation technique.
-The structure may be shown as a diagram:
+The measurement is done with a specialised characterisation technique.
 
 ```mermaid
 ---
@@ -184,42 +182,42 @@ config:
   darkMode: false
 ---
 flowchart LR
-  measurementClasses([emmo:Measurement<br>- elucidation])
   measurements[emmo:Measurement<br>- date]
   substances[emmo:Substance<br>- title]
   datasets[emmo:Dataset<br>- title<br>- releaseDate]
-  a[chameo:CharacterisationTechnique]
-  d[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
+  techniques([chameo:CharacterisationTechnique<br>- elucidation])
+  _:technique[ ]
+  _:distribution[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
 
-  measurements --@type--> measurementClasses
   measurements --hasInput--> substances
   measurements --hasOutput--> datasets
-  measurements -.technique.-> a
-  datasets --distribution--> d
+  measurements -.technique.-> _:technique
+  datasets --distribution--> _:distribution
+  _:technique --a--> techniques
 
 classDef cls fill:#d99b26,stroke:#aaaa66
 classDef indv fill:#804691,stroke:#6f3e6b,color:#ffffff
 classDef bnode fill:#f8f8f8,stroke:#c0c0c0
+classDef sharedindv fill:#804691,stroke:#6f3e6b,color:#ffffff
 
-class measurementClasses cls
+class techniques cls
 class measurements,substances,datasets indv
-class a,d bnode
+class _:technique,_:distribution bnode
 ```
 
-The structure has the following elements:
+The structure graph may have the following types of nodes:
 
-- **Individuals** (lilac boxes) of a class, e.g. `emmo:Measurement`.
+- **Individuals** (🟣lilac boxes) of a class, e.g. `emmo:Measurement`.
   The box has the class IRI as label with data/annotation properties as bullet points below, e.g. `title` for `emmo:Substance`.
-- **Classes** (yellow boxes). It has the IRI of the parent class as label and annotation properties as bullet points below.
-- **Blank nodes** (gray boxes) are unnamed resources.
-  In the example, the value of `technique` is an unnamed individual of the class `chameo:CharacterisationTechnique` (written in RDF as an OWL restriction, see `restrictionType`).
-- **Object properties** (arrows) are relations between nodes, e.g. `hasInput` from `emmo:Measurement` to `emmo:Substance`.
-  The related resource is described in its own row of a documentation table.
+- **Classes** (🟠orange oval). The oval has the IRI of the parent class as label and annotation properties as bullet points below.
+- **Blank nodes** (⚪gray boxes) are unnamed resources. Like *individuals*, they have the class IRI as label with data/annotation properties as bullet points below.
+  In the example above, the value of `technique` is a blank node of a subclass of `chameo:CharacterisationTechnique`.
 
 A resource may be *shared*, i.e. assumed to already exist in the knowledge graph (or just maintained outside the current scope), like a standard or an instrument documented elsewhere.
 Such resources are referred to, but not documented again.
 In a diagram they are drawn with a paler colour.
 
+The edges represent **object properties**.
 The *conformance* in the structure applies to resources of the given type and overrides the `conformance` field of the keyword.
 Keywords not listed for a type are optional for resources of that type.
 
@@ -238,29 +236,30 @@ It reads and writes structures as Mermaid diagrams, tables and JSON.
 
 In a table, each row is a triple, with the columns:
 
-| Column    | Description                                                                                                     |
-|-----------|-----------------------------------------------------------------------------------------------------------------|
-| subject   | The type of resource, as a class IRI or CURIE, or a blank node written as `_:` followed by a name, e.g. `_:b1`. |
-| predicate | A keyword. `a` relates a blank node to its class.                                                               |
-| object    | For relations: the type of the related resource, or a blank node. Empty for data and annotation properties.     |
-| options   | Optional `key=value` pairs separated by `&`, as in the `options` column of the [prefixes].                      |
+| Column    | Description                                                                                                            |
+|-----------|------------------------------------------------------------------------------------------------------------------------|
+| subject   | The type of resource, as a class IRI or CURIE, or a blank node written as `_:` followed by a name, e.g. `_:technique`. |
+| predicate | A keyword. `a` relates a blank node to its class.                                                                      |
+| object    | For relations: the type of the related resource, or a blank node. Empty for data and annotation properties.            |
+| options   | Optional `key=value` pairs separated by `&`, as in the `options` column of the [prefixes].                             |
 
 The example above is represented as:
 
-| subject           | predicate    | object                           | options                 |
-|-------------------|--------------|----------------------------------|-------------------------|
-| emmo:Measurement  | hasInput     | emmo:Substance                   |                         |
-| emmo:Measurement  | hasOutput    | emmo:Dataset                     |                         |
-| emmo:Measurement  | technique    | _:b1                             | conformance=recommended |
-| emmo:Measurement  | date         |                                  |                         |
-| emmo:Substance    | title        |                                  |                         |
-| _:b1              | a            | chameo:CharacterisationTechnique |                         |
-| emmo:Dataset      | distribution | dcat:Distribution                |                         |
-| emmo:Dataset      | title        |                                  |                         |
-| emmo:Dataset      | releaseDate  |                                  |                         |
-| dcat:Distribution | downloadURL  |                                  |                         |
-| dcat:Distribution | accessURL    |                                  | conformance=recommended |
-| dcat:Distribution | mediaType    |                                  |                         |
+| subject          | predicate    | object                           | options                 |
+|------------------|--------------|----------------------------------|-------------------------|
+| emmo:Measurement | date         |                                  |                         |
+| emmo:Measurement | technique    | _:technique                      | conformance=recommended |
+| emmo:Measurement | hasInput     | emmo:Substance                   |                         |
+| emmo:Measurement | hasOutput    | emmo:Dataset                     |                         |
+| emmo:Substance   | title        |                                  |                         |
+| _:technique      | a            | chameo:CharacterisationTechnique |                         |
+| emmo:Dataset     | title        |                                  |                         |
+| emmo:Dataset     | releaseDate  |                                  |                         |
+| emmo:Dataset     | distribution | _:distribution                   |                         |
+| _:distribution   | a            | dcat:Distribution                |                         |
+| _:distribution   | downloadURL  |                                  |                         |
+| _:distribution   | accessURL    |                                  | conformance=recommended |
+| _:distribution   | mediaType    |                                  |                         |
 
 The following options are recognised:
 
@@ -279,7 +278,7 @@ In JSON, the structure is a list of objects with the keys `subject`, `predicate`
 ```json
 "structure": [
   {"subject": "emmo:Measurement", "predicate": "hasInput", "object": "emmo:Substance"},
-  {"subject": "emmo:Measurement", "predicate": "technique", "object": "_:b1", "conformance": "recommended"},
+  {"subject": "emmo:Measurement", "predicate": "technique", "object": "_:technique", "conformance": "recommended"},
   {"subject": "dcat:Distribution", "predicate": "accessURL", "conformance": "recommended"}
 ]
 ```
@@ -429,6 +428,7 @@ Publishing profiles
 
 Appendix
 --------
+
 ### Patterns
 A pattern is a simple alternative to a regular expression.
 The whole value must match.
@@ -456,6 +456,20 @@ If both `pattern` and `regex` are given, the value must match both.
 | DOI               | `10.*/*`        |
 | CSV or Excel file | `*.(csv\|xlsx)` |
 | Optional sign     | `(+\|-\|)##`    |
+
+
+### Colour codes
+
+| Resource type       | copilot   | Standard  | Shared    |
+|---------------------|-----------|-----------|-----------|
+| Class               | `#E6B800` | `#d99b26` | `#FFF2A8` |
+| Individual          | `#9467bd` | `#804691` | `#E4D4F2` |
+| Blank node          | `#929292` | `#f8f8f8` | `#E5E5E5` |
+| Object property     | `#1F77B4` | `#1F77B4` | `#C5E3F6` |
+| Data property       | `#2CA02C` | `#2CA02C` | `#C9EDC9` |
+| Annotation property | `#FF7F0E` | `#FF7F0E` | `#FFE0BD` |
+| Datatype            | `#17BECF` | `#17BECF` | `#C5F1F5` |
+
 
 
 
