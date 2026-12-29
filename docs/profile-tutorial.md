@@ -69,11 +69,11 @@ Create a [*keywords table*][t-keywords-table] with one row per keyword.
 The columns are the [*fields*][t-field] of a keyword.
 You only need to fill in the fields that you need:
 
-| keyword        | description                 | mapsTo                   | range        | unit  | sep |
-|----------------|-----------------------------|--------------------------|--------------|-------|-----|
-| hasParticipant | A participant in a process. | emmo:hasParticipant      |              |       | ;   |
-| density        | Mass per unit volume.       | emmo:hasProperty         | emmo:Density | kg/m3 |     |
-| std            | Standard deviation.         | emmo:standardUncertainty | xsd:double   |       |     |
+| keyword        | description                 | mapsTo                   | range        | propertyType | unit  | sep |
+|----------------|-----------------------------|--------------------------|--------------|--------------|-------|-----|
+| hasParticipant | A participant in a process. | emmo:hasParticipant      |              | object       |       | ;   |
+| density        | Mass per unit volume.       | emmo:hasProperty         | emmo:Density |              | kg/m3 |     |
+| std            | Standard deviation.         | emmo:standardUncertainty | xsd:double   |              |       |     |
 
 Some things to note:
 
@@ -81,9 +81,11 @@ Some things to note:
   Add a row for them only to set fields like `conformance` or `default`.
 - `mapsTo` is the RDF property that the keyword maps to.
 - `range` says what the cell value is:
-    - Without a range, the value is an IRI, like `kb:beer`.
     - `xsd:double` means a floating point literal.
     - `emmo:Density` means that the value is a density (which is a physical quantity).
+- `propertyType=object` says that the value of `hasParticipant` is an IRI, like `kb:beer`.
+  It is needed since `hasParticipant` has no range.
+  A keyword without `range` and `propertyType` is taken as an annotation property with a literal value (a warning reminds you of this).
 - The `unit` specifies that the density value is in units of kg/m³.
   Without it, the documentation table would need two columns with dotted headers, `hasProperty[1].dataValue` and `hasProperty[1].hasMeasurementUnit`, and keywords describing `hasProperty`, `dataValue` and `hasMeasurementUnit`.
 - `std` has no unit, since it can be used for any quantity, like `density.std` or `temperature.std`.

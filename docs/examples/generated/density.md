@@ -35,7 +35,7 @@ A participant in a process.
 |---|---|
 | usageNote | IRIs of the sample and the instruments of a measurement. |
 | mapsTo | <code>emmo:hasParticipant</code> |
-| propertyType | object (inferred) |
+| propertyType | object |
 | conformance | optional |
 | sep | <code>;</code> |
 

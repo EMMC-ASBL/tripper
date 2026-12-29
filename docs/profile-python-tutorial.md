@@ -70,6 +70,7 @@ The keywords are given as a list of dicts, one for each row of the keywords tabl
 ...         {
 ...             "keyword": "hasParticipant",
 ...             "mapsTo": "emmo:hasParticipant",
+...             "propertyType": "object",
 ...             "sep": ";",
 ...         },
 ...         {
