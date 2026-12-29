@@ -320,8 +320,8 @@ def maincommand(argv=None):
             "Path, URL or CURIE of a profile describing the headers of a "
             "CSV or Excel documentation table.  A CURIE is expanded with "
             "the prefixes given with --prefix.  For Excel input, a profile "
-            "in the `about`, `prefixes` and `headers` sheets of the "
-            "workbook is used automatically."
+            "in the `profile_metadata`, `prefixes` and `keywords` sheets "
+            "of the workbook is used automatically."
         ),
     )
     parser_add.add_argument(

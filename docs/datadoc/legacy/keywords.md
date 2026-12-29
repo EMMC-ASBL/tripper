@@ -1,5 +1,12 @@
 <!-- Do not edit! This file is generated with Tripper. -->
 
+Predefined keywords
+===================
+
+> [!WARNING]
+> **Deprecated:** This page is generated with the deprecated keywords module.
+> Use a profile instead, see the [migration guide].
+
 Keywords for theme: ddoc:datadoc
 
 The meaning of the columns are as follows:
@@ -10,8 +17,22 @@ The meaning of the columns are as follows:
 - **Definition**: The definition of the keyword.
 - **Usage note**: Notes about how to use the keyword.
 
+Special keywords (from JSON-LD)
+-------------------------------
+See the [JSON-LD specification] for more details.
 
-## Properties on [DataService]
+| Keyword    | Range         | Conformance | Definition                                                              | Usage note |
+|------------|---------------|-------------|-------------------------------------------------------------------------|------------|
+| [@id]      | IRI           | mandatory   | IRI identifying the resource to document.                               |            |
+| [@type]    | IRI           | recommended | Ontological class defining the class of a node.                         |            |
+| [@context] | dict&#124list | optional    | Context defining namespace prefixes and additional keywords.            |            |
+| [@base]    | namespace     | optional    | Base IRI against which relative IRIs are resolved.                      |            |
+| [@vocab]   | namespace     | optional    | Used to expand properties and values in @type with a common prefix IRI. |            |
+| [@graph]   | list          | optional    | Used for documenting multiple resources.                                |            |
+
+
+Properties on [DataService]
+---------------------------
 A collection of operations that provides access to one or more datasets or data processing functions.
 
 - subClassOf: [rdfs:Resource]
@@ -35,7 +56,8 @@ A collection of operations that provides access to one or more datasets or data 
 
 
 
-## Properties on [Dataset]
+Properties on [Dataset]
+-----------------------
 A collection of data, published or curated by an agent, and available for access or download in one or more representations.
 
 - subClassOf: [dcat:Resource], [emmo:EMMO_194e367c_9783_4bf5_96d0_9ad597d48d9a]
@@ -110,7 +132,8 @@ A collection of data, published or curated by an agent, and available for access
 
 
 
-## Properties on [Distribution]
+Properties on [Distribution]
+----------------------------
 A physical embodiment of the Dataset in a particular format.
 
 - subClassOf: [dcat:Resource]
@@ -158,7 +181,8 @@ A physical embodiment of the Dataset in a particular format.
 
 
 
-## Properties on [Relationship]
+Properties on [Relationship]
+----------------------------
 An association class for attaching additional information to a relationship between DCAT Resources.
 
 | Keyword           | Range           | Conformance | Definition                                                                   | Usage note |
@@ -174,7 +198,8 @@ An association class for attaching additional information to a relationship betw
 
 
 
-## Properties on [Resource]
+Properties on [Resource]
+------------------------
 Resource published or curated by an agent.
 
 - subClassOf: [rdfs:Resource]
@@ -324,7 +349,8 @@ Resource published or curated by an agent.
 
 
 
-## Properties on [LicenseDocument]
+Properties on [LicenseDocument]
+-------------------------------
 A legal document giving official permission to do something with a resource.
 
 | Keyword | Range          | Conformance | Definition              | Usage note                                                                                                                                                                                                           |
@@ -337,7 +363,8 @@ A legal document giving official permission to do something with a resource.
 
 
 
-## Properties on [Location]
+Properties on [Location]
+------------------------
 A spatial region or named place.
 
 | Keyword    | Range           | Conformance | Definition                                      | Usage note |
@@ -356,7 +383,8 @@ A spatial region or named place.
 
 
 
-## Properties on [Agent]
+Properties on [Agent]
+---------------------
 An agent (eg. person, group, software or physical artifact).
 
 - subClassOf: [dcterms:Agent], [emmo:EMMO_2480b72b_db8d_460f_9a5f_c2912f979046]
@@ -374,7 +402,8 @@ An agent (eg. person, group, software or physical artifact).
 
 
 
-## Properties on [Generator]
+Properties on [Generator]
+-------------------------
 A generator that can serialise an instance of a datamodel into a distribution.
 
 - subClassOf: [oteio:Parser]
@@ -389,7 +418,8 @@ A generator that can serialise an instance of a datamodel into a distribution.
 
 
 
-## Properties on [Parser]
+Properties on [Parser]
+----------------------
 A parser that can parse a distribution into an instance of a datamodel.
 
 | Keyword         | Range                        | Conformance | Definition                                                             | Usage note |
@@ -405,7 +435,8 @@ A parser that can parse a distribution into an instance of a datamodel.
 
 
 
-## Properties on [Restriction]
+Properties on [Restriction]
+---------------------------
 The class of property restrictions.
 
 | Keyword                   | Range                                      | Conformance | Definition                                                                                   | Usage note |
@@ -424,7 +455,8 @@ The class of property restrictions.
 
 
 
-## Properties on [Concept]
+Properties on [Concept]
+-----------------------
 An idea or notion; a unit of thought.
 
 | Keyword     | Range                              | Conformance | Definition                        | Usage note |
@@ -437,7 +469,8 @@ An idea or notion; a unit of thought.
 
 
 
-## Properties on [Checksum]
+Properties on [Checksum]
+------------------------
 A preferred label of the concept.
 
 | Keyword         | Range                             | Conformance | Definition                                                                         | Usage note |
@@ -453,7 +486,8 @@ A preferred label of the concept.
 
 
 
-## Properties on [Kind]
+Properties on [Kind]
+--------------------
 A description following the vCard specification, e.g. to provide telephone number and e-mail address for a contact point.
 
 | Keyword               | Range          | Conformance | Definition | Usage note |
@@ -571,3 +605,4 @@ A description following the vCard specification, e.g. to provide telephone numbe
 [@base]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords
 [@vocab]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords
 [@graph]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords
+[migration guide]: ../migration.md

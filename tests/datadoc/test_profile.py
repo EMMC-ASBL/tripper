@@ -19,7 +19,7 @@ from tripper.datadoc.errors import (
     ValidationWarning,
 )
 from tripper.datadoc.profile import (
-    Header,
+    Keyword,
     Profile,
     QuantityValue,
     ValidationReport,
@@ -82,26 +82,26 @@ def profile():
 # ----------------------------------------------------------------------
 def test_load_json(profile):
     """Test loading a profile from JSON."""
-    assert profile.about["title"] == "Wooden box profile"
+    assert profile.profile_metadata["title"] == "Wooden box profile"
     assert profile.prefixes["dcat"] == "http://www.w3.org/ns/dcat#"
-    assert list(profile.headers)[:5] == [
+    assert list(profile.keywords)[:5] == [
         "@id",
         "@type",
         "keyword",
         "length",
         "creator",
     ]
-    length = profile.headers["length"]
+    length = profile.keywords["length"]
     assert length.mapsTo == "emmo:hasProperty"
     assert length.unit == "m"
     assert length.conformance == "mandatory"
     assert length.strip is True
     assert length.inverse is False
-    assert profile.headers["availability"].choices == [
+    assert profile.keywords["availability"].choices == [
         "avail:STABLE",
         "avail:EXPERIMENTAL",
     ]
-    assert profile.headers["availability"].maxCount == 1
+    assert profile.keywords["availability"].maxCount == 1
     assert profile.emmo_version == "registry"
     assert profile.lookup_enabled is False
     assert "Wooden box profile" in repr(profile)
@@ -130,11 +130,11 @@ def test_excel_cell_types(tmp_path):
     openpyxl = pytest.importorskip("openpyxl")
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "headers"
+    ws.title = "keywords"
     ws.append([None])  # leading empty row is skipped
     ws.append(
         [
-            "header",
+            "keyword",
             "mapsTo",
             "range",
             "strip",
@@ -149,36 +149,36 @@ def test_excel_cell_types(tmp_path):
     ws = wb.create_sheet("prefixes")
     ws.append(["prefix", "namespace", "comment"])
     ws.append(["ex", "http://example.com/", "Used in examples."])
-    ws = wb.create_sheet("about")
-    ws.append(["keyword", "value"])
+    ws = wb.create_sheet("profile_metadata")
     ws.append(["title", "Excel profile"])
+    ws.append([None, None])  # empty row is skipped
     ws.append(["version", 2.0])
     ws.append(["lookup", False])
     path = tmp_path / "profile.xlsx"
     wb.save(path)
 
     p = Profile.load(path, units=False)
-    assert p.about == {
+    assert p.profile_metadata == {
         "title": "Excel profile",
         "version": "2",
         "lookup": "false",
     }
     assert p.lookup_enabled is False
     assert p.prefixes == {"ex": "http://example.com/"}
-    assert p.headers["a"].strip is False
-    assert p.headers["a"].restrictionType == "2"
-    assert p.headers["a"].default == "1"
-    assert p.headers["a"].maxCount == 2
-    assert p.headers["b"].strip is True
-    assert p.headers["b"].default == "0.5"
+    assert p.keywords["a"].strip is False
+    assert p.keywords["a"].restrictionType == "2"
+    assert p.keywords["a"].default == "1"
+    assert p.keywords["a"].maxCount == 2
+    assert p.keywords["b"].strip is True
+    assert p.keywords["b"].default == "0.5"
 
 
-def test_excel_missing_headers_sheet(tmp_path):
-    """Test that the headers sheet is required."""
+def test_excel_missing_keywords_sheet(tmp_path):
+    """Test that the keywords sheet is required."""
     openpyxl = pytest.importorskip("openpyxl")
     path = tmp_path / "profile.xlsx"
     openpyxl.Workbook().save(path)
-    with pytest.raises(ProfileError, match="no 'headers' sheet"):
+    with pytest.raises(ProfileError, match="no 'keywords' sheet"):
         Profile.load(path)
 
 
@@ -187,10 +187,10 @@ def test_from_dict():
     p = Profile.from_dict(
         {
             "@context": "https://example.com/context",
-            "headers": [{"header": "a"}],
+            "keywords": [{"keyword": "a"}],
         }
     )
-    assert list(p.headers) == ["a"]
+    assert list(p.keywords) == ["a"]
     with pytest.raises(ProfileError, match="unknown keys in profile: foo"):
         Profile.from_dict({"foo": 1})
 
@@ -201,7 +201,7 @@ def test_load_unsupported_format(tmp_path):
     path.write_text("{}")
     with pytest.raises(ProfileError, match="unsupported profile format"):
         Profile.load(path)
-    assert Profile.load(path, format="json").headers == {}
+    assert Profile.load(path, format="json").keywords == {}
     with pytest.raises(ProfileError, match="unsupported profile format"):
         Profile().save(path)
 
@@ -230,7 +230,7 @@ def test_load_url(monkeypatch, tmp_path):
         requests, "get", lambda *args, **kw: FakeResponse(content)
     )
     p1 = Profile.load(url, units=False)
-    assert "length" in p1.headers
+    assert "length" in p1.keywords
 
     # Load via a prefixed IRI
     p2 = Profile.load(
@@ -266,41 +266,41 @@ def test_invalid_profile():
     with pytest.raises(ProfileError) as excinfo:
         Profile(
             prefixes={"ex": "http://example.com/"},
-            about={"iri": "xx:profile", "emmoVersion": "latest"},
-            headers=[
-                {"header": "a", "foo": "x"},
+            profile_metadata={"iri": "xx:profile", "emmoVersion": "latest"},
+            keywords=[
+                {"keyword": "a", "foo": "x"},
                 {"mapsTo": "ex:a"},
-                {"header": "c", "strip": "yes"},
-                {"header": "d", "conformance": "required"},
-                {"header": "d"},
-                {"header": "e", "propertyType": "datatype"},
-                {"header": "f", "restrictionType": "many"},
-                {"header": "g", "mapsTo": "unknown:g"},
-                {"header": "h", "range": "xsd:double", "unit": "m"},
-                {"header": "i", "range": "@en", "unit": "m"},
-                {"header": "j", "range": "owl:Class", "propertyType": "data"},
+                {"keyword": "c", "strip": "yes"},
+                {"keyword": "d", "conformance": "required"},
+                {"keyword": "d"},
+                {"keyword": "e", "propertyType": "datatype"},
+                {"keyword": "f", "restrictionType": "many"},
+                {"keyword": "g", "mapsTo": "unknown:g"},
+                {"keyword": "h", "range": "xsd:double", "unit": "m"},
+                {"keyword": "i", "range": "@en", "unit": "m"},
+                {"keyword": "j", "range": "owl:Class", "propertyType": "data"},
                 {
-                    "header": "k",
+                    "keyword": "k",
                     "range": "xsd:int",
                     "propertyType": "object",
                 },
-                {"header": "l", "pattern": "abc\\"},
-                {"header": "m", "regex": "(abc"},
-                {"header": "n", "iri": "https://orcid.org/"},
+                {"keyword": "l", "pattern": "abc\\"},
+                {"keyword": "m", "regex": "(abc"},
+                {"keyword": "n", "iri": "https://orcid.org/"},
                 {
-                    "header": "o",
+                    "keyword": "o",
                     "pattern": "##",
                     "default": "abc",
                     "propertyType": "data",
                 },
-                {"header": "p[sep=;]"},
-                {"header": "q", "range": "@"},
-                {"header": "r", "maxCount": "0"},
-                {"header": "s", "restrictionType": "min x"},
-                {"header": "t", "pattern": "(a|b"},
-                {"header": "u", "default": "xx:a"},
+                {"keyword": "p[sep=;]"},
+                {"keyword": "q", "range": "@"},
+                {"keyword": "r", "maxCount": "0"},
+                {"keyword": "s", "restrictionType": "min x"},
+                {"keyword": "t", "pattern": "(a|b"},
+                {"keyword": "u", "default": "xx:a"},
                 {
-                    "header": "v",
+                    "keyword": "v",
                     "default": "ex:a;ex:b",
                     "sep": ";",
                     "maxCount": 1,
@@ -309,82 +309,86 @@ def test_invalid_profile():
         )
     msg = str(excinfo.value)
     expected = [
-        "about: unknown prefix 'xx' in `iri`",
-        "about: invalid emmoVersion 'latest'",
-        "headers row 2: unknown field 'foo'",
-        "headers row 3: missing 'header' field",
-        "headers row 4: field 'strip': expected 'true' or 'false'",
-        "headers row 5 ('d'): invalid conformance 'required'",
-        "headers row 6: header 'd' is already described in row 5",
-        "headers row 7 ('e'): invalid propertyType 'datatype'",
-        "headers row 8 ('f'): invalid restrictionType 'many'",
-        "headers row 9 ('g'): unknown prefix 'unknown' in `mapsTo`",
-        "headers row 10 ('h'): unit 'm' given together with datatype "
+        "profile_metadata: unknown prefix 'xx' in `iri`",
+        "profile_metadata: invalid emmoVersion 'latest'",
+        "keywords row 2: unknown field 'foo'",
+        "keywords row 3: missing 'keyword' field",
+        "keywords row 4: field 'strip': expected 'true' or 'false'",
+        "keywords row 5 ('d'): invalid conformance 'required'",
+        "keywords row 6: keyword 'd' is already described in row 5",
+        "keywords row 7 ('e'): invalid propertyType 'datatype'",
+        "keywords row 8 ('f'): invalid restrictionType 'many'",
+        "keywords row 9 ('g'): unknown prefix 'unknown' in `mapsTo`",
+        "keywords row 10 ('h'): unit 'm' given together with datatype "
         "'xsd:double' as range",
-        "headers row 11 ('i'): unit 'm' given together with language tag",
-        "headers row 12 ('j'): range=owl:Class is not allowed for data",
-        "headers row 13 ('k'): datatype 'xsd:int' as range is not allowed "
+        "keywords row 11 ('i'): unit 'm' given together with language tag",
+        "keywords row 12 ('j'): range=owl:Class is not allowed for data",
+        "keywords row 13 ('k'): datatype 'xsd:int' as range is not allowed "
         "for object properties",
-        "headers row 14 ('l'): pattern ends with an unescaped backslash",
-        "headers row 15 ('m'): invalid regex '(abc'",
-        "headers row 16 ('n'): iri template 'https://orcid.org/' has no '{}'",
-        "headers row 17 ('o'): default value does not match pattern '##'",
-        "headers row 18 ('p[sep=;]'): bracket options are not allowed",
-        "headers row 19 ('q'): invalid language tag '@' in `range`",
-        "headers row 20: field 'maxCount': expected a positive integer",
-        "headers row 21 ('s'): invalid restrictionType 'min x'",
-        "headers row 22 ('t'): unclosed '(' in pattern",
-        "headers row 23 ('u'): default undefined prefix 'xx'",
-        "headers row 24 ('v'): default too many values (2), maxCount is 1",
+        "keywords row 14 ('l'): pattern ends with an unescaped backslash",
+        "keywords row 15 ('m'): invalid regex '(abc'",
+        "keywords row 16 ('n'): iri template 'https://orcid.org/' has no '{}'",
+        "keywords row 17 ('o'): default value does not match pattern '##'",
+        "keywords row 18 ('p[sep=;]'): bracket options are not allowed",
+        "keywords row 19 ('q'): invalid language tag '@' in `range`",
+        "keywords row 20: field 'maxCount': expected a positive integer",
+        "keywords row 21 ('s'): invalid restrictionType 'min x'",
+        "keywords row 22 ('t'): unclosed '(' in pattern",
+        "keywords row 23 ('u'): default undefined prefix 'xx'",
+        "keywords row 24 ('v'): default too many values (2), maxCount is 1",
     ]
     for e in expected:
         assert e in msg
     assert msg.count("\n  - ") == len(expected)
     with pytest.raises(ProfileError, match="`lookup`: expected 'true'"):
-        Profile(about={"lookup": "yes"})
+        Profile(profile_metadata={"lookup": "yes"})
     with pytest.raises(ProfileError, match="invalid maxCount 0"):
-        Profile(headers=[Header("a", maxCount=0)])
+        Profile(keywords=[Keyword("a", maxCount=0)])
 
 
 def test_valid_profile_details():
     """Test cases that are valid."""
     p = Profile(
-        headers=[
-            Header("a", restrictionType="3"),
-            Header("a2", restrictionType="min 2"),
-            Header("a3", restrictionType="max 0"),
-            {"header": "b", "mapsTo": "urn:example:b"},  # URI, not a prefix
-            {"header": "c", "mapsTo": "http://example.com/c"},
-            {"header": "d", "unit": "-"},
-            {"header": "e", "unit": " 1 "},
-            {"header": "f", "sep": " "},  # white-space separator is kept
-            {"header": "g", "choices": " a | b "},
-            {"header": "h", "mapsTo": "", "default": None},  # empty fields
+        keywords=[
+            Keyword("a", restrictionType="3"),
+            Keyword("a2", restrictionType="min 2"),
+            Keyword("a3", restrictionType="max 0"),
+            {"keyword": "b", "mapsTo": "urn:example:b"},  # URI, not a prefix
+            {"keyword": "c", "mapsTo": "http://example.com/c"},
+            {"keyword": "d", "unit": "-"},
+            {"keyword": "e", "unit": " 1 "},
+            {"keyword": "f", "sep": " "},  # white-space separator is kept
+            {"keyword": "g", "choices": " a | b "},
+            {"keyword": "h", "mapsTo": "", "default": None},  # empty fields
             {
-                "header": "i",
+                "keyword": "i",
                 "range": "http://example.com/Length",
                 "propertyType": "object",
                 "unit": "m",
             },
-            {"header": "j", "range": "@en-GB"},
+            {"keyword": "j", "range": "@en-GB"},
             {
-                "header": "k",
+                "keyword": "k",
                 "range": "http://www.opengis.net/ont/geosparql#wktLiteral",
                 "propertyType": "data",
             },
-            {"header": "l", "maxCount": 3},
+            {"keyword": "l", "maxCount": 3},
         ],
-        about={"emmoVersion": "1.0.3", "lookup": "False", "foo": "bar"},
+        profile_metadata={
+            "emmoVersion": "1.0.3",
+            "lookup": "False",
+            "foo": "bar",
+        },
         units=False,
     )
     assert p.emmo_version == "1.0.3"
-    assert p.about["foo"] == "bar"
-    assert p.headers["l"].maxCount == 3
-    assert p.headers["d"].unit == "1"
-    assert p.headers["e"].unit == "1"
-    assert p.headers["f"].sep == " "
-    assert p.headers["g"].choices == ["a", "b"]
-    assert p.headers["h"].mapsTo is None
+    assert p.profile_metadata["foo"] == "bar"
+    assert p.keywords["l"].maxCount == 3
+    assert p.keywords["d"].unit == "1"
+    assert p.keywords["e"].unit == "1"
+    assert p.keywords["f"].sep == " "
+    assert p.keywords["g"].choices == ["a", "b"]
+    assert p.keywords["h"].mapsTo is None
     p.validate()
 
 
@@ -395,7 +399,7 @@ def test_validate_units(profile):
     def make(unit, range=None):
         return Profile(
             prefixes={"emmo": EMMO},
-            headers=[{"header": "x", "unit": unit, "range": range}],
+            keywords=[{"keyword": "x", "unit": unit, "range": range}],
             units=FakeUnits(),
         )
 
@@ -414,7 +418,7 @@ def test_validate_units(profile):
 def test_units_unavailable(monkeypatch):
     """Test that units are skipped with a warning if they can't be loaded."""
     monkeypatch.setitem(sys.modules, "tripper.units.units", None)
-    p = Profile(headers=[{"header": "x", "unit": "m"}])
+    p = Profile(keywords=[{"keyword": "x", "unit": "m"}])
     with pytest.warns(UnitWarning, match="cannot load units"):
         p.validate()
     assert p.resolve_unit("m") == "m"
@@ -433,7 +437,7 @@ def test_resolve_unit(profile):
     assert profile.resolve_unit("furlong", report=report, row=3) == "furlong"
     assert "row 3: unknown unit: furlong" in str(report)
 
-    p = Profile(headers=[], units=False)
+    p = Profile(keywords=[], units=False)
     assert p.resolve_unit("m") == "m"
 
 
@@ -516,25 +520,25 @@ def test_parse_header_invalid():
 
 def test_lookup(profile):
     """Test lookup()."""
-    assert profile.lookup("keyword").header == "keyword"
-    assert profile.lookup("keyword[sep=|]").header == "keyword"
-    assert profile.lookup("name").header == "name"
+    assert profile.lookup("keyword").keyword == "keyword"
+    assert profile.lookup("keyword[sep=|]").keyword == "keyword"
+    assert profile.lookup("name").keyword == "name"
     # Most specific match
-    assert profile.lookup("creator.name").header == "creator.name"
-    assert profile.lookup("creator.name[1]").header == "creator.name"
-    assert profile.lookup("distribution.name").header == "name"
-    assert profile.lookup("a.creator.name").header == "creator.name"
+    assert profile.lookup("creator.name").keyword == "creator.name"
+    assert profile.lookup("creator.name[1]").keyword == "creator.name"
+    assert profile.lookup("distribution.name").keyword == "name"
+    assert profile.lookup("a.creator.name").keyword == "creator.name"
     # Predefined headers
     assert profile.lookup("@id").conformance == "mandatory"
     p = Profile()
-    assert p.lookup("@id") == Header("@id")
-    assert p.lookup("distribution.@id") == Header("@id")
+    assert p.lookup("@id") == Keyword("@id")
+    assert p.lookup("distribution.@id") == Keyword("@id")
     # Full IRIs and CURIEs with a known prefix give literals
     dcterms = "http://purl.org/dc/terms/"
-    assert profile.lookup("dcterms:title") == Header(
+    assert profile.lookup("dcterms:title") == Keyword(
         "dcterms:title", mapsTo=f"{dcterms}title", propertyType="data"
     )
-    assert profile.lookup(f"{dcterms}title[sep=;]") == Header(
+    assert profile.lookup(f"{dcterms}title[sep=;]") == Keyword(
         f"{dcterms}title", mapsTo=f"{dcterms}title", propertyType="data"
     )
     assert profile.process("dcterms:title", "Box") == [Literal("Box")]
@@ -546,67 +550,67 @@ def test_lookup(profile):
         profile.lookup("creator.title")
 
 
-def test_get_header(profile):
-    """Test get_header() with bracket options."""
-    assert profile.get_header("keyword").sep == ";"
-    assert profile.get_header("keyword[sep=|]").sep == "|"
-    assert profile.get_header("keyword[sep=]").sep is None
-    assert profile.get_header("keyword[strip=FALSE]").strip is False
-    assert profile.get_header("length[unit=-]").unit == "1"
-    assert profile.get_header("length[unit=mm]").unit == "mm"
-    hdr = profile.get_header("keyword[conformance=mandatory]")
+def test_get_keyword(profile):
+    """Test get_keyword() with bracket options."""
+    assert profile.get_keyword("keyword").sep == ";"
+    assert profile.get_keyword("keyword[sep=|]").sep == "|"
+    assert profile.get_keyword("keyword[sep=]").sep is None
+    assert profile.get_keyword("keyword[strip=FALSE]").strip is False
+    assert profile.get_keyword("length[unit=-]").unit == "1"
+    assert profile.get_keyword("length[unit=mm]").unit == "mm"
+    hdr = profile.get_keyword("keyword[conformance=mandatory]")
     assert hdr.conformance == "mandatory"
     # The profile itself is not changed
-    assert profile.headers["keyword"].sep == ";"
+    assert profile.keywords["keyword"].sep == ";"
     with pytest.raises(ValidationError, match="'regex' is not allowed"):
-        profile.get_header("keyword[regex=a]")
+        profile.get_keyword("keyword[regex=a]")
     with pytest.raises(ValidationError, match="invalid conformance"):
-        profile.get_header("keyword[conformance=always]")
+        profile.get_keyword("keyword[conformance=always]")
     with pytest.raises(ValidationError, match="expected 'true' or 'false'"):
-        profile.get_header("keyword[strip=no]")
+        profile.get_keyword("keyword[strip=no]")
 
 
 def test_property_type():
     """Test the default property type."""
-    assert Header("a").property_type == "object"
-    assert Header("a", range="foaf:Agent").property_type == "object"
-    assert Header("a", range="owl:Class").property_type == "object"
-    assert Header("a", range="xsd:string").property_type == "data"
-    assert Header("a", range="@en").property_type == "data"
-    assert Header("a", range="rdfs:Literal").property_type == "data"
-    assert Header("a", range="rdf:JSON").property_type == "data"
-    assert Header("a", range=str(XSD.date)).property_type == "data"
+    assert Keyword("a").property_type == "object"
+    assert Keyword("a", range="foaf:Agent").property_type == "object"
+    assert Keyword("a", range="owl:Class").property_type == "object"
+    assert Keyword("a", range="xsd:string").property_type == "data"
+    assert Keyword("a", range="@en").property_type == "data"
+    assert Keyword("a", range="rdfs:Literal").property_type == "data"
+    assert Keyword("a", range="rdf:JSON").property_type == "data"
+    assert Keyword("a", range=str(XSD.date)).property_type == "data"
     # Unknown datatypes are not recognised without a lookup
     wkt = "http://www.opengis.net/ont/geosparql#wktLiteral"
-    assert Header("a", range=wkt).property_type == "object"
-    assert Header("a", range="emmo:Length", unit="m").property_type == (
+    assert Keyword("a", range=wkt).property_type == "object"
+    assert Keyword("a", range="emmo:Length", unit="m").property_type == (
         "object"
     )
-    assert Header("a", propertyType="annotation").property_type == (
+    assert Keyword("a", propertyType="annotation").property_type == (
         "annotation"
     )
     # Prefixes in the profile are used, if given
     p = Profile(prefixes={"xs": str(XSD)}, units=False)
-    hdr = Header("a", range="xs:string")
+    hdr = Keyword("a", range="xs:string")
     assert hdr.property_type == "object"
     assert hdr.get_property_type(p) == "data"
-    assert Header("a").multivalued is False
-    assert Header("a", sep=";").multivalued is True
+    assert Keyword("a").multivalued is False
+    assert Keyword("a", sep=";").multivalued is True
 
 
 def test_value_kind():
     """Test value_kind()."""
-    assert Header("@id").value_kind() == "iri"
-    assert Header("@type", range="xsd:string").value_kind() == "iri"
-    assert Header("a").value_kind() == "iri"
-    assert Header("a", propertyType="annotation").value_kind() == "iri"
-    assert Header("a", range="owl:Class").value_kind() == "iri"
-    assert Header("a", unit="m").value_kind() == "quantity"
-    assert Header("a", range="@en").value_kind() == "lang"
-    assert Header("a", range="xsd:int").value_kind() == "literal"
-    assert Header("a", propertyType="data").value_kind() == "literal"
+    assert Keyword("@id").value_kind() == "iri"
+    assert Keyword("@type", range="xsd:string").value_kind() == "iri"
+    assert Keyword("a").value_kind() == "iri"
+    assert Keyword("a", propertyType="annotation").value_kind() == "iri"
+    assert Keyword("a", range="owl:Class").value_kind() == "iri"
+    assert Keyword("a", unit="m").value_kind() == "quantity"
+    assert Keyword("a", range="@en").value_kind() == "lang"
+    assert Keyword("a", range="xsd:int").value_kind() == "literal"
+    assert Keyword("a", propertyType="data").value_kind() == "literal"
     assert (
-        Header("a", range="xsd:int", propertyType="annotation").value_kind()
+        Keyword("a", range="xsd:int", propertyType="annotation").value_kind()
         == "literal"
     )
 
@@ -654,7 +658,7 @@ def test_process_split_strip(profile):
     assert profile.process("keyword", None) == []
     assert profile.process("keyword", "  ") == []
     # The whole cell is stripped before splitting
-    hdr = Header("a", propertyType="data", sep=" ")
+    hdr = Keyword("a", propertyType="data", sep=" ")
     assert hdr.process("  x  y ") == [Literal("x"), Literal("y")]
 
 
@@ -667,11 +671,11 @@ def test_process_default(profile):
         f"{AVAIL}EXPERIMENTAL"
     ]
     # A mandatory header with a default never fails
-    hdr = Header(
+    hdr = Keyword(
         "a", conformance="mandatory", default=" x ", propertyType="data"
     )
     assert hdr.process(None) == [Literal("x")]
-    hdr = Header(
+    hdr = Keyword(
         "a",
         default=" x ",
         propertyType="data",
@@ -714,7 +718,7 @@ def test_process_iri(profile):
 
     # The IRI template is applied to values that are not IRIs or
     # CURIEs with a known prefix
-    hdr = Header("a", iri="https://example.com/{}")
+    hdr = Keyword("a", iri="https://example.com/{}")
     assert hdr.process("x") == ["https://example.com/x"]
     assert hdr.process("xx:y") == ["https://example.com/xx:y"]
     assert hdr.process("xsd:int") == [str(XSD.int)]
@@ -744,7 +748,7 @@ def test_process_checks(profile):
     with pytest.raises(ValidationError, match="is not one of the choices"):
         profile.process("availability", "avail:OP_DATPRO")
 
-    hdr = Header(
+    hdr = Keyword(
         "a", regex=r"[a-z]+", pattern="a*", sep=",", propertyType="data"
     )
     assert hdr.process("abc,ab") == [Literal("abc"), Literal("ab")]
@@ -757,12 +761,12 @@ def test_process_checks(profile):
     assert "(value: 'b1')" in msg
 
     # Choices without a profile use only the builtin prefixes
-    hdr = Header("a", choices=["xsd:string"], propertyType="object")
+    hdr = Keyword("a", choices=["xsd:string"], propertyType="object")
     assert hdr.process(str(XSD.string)) == [str(XSD.string)]
     assert hdr.process("xsd:string") == [str(XSD.string)]
 
     # Choices of literals are not expanded
-    hdr = Header("a", choices=["xsd:string"], range="xsd:string")
+    hdr = Keyword("a", choices=["xsd:string"], range="xsd:string")
     assert hdr.process("xsd:string") == [
         Literal("xsd:string", datatype=XSD.string)
     ]
@@ -774,7 +778,7 @@ def test_process_max_count(profile):
     """Test maxCount."""
     with pytest.raises(ValidationError, match=r"too many values \(2\)"):
         profile.process("availability[sep=;]", "avail:STABLE;avail:STABLE")
-    hdr = Header("a", propertyType="data", sep=";", maxCount=2)
+    hdr = Keyword("a", propertyType="data", sep=";", maxCount=2)
     assert hdr.process("x;y") == [Literal("x"), Literal("y")]
     with pytest.raises(ValidationError, match="maxCount is 2"):
         hdr.process("x;y;z")
@@ -784,37 +788,37 @@ def test_process_conversion(profile):
     """Test type conversion."""
     with pytest.raises(ValidationError, match="invalid value"):
         profile.process("length", "abc")
-    hdr = Header("date", range="xsd:date")
+    hdr = Keyword("date", range="xsd:date")
     [date] = hdr.process(datetime.datetime(2026, 11, 28))
     assert date == Literal("2026-11-28", datatype=XSD.date)
     assert date.value == datetime.date(2026, 11, 28)
-    assert Header("n", range="xsd:integer").process(3.0) == [
+    assert Keyword("n", range="xsd:integer").process(3.0) == [
         Literal("3", datatype=XSD.integer)
     ]
-    assert Header("b", range="xsd:boolean").process(True) == [
+    assert Keyword("b", range="xsd:boolean").process(True) == [
         Literal("true", datatype=XSD.boolean)
     ]
-    assert Header("a", range="rdfs:Literal").process("x") == [Literal("x")]
+    assert Keyword("a", range="rdfs:Literal").process("x") == [Literal("x")]
     # Data property without range gives a plain literal
-    assert Header("a", propertyType="data").process("x") == [Literal("x")]
+    assert Keyword("a", propertyType="data").process("x") == [Literal("x")]
     # Annotation property: a literal if range is a datatype or language,
     # otherwise an IRI
-    assert Header("a", propertyType="annotation", range="xsd:string").process(
+    assert Keyword("a", propertyType="annotation", range="xsd:string").process(
         "x"
     ) == [Literal("x", datatype=XSD.string)]
-    assert Header("a", propertyType="annotation", range="@nb").process(
+    assert Keyword("a", propertyType="annotation", range="@nb").process(
         "x"
     ) == [Literal("x", lang="nb")]
-    [value] = Header(
+    [value] = Keyword(
         "a", propertyType="annotation", range="owl:Class"
     ).process("owl:Thing")
     assert value == "http://www.w3.org/2002/07/owl#Thing"
     assert not isinstance(value, Literal)
-    assert Header("a", propertyType="annotation").process("owl:Thing") == [
+    assert Keyword("a", propertyType="annotation").process("owl:Thing") == [
         "http://www.w3.org/2002/07/owl#Thing"
     ]
     # Unit gives xsd:double
-    [q] = Header("a", unit="kg").process("2")
+    [q] = Keyword("a", unit="kg").process("2")
     assert q == QuantityValue(Literal("2", datatype=XSD.double), "kg")
 
 
@@ -845,18 +849,21 @@ def test_process_report(profile):
     ValidationReport().raise_for_errors()
 
 
-def test_about(monkeypatch):
-    """Test keys in about."""
+def test_profile_metadata(monkeypatch):
+    """Test keys in profile_metadata."""
     assert Profile().emmo_version == "registry"
-    assert Profile(about={"emmoVersion": "triplestore"}).emmo_version == (
-        "triplestore"
+    assert Profile(
+        profile_metadata={"emmoVersion": "triplestore"}
+    ).emmo_version == ("triplestore")
+    assert (
+        Profile(profile_metadata={"emmoVersion": "1.1.0"}).emmo_version
+        == "1.1.0"
     )
-    assert Profile(about={"emmoVersion": "1.1.0"}).emmo_version == "1.1.0"
-    assert Profile(about={"emmoVersion": "1.0.0-beta7"}).emmo_version == (
-        "1.0.0-beta7"
-    )
+    assert Profile(
+        profile_metadata={"emmoVersion": "1.0.0-beta7"}
+    ).emmo_version == ("1.0.0-beta7")
     with pytest.warns(ProfileWarning, match="lookup .* is not implemented"):
-        p = Profile(about={"lookup": "TRUE"})
+        p = Profile(profile_metadata={"lookup": "TRUE"})
     assert p.lookup_enabled is True
 
     # The EMMO version is passed to Units
@@ -868,19 +875,19 @@ def test_about(monkeypatch):
         "Units",
         lambda **kw: calls.append(kw) or FakeUnits(),
     )
-    Profile(about={"emmoVersion": "1.0.3"})._get_units()
-    Profile(about={"emmoVersion": "registry"})._get_units()
+    Profile(profile_metadata={"emmoVersion": "1.0.3"})._get_units()
+    Profile(profile_metadata={"emmoVersion": "registry"})._get_units()
     assert [c["emmo_version"] for c in calls] == ["1.0.3", None]
 
 
 def test_excel_invalid_sheets(tmp_path):
-    """Test errors in the about and prefixes sheets."""
+    """Test errors in the profile_metadata and prefixes sheets."""
     openpyxl = pytest.importorskip("openpyxl")
 
     def save(sheet, rows):
         wb = openpyxl.Workbook()
-        wb.active.title = "headers"
-        wb.active.append(["header"])
+        wb.active.title = "keywords"
+        wb.active.append(["keyword"])
         ws = wb.create_sheet(sheet)
         for r in rows:
             ws.append(r)
@@ -888,21 +895,29 @@ def test_excel_invalid_sheets(tmp_path):
         wb.save(path)
         return path
 
-    with pytest.raises(ProfileError, match="about row 2: missing 'keyword'"):
-        Profile.load(save("about", [["key", "value"], ["title", "x"]]))
+    with pytest.raises(
+        ProfileError, match="profile_metadata row 2: expected a key and a"
+    ):
+        Profile.load(
+            save("profile_metadata", [["title", "x"], ["a", "b", "c"]])
+        )
+    with pytest.raises(
+        ProfileError, match="profile_metadata row 1: expected a key and a"
+    ):
+        Profile.load(save("profile_metadata", [[None, "x"]]))
     with pytest.raises(ProfileError, match="prefixes row 2: both 'prefix'"):
         Profile.load(save("prefixes", [["prefix"], ["ex"]]))
 
 
 def test_process_datetime_cells():
     """Test conversion of date and time cell values."""
-    hdr = Header("t", range="xsd:dateTime")
+    hdr = Keyword("t", range="xsd:dateTime")
     assert hdr.process(datetime.datetime(2026, 11, 28, 12, 30)) == [
         Literal("2026-11-28T12:30:00", datatype=XSD.dateTime)
     ]
-    assert Header("d", range="xsd:date").process(
+    assert Keyword("d", range="xsd:date").process(
         datetime.date(2026, 11, 28)
     ) == [Literal("2026-11-28", datatype=XSD.date)]
-    assert Header("t", range="xsd:time").process(datetime.time(12, 30)) == [
+    assert Keyword("t", range="xsd:time").process(datetime.time(12, 30)) == [
         Literal("12:30:00", datatype=XSD.time)
     ]

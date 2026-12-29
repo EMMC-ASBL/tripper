@@ -10,6 +10,10 @@
   See https://github.com/EMMC-ASBL/tripper/issues/621 and
   https://github.com/EMMC-ASBL/tripper/issues/622
 
+  The structure follows the profile documentation:
+  https://emmc-asbl.github.io/tripper/latest/datadoc/profiles/#structure
+  https://emmc-asbl.github.io/tripper/latest/datadoc/profile-reference/#structure
+
   Runs entirely in the browser.  The libraries are loaded from CDNs.
 -->
 <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
@@ -72,7 +76,7 @@
   <strong>Tripper profile structure editor</strong>
   <span class="sep"></span>
   <button id="btn-new" title="Start with an empty structure">New</button>
-  <button id="btn-example" title="Load the example from issue #621">Example</button>
+  <button id="btn-example" title="Load the measurement example from the profile documentation">Example</button>
   <button id="btn-open" title="Open a structure (.json, .mmd, .csv or .xlsx)">Open…</button>
   <span title="The structure is downloaded as a file in the chosen format">Save as</span>
   <select id="sel-save" title="The structure is downloaded as a file in the chosen format">
@@ -81,21 +85,24 @@
     <option value="mmd">Mermaid</option>
     <option value="csv">CSV</option>
     <option value="xlsx">Excel</option>
+    <option value="editor">Editor JSON (with layout)</option>
   </select>
   <span class="sep"></span>
-  <button id="btn-profile" title="Load a profile (JSON, or prefixes.csv and headers.csv) for tab-completion">Load profile…</button>
+  <button id="btn-profile" title="Load a profile (JSON or Excel, or prefixes.csv and keywords.csv) for tab-completion">Load profile…</button>
   <button id="btn-vocab" title="Load class and property names for tab-completion (JSON)">Load vocabulary…</button>
   <span class="sep"></span>
   <button id="btn-layout" title="Automatic layout">Layout</button>
   <button id="btn-fit" title="Zoom to fit">Fit</button>
   <button id="btn-help" title="Show or hide help">Help</button>
   <input id="file-open" type="file" accept=".json,.mmd,.md,.txt,.csv,.xlsx" hidden>
-  <input id="file-profile" type="file" accept=".json,.csv" multiple hidden>
+  <input id="file-profile" type="file" accept=".json,.csv,.xlsx" multiple hidden>
   <input id="file-vocab" type="file" accept=".json" hidden>
 </div>
 <div id="main">
   <div id="cy"></div>
   <div id="help">
+    <p>Edit the <a href="../datadoc/profiles/#structure" target="_blank">structure</a> of a profile.
+      The formats are described in the <a href="../datadoc/profile-reference/#structure" target="_blank">profile reference</a>.</p>
     <h3>Editing</h3>
     <ul>
       <li><b>Add node:</b> right-click on the background.</li>
@@ -105,27 +112,33 @@
       <li><b>Edit:</b> double-click on a node or an edge, or right-click for more options.</li>
       <li><b>Delete:</b> select and press <kbd>Delete</kbd>.</li>
     </ul>
+    <h3>Node labels</h3>
+    <ul>
+      <li>The first line of a node is its <i>node label</i>, the name of the documentation table for its resources, e.g. <code>measurements</code>.</li>
+      <li>Blank nodes are named <code>_:name</code>.</li>
+      <li>Rename a node with right-click.</li>
+    </ul>
     <h3>Tab-completion</h3>
     <ul>
       <li>Classes: write a prefix and a colon, then the class name.</li>
-      <li>Properties: header names from the loaded profile.</li>
+      <li>Properties: keywords from the loaded profile.</li>
       <li><kbd>Tab</kbd> completes, <kbd>↑</kbd>/<kbd>↓</kbd> choose, <kbd>Enter</kbd> accepts, <kbd>Esc</kbd> cancels.</li>
     </ul>
     <h3>Legend</h3>
     <ul style="list-style: none; padding-left: 0">
-      <li><span class="legend" style="background:#afafff;border-color:#222288"></span>individual, to be documented</li>
-      <li><span class="legend" style="background:#e4e4ff;border-color:#8888bb"></span>individual, shared</li>
-      <li><span class="legend" style="background:#ffff88;border-color:#aaaa66"></span>class</li>
-      <li><span class="legend" style="background:#ffffd8;border-color:#cccc99"></span>class, shared</li>
-      <li><span class="legend" style="background:transparent;border-color:#c0c0c0;border-style:dashed;border-radius:7px"></span>blank node</li>
-      <li>── mandatory &nbsp; ╌╌ recommended &nbsp; ┈┈ optional</li>
+      <li><span class="legend" style="background:#9467bd;border-color:#6f3e6b"></span>individual (class IRI)</li>
+      <li><span class="legend" style="background:#E4D4F2;border-color:#9467bd"></span>individual, shared resource</li>
+      <li><span class="legend" style="background:#E6B800;border-color:#997a00;border-radius:7px"></span>class (parent class IRI)</li>
+      <li><span class="legend" style="background:#f8f8f8;border-color:#c0c0c0"></span>blank node</li>
+      <li>── mandatory &nbsp; ┈┈ recommended &nbsp; <span style="color:#999">┈┈ optional?</span></li>
       <li>Properties: <code>name</code> mandatory, <code>name*</code> recommended, <code>name?</code> optional</li>
     </ul>
     <h3>Formats</h3>
     <ul>
-      <li><b>JSON</b>: the editor's own format, keeps the node positions.</li>
-      <li><b>Mermaid</b>: as in issue #621.</li>
-      <li><b>CSV/Excel</b>: the columns <code>subject</code>, <code>predicate</code>, <code>object</code> and <code>options</code>, as in issue #621.</li>
+      <li><b>JSON</b>: a list of <code>subject</code>, <code>predicate</code> and <code>object</code> objects, as in a profile.</li>
+      <li><b>Mermaid</b>: as in the documentation.</li>
+      <li><b>CSV/Excel</b>: the columns <code>subject</code>, <code>predicate</code>, <code>object</code> and <code>options</code>.</li>
+      <li><b>Editor JSON</b>: also keeps the node positions.</li>
     </ul>
     <p>The structure is saved in the browser and restored on the next visit.</p>
   </div>
@@ -157,23 +170,49 @@
 const STORAGE_KEY = "tripper-structure-editor";
 const CONFORMANCES = ["mandatory", "recommended", "optional"];
 const SUFFIX = { mandatory: "", recommended: "*", optional: "?" };
+const KIND_NAMES = { individual: "Individual", class: "Class", bnode: "Blank node" };
 const DEFAULT_PREFIXES = [
   "rdf", "rdfs", "owl", "xsd", "skos", "dcat", "dcterms", "foaf", "prov",
   "emmo", "chameo",
 ];
 
-const EXAMPLE_MERMAID = `flowchart LR
-  A(chameo:CharacterisationTechnique)
-  a[emmo:Measurement\\n- date]
-  b[emmo:Substance\\n- title]
-  c[emmo:Dataset\\n- title\\n- releaseDate]
-  d[dcat:Distribution\\n- downloadURL\\n- accessURL*\\n- mediaType]
-  _b1[ ]
+// Colours, see the colour codes in the profile reference
+const COLOURS = {
+  cls: { fill: "#E6B800", stroke: "#997a00" },
+  indv: { fill: "#9467bd", stroke: "#6f3e6b", color: "#ffffff" },
+  bnode: { fill: "#f8f8f8", stroke: "#c0c0c0" },
+  sharedIndv: { fill: "#E4D4F2", stroke: "#9467bd" },
+};
 
-  a --hasInput--> b
-  a --hasOutput--> c
-  a -.technique.-> _b1 --a--> A
-  c --distribution--> d
+const MERMAID_CONFIG = `---
+config:
+  theme: base
+  themeCSS: ".indv .nodeLabel, .indv .nodeLabel p {color: #ffffff !important;}"
+  themeVariables:
+    edgeLabelBackground: white
+  darkMode: false
+---`;
+
+// The measurement example from the profile documentation
+const EXAMPLE_MERMAID = `${MERMAID_CONFIG}
+flowchart LR
+  measurements[emmo:Measurement<br>- date]
+  substances[emmo:Substance<br>- title]
+  datasets[emmo:Dataset<br>- title<br>- releaseDate]
+  Techniques([chameo:CharacterisationTechnique<br>- elucidation])
+  _:technique[ ]
+  _:distribution[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
+
+  measurements --hasInput--> substances
+  measurements --hasOutput--> datasets
+  measurements -.technique.-> _:technique
+  datasets --distribution--> _:distribution
+  _:technique --a--> Techniques
+
+class Techniques cls
+class measurements,datasets indv
+class _:technique,_:distribution bnode
+class substances sharedIndv
 `;
 
 // ---------------------------------------------------------------------
@@ -181,7 +220,7 @@ const EXAMPLE_MERMAID = `flowchart LR
 // ---------------------------------------------------------------------
 const completion = {
   prefixes: new Set(DEFAULT_PREFIXES),
-  headers: new Set(),   // header names in the profile
+  keywords: new Set(),  // keyword names in the profile
   terms: new Set(),     // CURIEs from the profile and vocabularies
 };
 
@@ -200,7 +239,7 @@ function candidates(kind, text) {
   const { classes, properties } = graphTerms();
   const colon = text.indexOf(":");
   if (kind === "property") {
-    completion.headers.forEach(h => out.add(h));
+    completion.keywords.forEach(h => out.add(h));
     properties.forEach(p => out.add(p));
     out.add("a");
   } else {
@@ -368,6 +407,35 @@ function status(msg, error = false) {
 }
 
 // ---------------------------------------------------------------------
+// Node labels
+// ---------------------------------------------------------------------
+// A node label is the name of the documentation table for the resources
+// of the node, and the id of the node in Mermaid.  Blank nodes are named
+// `_:name`.
+function isValidLabel(label, kind) {
+  return kind === "bnode" ? /^_:[A-Za-z]\w*$/.test(label) : /^[A-Za-z]\w*$/.test(label);
+}
+
+function labelExists(label, except = null) {
+  return cy.nodes("[kind]").some(n => n.data("name") === label && n !== except);
+}
+
+// Return a unique node label for a node of kind `kind` with class `iri`,
+// e.g. "measurements" for an individual of emmo:Measurement.
+function defaultLabel(kind, iri, except = null) {
+  const local = (String(iri || "").split(/[:#/]/).pop() || "").replace(/\W/g, "");
+  let base;
+  if (kind === "bnode") base = "_:" + (local ? local[0].toLowerCase() + local.slice(1) : "b");
+  else if (!local) base = kind === "class" ? "Classes" : "resources";
+  else if (kind === "class") base = local[0].toUpperCase() + local.slice(1) + "s";
+  else base = local[0].toLowerCase() + local.slice(1) + "s";
+  if (!/^(_:)?[A-Za-z]/.test(base)) base = (kind === "bnode" ? "_:b" : "n") + base.replace(/^_:/, "");
+  let label = base, i = 1;
+  while (labelExists(label, except)) label = base + (++i);
+  return label;
+}
+
+// ---------------------------------------------------------------------
 // Graph
 // ---------------------------------------------------------------------
 cytoscape.use(cytoscapeElk);
@@ -377,11 +445,20 @@ const FONT = "12px system-ui, sans-serif";
 const measureCtx = document.createElement("canvas").getContext("2d");
 measureCtx.font = FONT;
 
+// The lines shown in a node: the node label, a rule, the class IRI and
+// the data and annotation properties.
 function labelLines(node) {
-  // Blank nodes and the temporary nodes of edgehandles have no label
-  if (!node.data("kind") || node.data("kind") === "bnode") return [];
-  const lines = [node.data("iri") || "?"];
-  for (const p of node.data("properties") || []) lines.push("- " + p.predicate + SUFFIX[p.conformance]);
+  const kind = node.data("kind");
+  if (!kind) return [];  // the temporary nodes of edgehandles
+  const body = [];
+  if (node.data("iri")) body.push(node.data("iri"));
+  else if (kind !== "bnode") body.push("?");
+  for (const p of node.data("properties") || []) body.push("- " + p.predicate + SUFFIX[p.conformance]);
+  const lines = [node.data("name") || "?"];
+  if (body.length) {
+    const width = Math.max(...[...lines, ...body].map(l => measureCtx.measureText(l).width));
+    lines.push("─".repeat(Math.ceil(width / measureCtx.measureText("─").width)), ...body);
+  }
   return lines;
 }
 
@@ -402,32 +479,32 @@ const cy = cytoscape({
   wheelSensitivity: 0.3,
   style: [
     { selector: "node", style: {
-      "label": "data(label)", "font": FONT, "font-family": "system-ui, sans-serif", "font-size": 12,
+      "label": "data(text)", "font": FONT, "font-family": "system-ui, sans-serif", "font-size": 12,
       "text-wrap": "wrap", "text-valign": "center", "text-halign": "center",
       "text-justification": "left", "shape": "rectangle",
       "width": nodeWidth, "height": nodeHeight,
       "border-width": 1.5,
     }},
     { selector: "node[kind = 'individual']", style: {
-      "background-color": "#afafff", "border-color": "#222288" }},
+      "background-color": COLOURS.indv.fill, "border-color": COLOURS.indv.stroke,
+      "color": COLOURS.indv.color }},
     { selector: "node[kind = 'individual'][?shared]", style: {
-      "background-color": "#e4e4ff", "border-color": "#8888bb" }},
+      "background-color": COLOURS.sharedIndv.fill, "border-color": COLOURS.sharedIndv.stroke,
+      "color": "#000" }},
     { selector: "node[kind = 'class']", style: {
-      "shape": "round-rectangle", "background-color": "#ffff88", "border-color": "#aaaa66" }},
-    { selector: "node[kind = 'class'][?shared]", style: {
-      "background-color": "#ffffd8", "border-color": "#cccc99" }},
+      "shape": "round-rectangle", "corner-radius": 18,
+      "background-color": COLOURS.cls.fill, "border-color": COLOURS.cls.stroke }},
     { selector: "node[kind = 'bnode']", style: {
-      "shape": "ellipse", "background-opacity": 0, "border-color": "#c0c0c0",
-      "border-style": "dashed" }},
+      "background-color": COLOURS.bnode.fill, "border-color": COLOURS.bnode.stroke }},
     { selector: "node:selected", style: { "border-width": 3, "border-color": "#ff8800" }},
     { selector: "edge", style: {
-      "label": "data(predicate)", "font-size": 11, "curve-style": "bezier",
+      "label": "data(text)", "font-size": 11, "curve-style": "bezier",
       "target-arrow-shape": "triangle", "width": 1.5,
       "line-color": "#555", "target-arrow-color": "#555",
       "text-background-color": "#fff", "text-background-opacity": 1,
       "text-background-padding": 2,
     }},
-    { selector: "edge[conformance = 'recommended']", style: { "line-style": "dashed" }},
+    { selector: "edge[conformance = 'recommended']", style: { "line-style": "dotted" }},
     { selector: "edge[conformance = 'optional']", style: {
       "line-style": "dotted", "line-color": "#999", "target-arrow-color": "#999", "color": "#777" }},
     { selector: "edge:selected", style: {
@@ -448,22 +525,31 @@ function newId() {
 }
 
 function refresh(node) {
-  node.data("label", labelLines(node).join("\n"));
+  node.data("text", labelLines(node).join("\n"));
   node.style({ width: nodeWidth(node), height: nodeHeight(node) });
 }
 
-function addNode({ kind = "individual", iri = "", shared = false, properties = [], position, id }) {
+function refreshEdge(edge) {
+  edge.data("text", edge.data("predicate") + (edge.data("conformance") === "optional" ? "?" : ""));
+}
+
+function addNode({ kind = "individual", name = "", iri = "", shared = false, properties = [], position, id }) {
+  if (kind !== "individual") shared = false;
   const node = cy.add({
     group: "nodes",
-    data: { id: id || newId(), kind, iri, shared, properties, label: "" },
+    data: { id: id || newId(), kind, name: "", iri, shared, properties, text: "" },
     position: position || { x: 0, y: 0 },
   });
+  node.data("name", name && isValidLabel(name, kind) && !labelExists(name, node)
+    ? name : defaultLabel(kind, iri, node));
   refresh(node);
   return node;
 }
 
 function addEdge(source, target, predicate, conformance = "mandatory") {
-  return cy.add({ group: "edges", data: { source, target, predicate, conformance } });
+  const edge = cy.add({ group: "edges", data: { source, target, predicate, conformance } });
+  refreshEdge(edge);
+  return edge;
 }
 
 // Parse a property written as e.g. "title*" into {predicate, conformance}.
@@ -482,16 +568,17 @@ const eh = cy.edgehandles({
   snap: false,
   hoverDelay: 0,
   canConnect: (source, target) => !source.same(target),
-  edgeParams: () => ({ data: { predicate: "", conformance: "mandatory" } }),
+  edgeParams: () => ({ data: { predicate: "", conformance: "mandatory", text: "" } }),
 });
 eh.enableDrawMode();
 
 cy.on("ehcomplete", async (event, source, target, added) => {
   const predicate = await ask(
-    `Object property from ${source.data("iri") || "blank node"} to ${target.data("iri") || "blank node"}`,
+    `Object property from ${source.data("name")} to ${target.data("name")}`,
     "", "property");
   if (!predicate) { added.remove(); return; }
   added.data("predicate", predicate);
+  refreshEdge(added);
   save();
 });
 
@@ -504,8 +591,33 @@ window.addEventListener("blur", () => eh.enableDrawMode());
 // Editing
 // ---------------------------------------------------------------------
 async function editIri(node) {
-  const iri = await ask("Class (CURIE or IRI)", node.data("iri"), "class");
-  if (iri) { node.data("iri", iri); refresh(node); save(); }
+  const title = node.data("kind") === "class" ? "Parent class (CURIE or IRI)" : "Class (CURIE or IRI)";
+  const iri = await ask(title, node.data("iri"), "class",
+    node.data("kind") === "bnode" ? "May be empty for a blank node." : "");
+  if (iri === null || (!iri && node.data("kind") !== "bnode")) return;
+  node.data("iri", iri); refresh(node); save();
+}
+
+async function rename(node) {
+  const kind = node.data("kind");
+  const label = await ask("Node label (name of the documentation table)", node.data("name"), null,
+    kind === "bnode" ? "Blank nodes are named _:name." : "A letter followed by letters, digits or _.");
+  if (!label || label === node.data("name")) return;
+  if (!isValidLabel(label, kind)) { status(`Invalid node label: ${label}`, true); return; }
+  if (labelExists(label, node)) { status(`The node label ${label} is already used`, true); return; }
+  node.data("name", label); refresh(node); save();
+}
+
+function setKind(node, kind) {
+  node.data("kind", kind);
+  if (kind !== "individual") node.data("shared", false);
+  if (!isValidLabel(node.data("name"), kind)) {
+    const stripped = node.data("name").replace(/^_:/, "");
+    const label = kind === "bnode" ? "_:" + stripped : stripped;
+    node.data("name", isValidLabel(label, kind) && !labelExists(label, node)
+      ? label : defaultLabel(kind, node.data("iri"), node));
+  }
+  refresh(node); save();
 }
 
 async function addProperty(node) {
@@ -529,13 +641,13 @@ async function editProperties(node) {
 
 async function editPredicate(edge) {
   const predicate = await ask("Object property", edge.data("predicate"), "property");
-  if (predicate) { edge.data("predicate", predicate); save(); }
+  if (predicate) { edge.data("predicate", predicate); refreshEdge(edge); save(); }
 }
 
 async function newNode(kind, position) {
   let iri = "";
   if (kind !== "bnode") {
-    iri = await ask(kind === "class" ? "Class (CURIE or IRI)" : "Class of the individual (CURIE or IRI)", "", "class");
+    iri = await ask(kind === "class" ? "Parent class (CURIE or IRI)" : "Class of the individuals (CURIE or IRI)", "", "class");
     if (!iri) return;
   }
   addNode({ kind, iri, position });
@@ -555,25 +667,24 @@ cy.on("cxttap", event => {
     ]);
   } else if (t.isNode()) {
     const kind = t.data("kind");
-    const items = [];
-    if (kind !== "bnode") {
-      items.push(["Edit class…", () => editIri(t)]);
-      items.push(["Add property…", () => addProperty(t)]);
-      items.push(["Edit properties…", () => editProperties(t)]);
-      items.push("-");
-      items.push(["Shared resource", () => { t.data("shared", !t.data("shared")); save(); }, t.data("shared")]);
+    const items = [
+      ["Rename…", () => rename(t)],
+      [kind === "class" ? "Edit parent class…" : "Edit class…", () => editIri(t)],
+      ["Add property…", () => addProperty(t)],
+      ["Edit properties…", () => editProperties(t)],
+    ];
+    if (kind === "individual") {
+      items.push("-", ["Shared resource", () => { t.data("shared", !t.data("shared")); save(); }, t.data("shared")]);
     }
-    for (const k of ["individual", "class", "bnode"]) {
-      items.push([{ individual: "Individual", class: "Class", bnode: "Blank node" }[k],
-        () => { t.data("kind", k); refresh(t); save(); }, kind === k]);
-    }
+    items.push("-");
+    for (const k of ["individual", "class", "bnode"]) items.push([KIND_NAMES[k], () => setKind(t, k), kind === k]);
     items.push("-", ["Delete", () => { t.remove(); save(); }]);
     openMenu(x, y, items);
   } else {
     const items = [["Edit property…", () => editPredicate(t)], "-"];
     for (const c of CONFORMANCES) {
       items.push([c[0].toUpperCase() + c.slice(1),
-        () => { t.data("conformance", c); save(); }, t.data("conformance") === c]);
+        () => { t.data("conformance", c); refreshEdge(t); save(); }, t.data("conformance") === c]);
     }
     items.push("-", ["Delete", () => { t.remove(); save(); }]);
     openMenu(x, y, items);
@@ -588,10 +699,7 @@ document.addEventListener("contextmenu", e => {
   if (cy.container().contains(e.target) || menu.contains(e.target)) e.preventDefault();
 });
 
-cy.on("dbltap", "node", e => {
-  if (e.target.data("kind") === "bnode") return;
-  editIri(e.target);
-});
+cy.on("dbltap", "node", e => editIri(e.target));
 cy.on("dbltap", "edge", e => editPredicate(e.target));
 
 document.addEventListener("keydown", e => {
@@ -635,14 +743,21 @@ document.getElementById("btn-help").onclick = () => {
 };
 
 // ---------------------------------------------------------------------
-// Model (JSON)
+// Model: the internal representation, also saved as "Editor JSON"
 // ---------------------------------------------------------------------
+// Nodes ordered as in the documentation: blank nodes last, sorted by label.
+function orderedNodes() {
+  const nodes = cy.nodes("[kind]");
+  const bnodes = nodes.filter(n => n.data("kind") === "bnode").sort((a, b) => a.data("name").localeCompare(b.data("name")));
+  return [...nodes.filter(n => n.data("kind") !== "bnode"), ...bnodes];
+}
+
 function toModel() {
   return {
     format: "tripper-structure-editor",
-    version: 1,
-    nodes: cy.nodes().map(n => ({
-      id: n.id(), kind: n.data("kind"), iri: n.data("iri"),
+    version: 2,
+    nodes: orderedNodes().map(n => ({
+      id: n.id(), label: n.data("name"), kind: n.data("kind"), iri: n.data("iri"),
       shared: !!n.data("shared"), properties: n.data("properties"),
       position: n.position(),
     })),
@@ -657,7 +772,7 @@ function fromModel(model, keepPositions = true) {
   cy.elements().remove();
   nodeCounter = 0;
   for (const n of model.nodes) {
-    addNode({ ...n, position: keepPositions ? n.position : undefined });
+    addNode({ ...n, name: n.label, position: keepPositions ? n.position : undefined });
   }
   for (const e of model.edges) addEdge(e.source, e.target, e.predicate, e.conformance || "mandatory");
   const hasPositions = keepPositions && model.nodes.every(n => n.position);
@@ -672,54 +787,35 @@ cy.on("position", "node", save);
 // ---------------------------------------------------------------------
 // Mermaid
 // ---------------------------------------------------------------------
-function mermaidIds() {
-  const ids = new Map();
-  const counters = { individual: 0, class: 0, bnode: 0 };
-  const letters = "abcdefghijklmnopqrstuvwxyz";
-  cy.nodes().forEach(n => {
-    const kind = n.data("kind");
-    const i = counters[kind]++;
-    let id;
-    if (kind === "bnode") id = "_b" + (i + 1);
-    else {
-      id = letters[i % 26] + (i >= 26 ? Math.floor(i / 26) : "");
-      if (kind === "class") id = id.toUpperCase();
-    }
-    ids.set(n.id(), id);
-  });
-  return ids;
-}
-
 function toMermaid() {
-  const ids = mermaidIds();
-  const lines = ["flowchart LR"];
-  const classes = { cls: [], clsShared: [], indv: [], indvShared: [], bnode: [] };
-  cy.nodes().forEach(n => {
-    const id = ids.get(n.id());
+  const lines = [MERMAID_CONFIG, "flowchart LR"];
+  const classes = { cls: [], indv: [], bnode: [], sharedIndv: [] };
+  for (const n of orderedNodes()) {
+    const id = n.data("name");
     const kind = n.data("kind");
-    if (kind === "bnode") { lines.push(`  ${id}[ ]`); classes.bnode.push(id); return; }
-    const label = labelLines(n).join("\\n");
-    lines.push(kind === "class" ? `  ${id}(${label})` : `  ${id}[${label}]`);
-    const cls = (kind === "class" ? "cls" : "indv") + (n.data("shared") ? "Shared" : "");
-    classes[cls].push(id);
-  });
+    const text = [n.data("iri"), ...n.data("properties").map(p => "- " + p.predicate + SUFFIX[p.conformance])]
+      .filter(Boolean).join("<br>");
+    if (kind === "class") { lines.push(`  ${id}([${text}])`); classes.cls.push(id); }
+    else if (kind === "bnode") { lines.push(`  ${id}[${text || " "}]`); classes.bnode.push(id); }
+    else {
+      lines.push(`  ${id}[${text}]`);
+      classes[n.data("shared") ? "sharedIndv" : "indv"].push(id);
+    }
+  }
   lines.push("");
   cy.edges().forEach(e => {
-    const s = ids.get(e.data("source")), t = ids.get(e.data("target"));
+    const s = cy.getElementById(e.data("source")).data("name");
+    const t = cy.getElementById(e.data("target")).data("name");
     const p = e.data("predicate");
     const c = e.data("conformance");
     if (c === "mandatory") lines.push(`  ${s} --${p}--> ${t}`);
-    else lines.push(`  ${s} -.${p}${SUFFIX[c] === "?" ? "?" : ""}.-> ${t}`);
+    else lines.push(`  ${s} -.${p}${c === "optional" ? "?" : ""}.-> ${t}`);
   });
-  lines.push(
-    "",
-    "classDef cls fill:#ffff88,stroke:#aaaa66",
-    "classDef clsShared fill:#ffffd8,stroke:#cccc99",
-    "classDef indv fill:#afafff,stroke:#222288",
-    "classDef indvShared fill:#e4e4ff,stroke:#8888bb",
-    "classDef bnode fill:#f8f8f8,stroke:#c0c0c0",
-    "",
-  );
+  lines.push("");
+  for (const [cls, colour] of Object.entries(COLOURS)) {
+    lines.push(`classDef ${cls} fill:${colour.fill},stroke:${colour.stroke}` + (colour.color ? `,color:${colour.color}` : ""));
+  }
+  lines.push("");
   for (const [cls, members] of Object.entries(classes)) {
     if (members.length) lines.push(`class ${members.join(",")} ${cls}`);
   }
@@ -727,28 +823,32 @@ function toMermaid() {
 }
 
 function fromMermaid(text) {
-  const nodes = new Map();   // mermaid id -> node dict
+  // Remove the frontmatter with the configuration
+  text = text.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\s*\r?\n/, "");
+  const nodes = new Map();   // node label -> node dict
   const edges = [];
+  // Older versions of the editor named blank nodes _b1, _b2, ...
+  const normalise = id => id.replace(/^_(?!:)/, "_:");
   const ensure = id => {
+    id = normalise(id);
     if (!nodes.has(id)) {
-      nodes.set(id, { id: "m_" + id, kind: id.startsWith("_") ? "bnode" : "individual",
-        iri: id.startsWith("_") ? "" : id, shared: false, properties: [] });
+      nodes.set(id, { id: "m_" + nodes.size, label: id, kind: id.startsWith("_:") ? "bnode" : "individual",
+        iri: "", shared: false, properties: [] });
     }
     return nodes.get(id);
   };
-  // Define a node from its shape and label, e.g. `(emmo:Class)` or
-  // `[emmo:Measurement\n- date]`
+  // Define a node from its shape and text, e.g. `([emmo:Class])` or
+  // `[emmo:Measurement<br>- date]`
   const define = (id, open, label) => {
     const n = ensure(id);
     if (open === undefined) return;
     const parts = label.trim().replace(/^"(.*)"$/s, "$1").split(/\\n|<br\s*\/?>/).map(s => s.trim());
-    n.kind = open.startsWith("(") ? "class" : "individual";
-    if (!parts[0]) { n.kind = "bnode"; n.iri = ""; return; }
-    n.iri = parts[0];
-    n.properties = parts.slice(1).filter(Boolean).map(parseProperty);
+    if (open.startsWith("(")) n.kind = "class";
+    if (parts[0] && !parts[0].startsWith("-")) n.iri = parts.shift();
+    n.properties = parts.filter(Boolean).map(parseProperty);
   };
-  // A node: an id, optionally followed by a shape with a label
-  const NODE = '([A-Za-z_]\\w*)\\s*(?:(\\(\\[|\\[\\[|\\(\\(|\\[|\\()("[^"]*"|.*?)(\\]\\)|\\]\\]|\\)\\)|\\]|\\)))?';
+  // A node: an id, optionally followed by a shape with a text
+  const NODE = '((?:_:)?[A-Za-z_]\\w*)\\s*(?:(\\(\\[|\\[\\[|\\(\\(|\\[|\\()("[^"]*"|.*?)(\\]\\)|\\]\\]|\\)\\)|\\]|\\)))?';
   const startRe = new RegExp(`^${NODE}`);
   const linkRe = new RegExp(`^\\s*(--|-\\.)(.*?)(-->|\\.->)\\s*${NODE}`);
 
@@ -756,14 +856,14 @@ function fromMermaid(text) {
     line = line.replace(/%%.*$/, "").trim();
     if (!line || /^(flowchart|graph)\b/.test(line) || /^(classDef|style|linkStyle|subgraph|end)\b/.test(line)) continue;
     let m;
-    if ((m = line.match(/^class\s+([\w,\s]+?)\s+(\w+)$/))) {
+    if ((m = line.match(/^class\s+([\w:,\s]+?)\s+(\w+)$/))) {
       for (const id of m[1].split(",").map(s => s.trim())) {
         const n = ensure(id);
         const cls = m[2];
         if (cls.startsWith("cls")) n.kind = "class";
-        else if (cls.startsWith("indv")) n.kind = "individual";
         else if (cls === "bnode") n.kind = "bnode";
-        if (cls.endsWith("Shared")) n.shared = true;
+        else if (/indv/i.test(cls)) n.kind = "individual";
+        if (/shared/i.test(cls)) n.shared = true;
       }
       continue;
     }
@@ -779,7 +879,7 @@ function fromMermaid(text) {
       let predicate = m[2].trim();
       let conformance = m[1] === "--" ? "mandatory" : "recommended";
       if (predicate.endsWith("?")) { conformance = "optional"; predicate = predicate.slice(0, -1); }
-      edges.push({ source: "m_" + source, target: "m_" + target, predicate, conformance });
+      edges.push({ source: ensure(source).id, target: ensure(target).id, predicate, conformance });
       source = target;
       rest = rest.slice(m[0].length);
     }
@@ -788,21 +888,77 @@ function fromMermaid(text) {
 }
 
 // ---------------------------------------------------------------------
-// Table (CSV/Excel): subject, predicate, object, options
+// Triples: subject, predicate, object and options, as in the table and
+// JSON representations in the profile reference
 // ---------------------------------------------------------------------
-function tableNames() {
-  const names = new Map(), used = new Map();
-  let b = 0;
-  cy.nodes().forEach(n => {
-    if (n.data("kind") === "bnode") { names.set(n.id(), "_:b" + (++b)); return; }
-    const iri = n.data("iri");
-    const k = (used.get(iri) || 0) + 1;
-    used.set(iri, k);
-    names.set(n.id(), k === 1 ? iri : `${iri}[${k}]`);
-  });
-  return names;
+function isTypePredicate(p) { return p === "a" || p === "rdf:type" || p === "@type"; }
+function isSubClassPredicate(p) { return p === "subClassOf" || p === "rdfs:subClassOf"; }
+function conformanceOption(c) { return c && c !== "mandatory" ? { conformance: c } : {}; }
+
+function toTriples() {
+  const triples = [];
+  for (const n of orderedNodes()) {
+    const subject = n.data("name");
+    const kind = n.data("kind");
+    const start = triples.length;
+    if (n.data("iri")) {
+      triples.push({
+        subject, predicate: kind === "class" ? "subClassOf" : "a", object: n.data("iri"),
+        options: n.data("shared") ? { shared: true } : {},
+      });
+    }
+    for (const p of n.data("properties")) {
+      triples.push({ subject, predicate: p.predicate, object: "", options: conformanceOption(p.conformance) });
+    }
+    for (const e of n.outgoers("edge")) {
+      triples.push({
+        subject, predicate: e.data("predicate"), object: e.target().data("name"),
+        options: conformanceOption(e.data("conformance")),
+      });
+    }
+    // Keep nodes without any triples, unless they are referred to
+    if (triples.length === start && n.incomers("edge").empty()) {
+      triples.push({ subject, predicate: "", object: "", options: {} });
+    }
+  }
+  return triples;
 }
 
+function fromTriples(triples) {
+  triples = triples.filter(t => t.subject);
+  const subjects = new Set(triples.map(t => t.subject));
+  // An object is a node label if it is a subject, a blank node or has no
+  // colon (and hence is not a CURIE or an IRI)
+  const isLabel = o => subjects.has(o) || o.startsWith("_:") || !o.includes(":");
+  const nodes = new Map(), edges = [];
+  const ensure = label => {
+    if (!nodes.has(label)) {
+      nodes.set(label, { id: "t_" + nodes.size, label, kind: label.startsWith("_:") ? "bnode" : "individual",
+        iri: "", shared: false, properties: [] });
+    }
+    return nodes.get(label);
+  };
+  for (const { subject, predicate: p, object: o, options } of triples) {
+    const node = ensure(subject);
+    const opts = options || {};
+    if (String(opts.shared) === "true") node.shared = true;
+    if (String(opts.class) === "true") node.kind = "class";  // older versions of the editor
+    if (!p) continue;
+    const conformance = opts.conformance || "mandatory";
+    if (isTypePredicate(p) || isSubClassPredicate(p)) {
+      if (isSubClassPredicate(p)) node.kind = "class";
+      if (o && isLabel(o)) edges.push({ source: node.id, target: ensure(o).id, predicate: isTypePredicate(p) ? "a" : "subClassOf", conformance });
+      else if (o) node.iri = o;
+    } else if (o) {
+      edges.push({ source: node.id, target: ensure(o).id, predicate: p, conformance });
+    } else {
+      node.properties.push({ predicate: p, conformance });
+    }
+  }
+  return { nodes: [...nodes.values()], edges };
+}
+
+// Table (CSV/Excel)
 function formatOptions(opts) {
   return Object.entries(opts).map(([k, v]) => `${k}=${v}`).join("&");
 }
@@ -817,66 +973,35 @@ function parseOptions(text) {
 }
 
 function toRows() {
-  const names = tableNames();
-  const rows = [["subject", "predicate", "object", "options"]];
-  const classObjects = new Set(cy.edges().filter(e => isTypePredicate(e.data("predicate"))).map(e => e.data("target")));
-  cy.nodes().forEach(n => {
-    const subject = names.get(n.id());
-    const opts = {};
-    if (n.data("shared")) opts.shared = "true";
-    if (n.data("kind") === "class" && !classObjects.has(n.id())) opts.class = "true";
-    if (n.data("kind") === "individual" && classObjects.has(n.id())) opts.class = "false";
-    const hasRows = n.outgoers("edge").nonempty() || n.data("properties").length;
-    const isObject = n.incomers("edge").nonempty();
-    if (Object.keys(opts).length || (!hasRows && !isObject)) rows.push([subject, "", "", formatOptions(opts)]);
-    for (const e of n.outgoers("edge")) {
-      const c = e.data("conformance");
-      rows.push([subject, e.data("predicate"), names.get(e.data("target")),
-        c === "mandatory" ? "" : formatOptions({ conformance: c })]);
-    }
-    for (const p of n.data("properties")) {
-      rows.push([subject, p.predicate, "",
-        p.conformance === "mandatory" ? "" : formatOptions({ conformance: p.conformance })]);
-    }
-  });
-  return rows;
+  return [
+    ["subject", "predicate", "object", "options"],
+    ...toTriples().map(t => [t.subject, t.predicate, t.object, formatOptions(t.options)]),
+  ];
 }
-
-function isTypePredicate(p) { return p === "a" || p === "rdf:type" || p === "@type"; }
 
 function fromRows(rows) {
   const header = rows[0].map(h => String(h).trim().toLowerCase());
   const col = name => header.indexOf(name);
   const [si, pi, oi, xi] = ["subject", "predicate", "object", "options"].map(col);
   if (si < 0 || pi < 0 || oi < 0) throw new Error("the table must have the columns subject, predicate and object");
-  const nodes = new Map(), edges = [];
-  const ensure = name => {
-    if (!nodes.has(name)) {
-      const bnode = name.startsWith("_:");
-      nodes.set(name, { id: "t_" + nodes.size, kind: bnode ? "bnode" : "individual",
-        iri: bnode ? "" : name.replace(/\[[^\]]*\]$/, ""), shared: false, properties: [], explicit: false });
-    }
-    return nodes.get(name);
-  };
-  for (const row of rows.slice(1)) {
+  return fromTriples(rows.slice(1).map(row => {
     const cell = i => (i >= 0 && row[i] != null ? String(row[i]).trim() : "");
-    const s = cell(si), p = cell(pi), o = cell(oi);
-    if (!s) continue;
-    const opts = parseOptions(cell(xi));
-    const node = ensure(s);
-    if (opts.shared) node.shared = opts.shared === "true";
-    if (opts.class) { node.kind = opts.class === "true" ? "class" : "individual"; node.explicit = true; }
-    if (!p) continue;
-    const conformance = opts.conformance || "mandatory";
-    if (o) {
-      const target = ensure(o);
-      if (isTypePredicate(p) && !target.explicit && target.kind !== "bnode") target.kind = "class";
-      edges.push({ source: node.id, target: target.id, predicate: p, conformance });
-    } else {
-      node.properties.push({ predicate: p, conformance });
-    }
-  }
-  return { nodes: [...nodes.values()], edges };
+    return { subject: cell(si), predicate: cell(pi), object: cell(oi), options: parseOptions(cell(xi)) };
+  }));
+}
+
+// JSON: a list of {subject, predicate, object, ...options}
+function toJSON() {
+  return toTriples().map(({ subject, predicate, object, options }) =>
+    Object.assign({ subject, predicate }, object ? { object } : {}, options));
+}
+
+function fromJSON(data) {
+  if (data && data.format === "tripper-structure-editor") return [data, true];
+  const list = Array.isArray(data) ? data : data && data.structure;
+  if (!Array.isArray(list)) throw new Error("expected a list of triples, or a profile with a structure");
+  return [fromTriples(list.map(({ subject, predicate, object, ...options }) =>
+    ({ subject: String(subject || ""), predicate: String(predicate || ""), object: String(object || ""), options }))), false];
 }
 
 function toCSV() {
@@ -917,11 +1042,18 @@ function download(filename, data, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// Return a warning for classes without a parent class, or an empty string.
+function checkStructure() {
+  const missing = cy.nodes("[kind = 'class']").filter(n => !n.data("iri")).map(n => n.data("name"));
+  return missing.length ? `  Warning: classes must have a parent class: ${missing.join(", ")}` : "";
+}
+
 document.getElementById("sel-save").onchange = e => {
   const fmt = e.target.value;
   e.target.value = "";
   try {
-    if (fmt === "json") download("structure.json", JSON.stringify(toModel(), null, 2), "application/json");
+    if (fmt === "json") download("structure.json", JSON.stringify(toJSON(), null, 2), "application/json");
+    else if (fmt === "editor") download("structure.editor.json", JSON.stringify(toModel(), null, 2), "application/json");
     else if (fmt === "mmd") download("structure.mmd", toMermaid(), "text/plain");
     else if (fmt === "csv") download("structure.csv", toCSV(), "text/csv");
     else if (fmt === "xlsx") {
@@ -929,24 +1061,24 @@ document.getElementById("sel-save").onchange = e => {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toRows()), "structure");
       XLSX.writeFile(wb, "structure.xlsx");
     }
-    if (fmt) status(`Saved as ${fmt}.`);
+    if (fmt) status(`Saved as ${fmt}.` + checkStructure(), !!checkStructure());
   } catch (err) { status("Cannot save: " + err.message, true); }
 };
 
 async function openFile(file) {
   const name = file.name.toLowerCase();
-  let model;
+  let model, keepPositions = false;
   if (name.endsWith(".xlsx")) {
     const wb = XLSX.read(await file.arrayBuffer());
     const sheet = wb.Sheets["structure"] || wb.Sheets[wb.SheetNames[0]];
     model = fromRows(XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" }));
   } else {
     const text = await file.text();
-    if (name.endsWith(".json")) model = JSON.parse(text);
+    if (name.endsWith(".json")) [model, keepPositions] = fromJSON(JSON.parse(text));
     else if (name.endsWith(".csv")) model = fromRows(parseCSV(text));
     else model = fromMermaid(text);
   }
-  fromModel(model, name.endsWith(".json"));
+  fromModel(model, keepPositions);
   status(`Opened ${file.name}: ${cy.nodes().length} nodes and ${cy.edges().length} edges.`);
 }
 
@@ -966,18 +1098,21 @@ document.getElementById("btn-new").onclick = () => {
 document.getElementById("btn-example").onclick = () => {
   if (cy.elements().nonempty() && !confirm("Replace the current structure with the example?")) return;
   fromModel(fromMermaid(EXAMPLE_MERMAID), false);
-  status("Loaded the example from issue #621.");
+  status("Loaded the measurement example from the profile documentation.");
 };
 
 // ---------------------------------------------------------------------
 // Profile and vocabulary (for tab-completion)
 // ---------------------------------------------------------------------
-function addProfileData(prefixes, headers) {
+// `keywords` is a list of dicts describing the keywords, with the name in
+// the "keyword" field (or "header", in older profiles).
+function addProfileData(prefixes, keywords) {
   for (const p of prefixes) completion.prefixes.add(p);
-  for (const h of headers) {
-    if (h.header) completion.headers.add(h.header);
+  for (const k of keywords) {
+    const name = k.keyword || k.header;
+    if (name) completion.keywords.add(name);
     for (const key of ["mapsTo", "range"]) {
-      const v = h[key];
+      const v = k[key];
       if (v && /^[A-Za-z_][\w.-]*:\S+$/.test(v) && !v.includes("://")) completion.terms.add(v);
     }
   }
@@ -985,7 +1120,7 @@ function addProfileData(prefixes, headers) {
 
 function rowsToDicts(rows) {
   const [header, ...body] = rows;
-  return body.map(r => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] || "").trim()])));
+  return body.map(r => Object.fromEntries(header.map((h, i) => [String(h).trim(), String(r[i] ?? "").trim()])));
 }
 
 const fileProfile = document.getElementById("file-profile");
@@ -994,19 +1129,27 @@ fileProfile.onchange = async () => {
   try {
     for (const file of fileProfile.files) {
       const name = file.name.toLowerCase();
+      if (name.endsWith(".xlsx")) {
+        const wb = XLSX.read(await file.arrayBuffer());
+        const sheet = s => wb.Sheets[s] ? rowsToDicts(XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: "" })) : [];
+        addProfileData(sheet("prefixes").map(r => r.prefix).filter(Boolean), [...sheet("keywords"), ...sheet("headers")]);
+        continue;
+      }
       const text = await file.text();
       if (name.endsWith(".json")) {
         const profile = JSON.parse(text);
-        addProfileData(Object.keys(profile.prefixes || {}), profile.headers || []);
+        const keywords = profile.keywords || profile.headers || [];
+        addProfileData(Object.keys(profile.prefixes || {}),
+          Array.isArray(keywords) ? keywords : Object.entries(keywords).map(([k, v]) => ({ keyword: k, ...v })));
       } else if (name.startsWith("prefixes")) {
         addProfileData(rowsToDicts(parseCSV(text)).map(r => r.prefix).filter(Boolean), []);
-      } else if (name.startsWith("headers")) {
+      } else if (name.startsWith("keywords") || name.startsWith("headers")) {
         addProfileData([], rowsToDicts(parseCSV(text)));
       } else {
-        throw new Error(`${file.name}: expected a profile JSON file, prefixes.csv or headers.csv`);
+        throw new Error(`${file.name}: expected a profile (JSON or Excel), prefixes.csv or keywords.csv`);
       }
     }
-    status(`Completion: ${completion.prefixes.size} prefixes, ${completion.headers.size} headers, ${completion.terms.size} terms.`);
+    status(`Completion: ${completion.prefixes.size} prefixes, ${completion.keywords.size} keywords, ${completion.terms.size} terms.`);
   } catch (err) { status("Cannot load profile: " + err.message, true); }
   fileProfile.value = "";
 };
@@ -1039,7 +1182,7 @@ fileVocab.onchange = async () => {
     status("Restored the structure from the last session.");
   } else {
     fromModel(fromMermaid(EXAMPLE_MERMAID), false);
-    status("Loaded the example from issue #621.  Right-click to add nodes.");
+    status("Loaded the measurement example from the profile documentation.  Right-click to add nodes.");
   }
 })();
 </script>

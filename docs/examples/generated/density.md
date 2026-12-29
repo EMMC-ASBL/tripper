@@ -13,19 +13,19 @@
 | kb | https://example.com/kb/ |
 | emmo | https://w3id.org/emmo# |
 
-## Headers
+## Keywords
 
 All fields are also shown in [one table](density.html).
 
-| header | description | mapsTo | range | conformance | unit |
+| keyword | description | mapsTo | range | conformance | unit |
 |---|---|---|---|---|---|
-| <a href="#header-hasparticipant"><code>hasParticipant</code></a> | A participant in a process. | <code>emmo:hasParticipant</code> |  | optional |  |
-| <a href="#header-density"><code>density</code></a> | Mass per unit volume. | <code>emmo:hasProperty</code> | <code>emmo:Density</code> | optional | <code>kg/m3</code> |
-| <a href="#header-std"><code>std</code></a> | Standard deviation. | <code>emmo:standardUncertainty</code> | <code>xsd:double</code> | optional |  |
+| <a href="#keyword-hasparticipant"><code>hasParticipant</code></a> | A participant in a process. | <code>emmo:hasParticipant</code> |  | optional |  |
+| <a href="#keyword-density"><code>density</code></a> | Mass per unit volume. | <code>emmo:hasProperty</code> | <code>emmo:Density</code> | optional | <code>kg/m3</code> |
+| <a href="#keyword-std"><code>std</code></a> | Standard deviation. | <code>emmo:standardUncertainty</code> | <code>xsd:double</code> | optional |  |
 
-## Header details
+## Keyword details
 
-<a id="header-hasparticipant"></a>
+<a id="keyword-hasparticipant"></a>
 
 ### `hasParticipant`
 
@@ -39,7 +39,7 @@ A participant in a process.
 | conformance | optional |
 | sep | <code>;</code> |
 
-<a id="header-density"></a>
+<a id="keyword-density"></a>
 
 ### `density`
 
@@ -54,7 +54,7 @@ Mass per unit volume.
 | conformance | optional |
 | unit | <code>kg/m3</code> |
 
-<a id="header-std"></a>
+<a id="keyword-std"></a>
 
 ### `std`
 

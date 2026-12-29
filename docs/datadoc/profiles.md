@@ -2,415 +2,357 @@ Profiles
 ========
 <!-- markdownlint-disable MD007 MD033 -->
 
-A *profile* describes the headers of *documentation tables*: what each column represents, how it maps to RDF and what values it accepts.
-This page describes the concepts behind profiles.
-For a hands-on introduction, see the [profile tutorial] (with the command-line tool) and the [profile Python tutorial].
-The terms used on this page are defined in the [Terminology](#terminology) appendix.
+> _This page describes the concepts behind profiles. The details are given in the [profile reference]._
+> _For a hands-on introduction, see the [profile tutorial] (with the command-line tool) and the [profile Python tutorial]._
+> _The terms used on this page are defined in the [Terminology](terminology.md)._
+
+A [*profile*][t-profile] is a single source of truth defining what is expected when documenting resources of various types.
+It specifies the [*keywords*][t-keyword] used to document the resources, including their mapping to RDF and accepted values, and the structure of the produced RDF documentation.
+
+Profiles enable [*validation*][t-validation], by checking that required annotations or properties are present and that values are valid for each relation.
+
+
+<a id="workflow-figure"></a>
+![Working with a profile](../figs/profile-workflow.svg)
+_**Workflow figure**: A typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with [TableDoc]._
+
 
 > [!NOTE]
 > **Profiles replace keywords and themes.**
-> Profiles will replace the keywords module and the selection of mappings with *theme*, which will be deprecated (see [issue #606]).
+> Profiles replace and deprecate the keywords module and the use of *theme* to select mappings (see [issue #606]).
+> The [migration guide] shows how to move to profiles.
 
 
-What a profile is for
----------------------
-A profile is a single source of truth for a set of documentation tables.
-From it, tripper can:
+Profile parts
+-------------
+A profile has four parts:
 
-- document the headers for humans, in Markdown and HTML
-- map the headers to RDF properties and control what the produced RDF looks like
-- validate documentation tables
-- generate an Excel template for new documentation tables
-- generate SHACL shapes for validation of the produced RDF
-- generate a JSON-LD context
-- generate R2RML mappings for virtualisation of SQL databases
+- **[profile_metadata]**: Metadata about the profile as key-value pairs, like its IRI, title and version.
+  It is typically used for catalogue entries.
+  It also selects the [*dialect*][t-dialect] used when generating RDF (see [Conventions and dialects](#conventions-and-dialects)).
+- **[prefixes]**: Prefix-namespace pairs used in the profile and in documentation tables, like `emmo: https://w3id.org/emmo#`.
+  Options may enable *label lookup*, such that terms can be referred to by their labels, like `emmo:Density`, instead of their real IRIs.
+- **[keywords]**: The keywords used to document the resources, described in the [*keywords table*][t-keywords-table] with one row per keyword.
+  The columns are the [*fields*][t-field] of a keyword, which tell how it maps to RDF and which values it accepts.
+  The [*headers*][t-header] of a documentation table refer to the keywords.
+- **[structure]**: The types of resources that should be documented and how they relate to each other.
 
-One profile can apply to many documentation tables.
-
-
-Documentation table
--------------------
-A *documentation table* documents data or other resources.
-Each row describes one resource, and each column one of its properties.
-The labels in the first row are the *headers*.
-
-The following table, from the [profile tutorial], documents the density measurement of a beer with a hydrometer (also available as [measurement.csv]):
-
-| @id            | @type                    | hasParticipant         | density | density.std |
-|----------------|--------------------------|------------------------|---------|-------------|
-| kb:beer        | emmo:Liquid              |                        | 1052    | 5           |
-| kb:hydrometer  | emmo:MeasuringInstrument |                        |         |             |
-| kb:measurement | emmo:Measurement         | kb:beer; kb:hydrometer |         |             |
-
-The profile tells what each header means.
-Here it says, for example, that `hasParticipant` may hold several values, that `density` is given in kg/m³, and that `density.std` is its standard deviation.
-See the tutorial for the RDF that the table produces.
-
-A header in a documentation table must be described in the profile, be a full IRI or be a CURIE with a known prefix.
-The last two produce literals.
-
-### Bracket options and labels
-Bracket options are written as `[label?key1=value1&key2=value2]` at the end of the header.
-Both the label and the options are optional.
-The question mark may be left out when there is no label, e.g. `keyword[sep=|]`.
-Without a question mark, the brackets contain options if they contain `=`, otherwise a label.
-
-Only `unit`, `sep`, `strip` and `conformance` may be given as bracket options.
-
-A label may be any string that does not contain `?`, `=` or `]`.
-It makes headers unique, e.g. `@type[1]` and `@type[2]`.
-In a dotted header, each name may have a label, e.g. `density[a].std`.
-Only the brackets at the end of the header may contain options, e.g. `density[a].std[unit=g/cm³]`.
-
-### Nested headers
-A dotted header like `distribution.downloadURL` describes a nested resource.
-It is described with two rows in the headers table, one for `distribution` and one for `downloadURL`.
-
-- The range of the parent gives the type of the nested resource.
-- A nested resource is a blank node unless an `@id` is given (e.g. `distribution.@id`).
-- Nested headers with the same parents and the same labels belong to the same node.
-  For example, `density[a].std` and `density[a].@id` describe one density quantity, while `density[b].std` describes another.
-- The conformance of a nested header applies only when its parent exists.
-- Nested headers of a header with a unit are added to its quantity node.
-  For example, with a `std` header mapped to `emmo:standardUncertainty`, `density.std` gives the standard deviation of the density, in the unit of the density.
-  Labels connect them if there are several densities, e.g. `density[a]` and `density[a].std`.
-  It is an error to fill in `density.std` without exactly one value for `density`.
-
-A dotted path in the `header` field of the headers table is reserved for *path-qualified headers*, e.g. a `creator.name` row that overrides the `name` row for creators.
-The most specific match wins.
+The first three parts are described in detail in the [profile reference].
 
 
-Structure of a profile
-----------------------
-A profile has three parts:
+Structure
+---------
+The [*structure*][t-structure] defines the different types of resources that should be documented and how they relate to each other.
+It also includes [*conformance*][t-conformance], i.e. whether the relations (properties) are mandatory, recommended or optional.
+So while *keywords* tell what a keyword means and which values it accepts, the *structure* tells which keywords are expected for each type of resource.
 
-- ***about***: metadata as keyword-value pairs (see [About](#about)).
-- ***prefixes***: prefix-namespace pairs, with optional *options* for label lookup (see [Prefixes](#prefixes)).
-  The prefixes `rdf`, `rdfs`, `owl` and `xsd` are always known.
-- ***headers***: one row per header, with the fields described below (see [Headers](#headers)).
+> [!NOTE]
+> The structure is not implemented yet (see [issue #621]).
+> Until then, the conformance is given with the `conformance` field of the keywords.
+>
+> A prototype of a graphical [structure editor] is available (see [issue #622]).
+> It reads and writes structures as Mermaid diagrams, tables and JSON.
 
-A profile is authored in Excel, with the sheets `about`, `prefixes` and `headers`.
-The *prefixes* sheet may have a `comment` column, which is only for humans and is not kept when the profile is converted to JSON.
-Any other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
+The structure may be represented as a graph with different types of resources as nodes and the relations as directed edges.
 
-A profile may also be stored as CSV, as a directory with the files `about.csv`, `prefixes.csv` and `headers.csv` (only `headers.csv` is required).
-Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
-CSV files are easy to review in pull requests and are rendered as tables on GitHub.
-See [docs/examples/density/](../examples/density/headers.csv) for an example.
+<a id="measurement-example-figure"></a>
+```mermaid
+---
+config:
+  theme: base
+  themeCSS: ".indv .nodeLabel, .indv .nodeLabel p {color: #ffffff !important;}"
+  themeVariables:
+    edgeLabelBackground: white
+  darkMode: false
+---
+flowchart LR
+  measurements[emmo:Measurement<br>- date]
+  substances[emmo:Substance<br>- title]
+  datasets[emmo:Dataset<br>- title<br>- releaseDate]
+  Techniques([chameo:CharacterisationTechnique<br>- elucidation])
+  _:technique[ ]
+  _:distribution[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
 
-A profile is published as a single JSON document with the keys `about`, `prefixes` and `headers`.
+  measurements --hasInput--> substances
+  measurements --hasOutput--> datasets
+  measurements -.technique.-> _:technique
+  datasets --distribution--> _:distribution
+  _:technique --a--> Techniques
 
-### About
-The *about* table has the following keys:
+classDef cls fill:#E6B800,stroke:#997a00
+classDef indv fill:#9467bd,stroke:#6f3e6b,color:#ffffff
+classDef bnode fill:#f8f8f8,stroke:#c0c0c0
+classDef sharedIndv fill:#E4D4F2,stroke:#9467bd
 
-| Key         | Description                                                                                                              | Default              |
-|-------------|--------------------------------------------------------------------------------------------------------------------------|----------------------|
-| iri         | IRI of the profile. May be a CURIE using the profile's prefixes. Required for published profiles.                        |                      |
-| versionIri  | IRI of this version of the profile. Required for published profiles.                                                     |                      |
-| title       | Title of the profile.                                                                                                    |                      |
-| version     | Version number of the profile.                                                                                           |                      |
-| description | Description of the profile.                                                                                              |                      |
-| dialect     | Name of the dialect.                                                                                                     | the built-in dialect |
-| emmoVersion | The EMMO version the produced RDF should be valid for: "registry" (the EMMO version of the unit registry), "triplestore" (the EMMO version loaded into the triplestore) or an explicit version like "1.0.3". | "registry" |
-| lookup      | Whether to look up vocabularies and ontologies, e.g. for a default `propertyType` or `description`. Not implemented yet. | false                |
-
-
-Other keys are kept as metadata of the profile, but are not interpreted by tripper.
-
-### Prefixes
-The *prefixes* table has the columns:
-
-| Column    | Description                                                                                                                         |
-|-----------|-------------------------------------------------------------------------------------------------------------------------------------|
-| prefix    | The prefix, e.g. `emmo`.                                                                                                            |
-| namespace | The namespace IRI, e.g. `https://w3id.org/emmo#`.                                                                                   |
-| options   | Optional arguments to [tripper.Namespace], written as `key=value` pairs separated by `&`, e.g. `label_annotations=true&check=true`. |
-| comment   | Optional comment, only for humans.                                                                                                  |
-
-A prefix with options becomes a [tripper.Namespace] object in `Profile.prefixes` and `Profile.get_prefixes()`, created with the given arguments.
-Other prefixes are strings.
-The allowed options are:
-
-
-| Option            | Description                                                    |
-|-------------------|----------------------------------------------------------------|
-| label_annotations | `true` to look up terms by their labels (`skos:prefLabel`, `rdfs:label` and `skos:altLabel`), or the label annotations to use, separated by `\|`, e.g. `skos:prefLabel\|rdfs:label`. |
-| check             | `true` to report terms that are not in the ontology as errors. |
-| triplestore       | URL to load the ontology from. Defaults to the namespace IRI.  |
-| format            | Format of the ontology loaded from `triplestore`.              |
-| reload            | `true` to reload the ontology, even if the labels are cached.  |
-| cachename         | Name of the cache file for the labels.                         |
-
-Label lookup makes it possible to refer to terms by their labels, both in the profile and in documentation tables, e.g. `emmo:Density` instead of `emmo:EMMO_06448f64_8db6_4304_8b2c_e785dba82044`.
-The labels are resolved when generating RDF and by [Profile.validate()], which loads the ontology.
-Creating a profile and expanding prefixes never load ontologies.
-
-Without options for the `emmo` prefix, EMMO labels are still resolved, using the EMMO ontology that the units are loaded from (see `emmoVersion` in [About](#about)).
-
-In JSON, a prefix with options is written as an object with the namespace IRI and the options:
-
-```json
-"prefixes": {
-  "kb": "https://example.com/kb/",
-  "emmo": {
-    "namespace": "https://w3id.org/emmo#",
-    "label_annotations": true,
-    "check": true
-  }
-}
+class Techniques cls
+class measurements,datasets indv
+class _:technique,_:distribution bnode
+class substances sharedIndv
 ```
+_**Measurement example figure**: A measurement with a substance as input and a dataset as output, where the dataset has a distribution.
+The measurement is performed using a specialised characterisation technique._
 
-### Headers
-A row in the headers table does not need to specify all fields.
+> [!IMPORTANT]
+> The underlying [mermaid code] for the graph labels the non-blank nodes (e.g. "measurements", "substances", "datasets" and "Techniques" in the above figure).
+> These [*node labels*][t-node-label] are the names of the documentation tables that document the resources of the node.
 
-| Field           | Description                                                                                                                                | Default  |
-|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------|----------|
-| header          | The header described by this row, without bracket options.                                                                                 |          |
-| description     | Description of the property that the header represents. Typically copied from the ontology or vocabulary we map to.                        |          |
-| usageNote       | A note about how this header is intended to be used in the current context.                                                                |          |
-| example         | Example value(s) for this header.                                                                                                          |          |
-| mapsTo          | IRI of the property that this header maps to. Corresponds to `@id` in JSON-LD.                                                             |          |
-| range           | What the cell value is (see [Range and property type](#range-and-property-type)). If not given, the value is an IRI.                       |          |
-| inverse         | Whether `mapsTo` refers to the inverse property. Corresponds to `@reverse` in JSON-LD.                                                     | false    |
-| propertyType    | "object", "data" or "annotation". See [Range and property type](#range-and-property-type).                                                 |          |
-| restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some     |
-| conformance     | "mandatory", "recommended" or "optional". A missing value for a mandatory header is an error and for a recommended header a warning.       | optional |
-| unit            | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1`, `-` or `emmo:UnitOne` means dimensionless.                      |          |
-| sep             | If given, the cell is multivalued and is split with this separator.                                                                        |          |
-| maxCount        | Maximum number of values. Checked after splitting.                                                                                         |          |
-| strip           | Whether to strip white-spaces from the cell and from each value after splitting.                                                           | true     |
-| pattern         | A simple pattern that the value must match (see [Patterns](#patterns)).                                                                    |          |
-| regex           | A regular expression that the value must match (with Python `re.fullmatch()`).                                                             |          |
-| default         | A value used when the cell is empty or the header is missing. It must pass the checks.                                                     |          |
-| choices         | Allowed values, separated with `\|`. IRIs are compared after prefix expansion.                                                             |          |
-| iri             | IRI template applied to values that are not IRIs, e.g. `https://orcid.org/{}`.                                                             |          |
+The **nodes** in a structure graph may have the following types (see also the [colour codes]):
 
-#### Range and property type
-The `range` field tells what the cell value is:
+- **Individuals** (🟣purple boxes) of a class, e.g. `emmo:Measurement`.
+  The box has the class IRI as label with data/annotation properties as bullet points below, e.g. `title` for `emmo:Substance`.
+- **Classes** (🟡yellow ovals). The oval has the IRI of the parent class as label and annotation properties as bullet points below.
+- **Blank nodes** (⚪gray boxes) are unnamed resources.
+  They may be empty, or, like *individuals*, have the class IRI as label with data/annotation properties as bullet points below.
+  In the example above, the value of `technique` is a blank node of a subclass of `chameo:CharacterisationTechnique`.
 
-- For an **object property**: the class of the referenced resource, or `owl:Class` if the cell value is a class.
-  The value is an IRI.
-- For a **data or annotation property**: the datatype of the literal, e.g. `xsd:double`.
-- For a **localised string**: an @-sign followed by the language code, e.g. `@en`.
-- If **`unit`** is given: the quantity class, e.g. `emmo:Length`.
-  The value becomes a quantity node with the numerical value and the unit.
-  The datatype of the numerical value is given by the quantity convention (`xsd:double` for EMMO).
+A resource may be [*shared*][t-shared-resource], which means that it is documented outside the current scope.
+Such resources are referred to, but not documented again.
+In the graph representation, this is marked by drawing the node in a paler colour (like the instances of `emmo:Substance` in the above graph).
 
-If `propertyType` is not given, it defaults to "data" if `range` is a language tag, a datatype in the XSD namespace, `rdfs:Literal` or one of `rdf:langString`, `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.
-Otherwise it is "object".
-Set `propertyType` to "data" if `range` is another datatype (e.g. `geo:wktLiteral`), since tripper cannot recognise it without an ontology lookup.
-Annotation properties must always be marked explicitly.
+The **edges** in a structure graph represent *object properties*.
 
-It is an error to give a `unit` together with a datatype or language tag as range, or to combine `range=owl:Class` with `propertyType=data`.
+*Conformance* may be specified for all properties, and overrides the `conformance` field of the keyword (but not bracket options).
+In the graph representation the *conformance* is specified as follows:
+
+| Conformance | Object properties               | Data/annotation properties      |
+|-------------|---------------------------------|---------------------------------|
+| mandatory   | solid arrow                     | written normally                |
+| recommended | dotted arrow                    | with a final `*`                |
+| optional    | not shown (or with a final `?`) | not shown (or with a final `?`) |
+
+**Use of the structure**
+
+- **Validation**: Each documentation table is checked against the node with the same node label.
+  Its resources must be of the class given by the `a` row (or a subclass, for class nodes), have the expected properties, and the related resources must be documented in the tables of the related nodes, or be of the expected class.
+- **SHACL**: Each node label gives a node shape, and each relation a property shape with `sh:class` (and `sh:node` for blank nodes).
+  If several node labels have the same class (e.g. both input and output substances), they cannot all target the class with `sh:targetClass`, and must instead be targeted via their relations (`sh:targetObjectsOf`).
+- **Documentation templates**: One template table per node label (blank nodes and shared resources excluded), named by the node label and with the keywords of that node as headers.
+  Blank nodes are included as [nested headers][nested headers] in the table of the node referring to them, e.g. `distribution.downloadURL` in the *datasets* table.
+- **Documentation**: The structure is shown as a Mermaid diagram.
+
+The table and JSON representations of the structure are described in the [profile reference](profile-reference.md#structure).
 
 
-Processing of cell values
--------------------------
-The fields are applied in the following order:
+Conventions and dialects
+------------------------
+> [!NOTE]
+> Conventions and dialects are not implemented yet (see [issue #619]).
+> Today, tripper has a single built-in dialect, `emmo`, with one convention, the EMMO quantity convention.
 
-1. For the whole cell: `strip` → `default` (if the cell is empty or the header is missing) → conformance check.
-2. The cell is split with `sep`.
-   For each value: `strip` → CURIE expansion → IRI template → checks (`pattern`, `regex`, `choices`) → type conversion → unit/quantity construction.
-   CURIE expansion and the IRI template only apply to values that are IRIs.
-3. The number of values is checked against `maxCount`.
+The same knowledge can often be expressed in RDF in several ways.
+A [*semantic pattern*][t-semantic-pattern] is something that recurs across data, like a quantity with a value and a unit, or a process with input and output.
+A [*convention*][t-convention] is a rule for how a semantic pattern is expressed in RDF, and a *dialect* is a named list of conventions.
 
-IRI values can be written as full IRIs or as CURIEs.
-Without an `iri` template, it is an error if a CURIE has an undefined prefix.
-With an `iri` template, values that already are IRIs, or CURIEs with a known prefix, are kept as they are.
-Hence, a column with the template `https://orcid.org/{}` may contain both `0000-0002-1825-0097` and `https://orcid.org/0000-0002-1825-0097`.
+There are two kinds of conventions:
 
-Boolean fields only accept "true" or "false" (not case sensitive).
+- **Representation conventions** decide *how* a semantic pattern is expressed.
+  For example, the EMMO quantity convention writes a density as `emmo:hasProperty [a emmo:Density ; emmo:dataValue ... ; emmo:hasMeasurementUnit ...]`, while a QUDT quantity convention would use `qudt:QuantityValue` with `qudt:numericValue` and `qudt:unit`.
+  A dialect has at most one representation convention per semantic pattern.
+- **Supplementary conventions** add triples on top of the representation, such that the same data is *also* documented according to another vocabulary.
+  For example, a PROV-O convention could add the following triples to the example in the [profile tutorial]:
+
+    ```turtle
+    kb:measurement a prov:Activity ;
+        prov:used kb:beer , kb:hydrometer .
+    ```
+
+A profile selects its dialect with the `dialect` key in *profile_metadata*.
+This is the only place where a profile refers to conventions.
+Conventions and dialects are reusable: several profiles may use the same dialect, and several dialects may include the same convention.
+Hence, data documented according to EMMO can also be made interoperable with services that expect DCAT or PROV-O, just by selecting a dialect with the corresponding conventions.
+
+Like profiles, conventions and dialects will be referred to by a name, a file path, a URL or an IRI.
+
+
+Representing a profile
+----------------------
+In Python, profiles are represented by [Profile] objects, with the attributes `profile_metadata`, `prefixes` and `keywords`.
+
+Profiles can be saved to and loaded from the following formats:
+
+- **Excel**: A workbook with the sheets `profile_metadata`, `prefixes`, `keywords` and `structure`.
+  Only the `keywords` sheet is required.
+  Other sheets in the workbook (e.g. documentation tables) are ignored by the profile.
+- **CSV**: A directory with the files `profile_metadata.csv`, `prefixes.csv`, `keywords.csv` and `structure.csv`.
+  Only `keywords.csv` is required.
+  Other CSV files in the directory (e.g. documentation tables) are ignored by the profile.
+  CSV files are easy to review in pull requests and are rendered as tables on GitHub.
+  See [docs/examples/density/](../examples/density/keywords.csv) for an example.
+- **JSON**: A single JSON document with the keys `profile_metadata`, `prefixes`, `keywords` and `structure`.
+  This is the format used for publishing profiles (see [Publishing profiles](#publishing-profiles)).
+
+The *structure* sheet, file and key are not implemented yet (see [Structure]).
+
+The [Profile.load()] and [Profile.save()] methods read and write all three formats.
+A profile can be converted between them with `datadoc profile convert` (see [datadoc]).
+
+
+Creating a profile
+------------------
+A profile is typically written by hand as CSV files or as an Excel workbook, starting from the documentation tables that it should describe.
+The [profile tutorial] shows how.
+
+If you already have keywords defined in a JSON-LD context or in a keywords YAML file, see the [migration guide].
 
 
 Generating RDF
 --------------
-A documentation table is converted to RDF by passing the profile to [TableDoc]:
+A [documentation table] is converted to RDF by passing the profile to [TableDoc]:
 
 ```python
 td = TableDoc.parse_excel("boxes.xlsx", profile="wooden_box.json")
 td.save(ts)
 ```
 
-If the workbook has the sheets `about`, `prefixes` and `headers`, the profile is read from them and `profile` can be left out.
+If the workbook has a `keywords` sheet, the profile is read from the workbook and `profile` can be left out.
 
 The conversion goes via JSON-LD:
 
-1. The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per header.
-   The term name is the `header` field.
+1. The profile generates a JSON-LD context ([Profile.get_context()]) with the prefixes and one term per keyword.
+   The term name is the `keyword` field.
 2. Each row of the table is converted to a nested JSON-LD dict ([Profile.table_to_dicts()]).
-   All cells are processed and checked as described above, and all problems in the table are reported together.
+   All cells are processed and checked as described in [Processing of cell values], and all problems in the table are reported together (see [Validation](#validation)).
 3. The dicts are stored with [store()], with restrictions from [Profile.get_restrictions()].
 
 Some details:
 
-- **Quantities**: A header with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
-  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in *about*.
+- **Quantities**: A keyword with a `unit` gives an anonymous instance of the quantity class (the `range`), with the numerical value and the unit.
+  How the value and unit are represented depends on the EMMO version selected with `emmoVersion` in [profile_metadata].
   Dimensionless quantities get the unit `emmo:UnitOne` and, without a range, the type `emmo:ISQDimensionlessQuantity`.
   Nested headers, like `density.std`, add properties to the quantity node.
-- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [Prefixes](#prefixes)).
+- **Labels**: Terms may be referred to by their labels, like `emmo:hasProperty` or `emmo:Length`, if their prefix has label lookup (see [prefixes]).
   EMMO labels are always resolved.
   They are resolved to their real IRIs (e.g. `emmo:EMMO_e1097637_70d2_4895_973f_2396f04fa204`), both in the profile fields and in the cell values.
   [Profile.validate()] reports labels in the profile that cannot be resolved, and labels in cell values that cannot be resolved are reported as errors when the table is validated.
-- **Nested resources**: The range of the parent header gives the type of a nested resource.
+- **Nested resources**: The range of the parent keyword gives the type of a nested resource.
   A nested resource is only created if at least one of its cells is filled.
 - **Inverse properties**: With `inverse=true`, the cell value is the subject and the documented resource is the object.
 - **Classes as values**: For object properties with `range=owl:Class`, the resource is related to the class with an OWL restriction of type `restrictionType`.
   For annotation properties, the class is referred to directly.
-- **Conformance** is checked per resource, so a mandatory header is satisfied if any of its columns (e.g. `length` and `length[unit=mm]`) has a value.
-  Headers in the profile that are missing in the table are checked as well, and their `default` is used.
+- **Conformance** is checked per resource, so a mandatory keyword is satisfied if any of its columns (e.g. `length` and `length[unit=mm]`) has a value.
+  Keywords in the profile that are missing in the table are checked as well, and their `default` is used.
 - **User context**: A JSON-LD context may be given with the `context` argument of TableDoc.
   Headers that are not described in the profile are then accepted if they are defined in the context.
   The profile takes precedence over the context.
 
 
-Generating documentation and other artefacts
---------------------------------------------
+Validation
+----------
+Validation checks a profile, and documentation tables against a profile.
+All problems are collected and reported together, such that they can be fixed in one go.
+
+**Validating a profile**
+
+[Profile.validate()] and `datadoc profile validate PROFILE` check that:
+
+- the fields have valid values, e.g. `conformance`, `propertyType`, `restrictionType`, `maxCount`, language tags, `pattern`, `regex` and `iri` templates;
+- the fields are consistent, e.g. that a `unit` is not combined with a datatype as `range` and that `range=owl:Class` is not used for data properties;
+- the prefixes used in `mapsTo`, `range`, `unit` and in the IRIs of *profile_metadata* are defined;
+- the `default` values pass the checks of their keywords;
+- `emmoVersion` is valid;
+- the units are known and match the `range`, and labels in `mapsTo` and `range` can be resolved.
+  This may load EMMO and the ontologies of prefixes with label lookup, and can be turned off with `check_units=False` (`--no-units`).
+
+An invalid profile raises a `ProfileError` listing all problems.
+
+**Validating documentation tables**
+
+A documentation table is validated when it is converted to RDF, before anything is written to the triplestore.
+It can also be validated alone with `datadoc profile validate PROFILE TABLE...`.
+Each cell is processed as described in [Processing of cell values].
+The following problems are reported:
+
+| Problem                                                                                         | Severity |
+|-------------------------------------------------------------------------------------------------|----------|
+| A header that is not described in the profile (or in a user context), or that has no `mapsTo`   | error    |
+| A missing value for a mandatory keyword                                                         | error    |
+| A missing value for a recommended keyword                                                       | warning  |
+| A value that cannot be converted, or that violates `pattern`, `regex`, `choices` or `maxCount`  | error    |
+| An unknown unit, or a label that cannot be resolved                                             | error    |
+| A nested header of a quantity (e.g. `density.std`) without exactly one value for the quantity   | error    |
+| A row without `@id`, or with several values for `@id`                                           | error    |
+
+Each problem is reported with the row, the header and the value, and a hint on how to fix it where possible.
+In Python, the problems are collected in a `ValidationReport` passed to [Profile.table_to_dicts()].
+Without a report, errors raise a `ValidationError` and warnings are emitted as `ValidationWarning`.
+On the command line, the exit status is non-zero if there are errors.
+
+With a [structure](#structure), each documentation table will also be checked against the node with the same [node label][t-node-label].
+
+
+Generating artifacts
+--------------------
 The `tripper.datadoc.generate` subpackage generates the following from a profile.
 They are also available with the `datadoc profile` command (see [datadoc]).
 
-| Function              | Command                    | Output                                  |
-|-----------------------|----------------------------|-----------------------------------------|
-| [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                  |
-| [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                    |
-| [generate_template()] | `datadoc profile template` | Excel template for documentation tables |
-| [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                            |
-| [generate_context()]  | `datadoc profile context`  | JSON-LD context                         |
-| [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                           |
+| Function              | Command                    | Output                                       |
+|-----------------------|----------------------------|----------------------------------------------|
+| [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                       |
+| [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                         |
+| [generate_template()] | `datadoc profile template` | Excel templates for documentation tables     |
+| [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                                 |
+| [generate_context()]  | `datadoc profile context`  | JSON-LD context                              |
+| [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                                |
 
-### Documentation
-The Markdown documentation starts with the *about* metadata and the prefixes, followed by an overview table with the most important fields (`header`, `description`, `mapsTo`, `range`, `conformance` and `unit`) and one section per header with all its fields.
-An inferred `propertyType` is marked as "(inferred)".
-Table cells are written with inline HTML, so the documentation renders the same on GitHub and with MkDocs.
-
-The HTML page shows all fields of all headers in one wide table, which is convenient for reviewing a profile.
-The Markdown documentation links to it, if it is generated at the same time.
-
-### Excel template
-The template is an empty documentation table with one column per header.
-Mandatory headers are highlighted in bold with a red background and recommended headers with a yellow background.
-Headers with `choices` get a dropdown.
-For multivalued headers (with `sep`) other values are also accepted, since a cell may combine several choices.
-Each header has a comment with its `usageNote`.
-Use the `fields` argument (`--field` on the command line) to show other fields, and `headers` (`--header`) to select the columns.
-
-With `include_profile=True` (`--include-profile`), the sheets `about`, `prefixes` and `headers` are added, such that the filled-in template can be read with `TableDoc.parse_excel()` without giving the profile.
-
-### SHACL
-The shapes validate the RDF produced from documentation tables.
-The documented resources are targeted with `sh:targetClass`.
-The target classes are by default the `default` and `choices` of the `@type` header, and may be given explicitly (`--target-class`).
-The fields are mapped as follows:
-
-| Field                     | SHACL                                                                                        |
-|---------------------------|----------------------------------------------------------------------------------------------|
-| `mapsTo`                  | `sh:path`, or `[sh:inversePath ...]` with `inverse`                                          |
-| `conformance=mandatory`   | `sh:minCount 1`                                                                              |
-| `conformance=recommended` | `sh:minCount 1` in a separate shape with `sh:severity sh:Warning`                            |
-| `maxCount`                | `sh:maxCount`                                                                                |
-| `pattern`, `regex`        | `sh:pattern`                                                                                 |
-| `choices`                 | `sh:in`                                                                                      |
-| `range`                   | `sh:datatype` for datatypes, `sh:languageIn` for language tags and `sh:class` for quantities |
-| nested headers            | `sh:node` with a shape for the nested resource                                               |
-
-Headers with `range=owl:Class` are left out, since their values are written as OWL restrictions.
-
-### JSON-LD context
-The context is the one used for generating RDF (see [Profile.get_context()]).
-It is generated from the profile when needed and should not be published alongside the profile, since the profile is the single source of truth.
-
-### R2RML
-The R2RML mapping maps a SQL table with one column per header to the same RDF as a documentation table with the same content.
-This allows virtualisation of a database, e.g. with [Ontop].
-The subject is taken from the `@id` column, using the `iri` template of the `@id` header if it is given.
-Quantities give blank nodes whose labels include the value, so that no node is created for empty values.
-Values are not expanded, so IRIs must be stored as full IRIs (or as values for an `iri` template), not as CURIEs.
-
-Multivalued headers (with `sep`), nested headers, headers with `inverse` and headers with `range=owl:Class` are not supported.
-They are listed in a `ProfileWarning` and in an `rdfs:comment` on the triples map.
+The artifacts are described in detail under [generated artifacts] in the profile reference.
 
 
 Publishing profiles
 -------------------
-- Profiles are authored in Excel and published as a single JSON document.
+- A profile can be published in any of the formats (Excel, CSV, JSON) described under [Representing a profile].
 - A published profile version should never change.
-  Its IRI and version IRI are given in *about*.
+  Its IRI and version IRI are given in *profile_metadata*.
 - A profile can be loaded from a file path, a URL or a CURIE.
   For a CURIE the caller must provide the prefix, since the prefixes of the profile are not known before it is loaded.
 - Profiles loaded from a URL are cached, so they also work offline.
 
 
-Appendix
---------
-### Terminology
-
-- **about**: Metadata for the profile as keyword-value pairs.
-- **bracket options**: Square brackets appended to a header, written as `[label?key1=value1&key2=value2]`.
-  They override fields in the *headers* table for one documentation table only.
-- **check**: A single test of a value, e.g. against `conformance`, `pattern`, `regex`, `choices` or `maxCount`.
-- **convention**: A rule for how a semantic pattern is expressed in RDF.
-- **dialect**: A named set of conventions.
-- **documentation table**: A table that documents data or other resources.
-  Each row describes one resource and each column one of its properties.
-  It holds metadata, not the data itself.
-- **field**: One attribute in the description of a header, such as `mapsTo` or `sep`.
-  It is a column in the *headers* table.
-- **header**: The label of a column in a documentation table, e.g. `keyword`, `creator.name` or `keyword[sep=|]`.
-  It may contain a dotted path and bracket options.
-- **headers**: The table describing the headers that a profile supports, one header per row.
-- **label**: A string in brackets after a name in a header (e.g. `1` in `@type[1]` and `a` in `creator[a].name`).
-  It makes headers unique and tells which nested headers belong to the same node.
-- **prefixes**: Prefix-namespace pairs used in the profile.
-- **semantic pattern**: Something we want to describe that recurs across data, e.g. a quantity with value and unit.
-- **validation**: The whole process of validating a profile, or a documentation table against a profile.
-  It runs all checks and reports all problems together.
-
-### Patterns
-A pattern is a simple alternative to a regular expression.
-The whole value must match.
-The following characters are special:
-
-| Character | Matches                                                                                                         |
-|-----------|-----------------------------------------------------------------------------------------------------------------|
-| `#`       | one digit (0-9)                                                                                                 |
-| `@`       | one letter (a-z, A-Z)                                                                                           |
-| `?`       | any single character                                                                                            |
-| `*`       | any sequence of characters, including none                                                                      |
-| `[...]`   | one character in the set, e.g. `[0-9X]`. `a-z` gives a range and `[!...]` matches one character not in the set. |
-| `(...)`   | a group, typically to give alternatives for part of a pattern. Groups may be nested.                            |
-| `\|`      | separates alternatives. Inside parentheses it applies to the group, otherwise to the whole value.               |
-
-All other characters match themselves.
-Put a backslash in front of a special character to match it literally (e.g. `\#` or `\(`).
-Matching is case-sensitive.
-If both `pattern` and `regex` are given, the value must match both.
-
-| Value type        | pattern         |
-|-------------------|-----------------|
-| Email             | `*\@*.*`        |
-| ISO date          | `####-##-##`    |
-| DOI               | `10.*/*`        |
-| CSV or Excel file | `*.(csv\|xlsx)` |
-| Optional sign     | `(+\|-\|)##`    |
-
-
-
-
-[profile tutorial]: ../profile-tutorial.md
-[measurement.csv]: ../examples/measurement.csv
+[colour codes]: profile-reference.md#colour-codes
+[datadoc]: ../tools/datadoc.md
+[documentation table]: documentation-tables.md
+[generate_context()]: ../api_reference/datadoc/generate/context.md#tripper.datadoc.generate.context.generate_context
+[generate_html()]: ../api_reference/datadoc/generate/html.md#tripper.datadoc.generate.html.generate_html
+[generate_markdown()]: ../api_reference/datadoc/generate/markdown.md#tripper.datadoc.generate.markdown.generate_markdown
+[generate_r2rml()]: ../api_reference/datadoc/generate/r2rml.md#tripper.datadoc.generate.r2rml.generate_r2rml
+[generate_shacl()]: ../api_reference/datadoc/generate/shacl.md#tripper.datadoc.generate.shacl.generate_shacl
+[generate_template()]: ../api_reference/datadoc/generate/excel.md#tripper.datadoc.generate.excel.generate_template
+[generated artifacts]: profile-reference.md#generated-artifacts
+[issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
+[issue #619]: https://github.com/EMMC-ASBL/tripper/issues/619
+[issue #621]: https://github.com/EMMC-ASBL/tripper/issues/621
+[keywords]: profile-reference.md#keywords
+[mermaid code]: measurement-example.md
+[migration guide]: migration.md
+[nested headers]: documentation-tables.md#nested-headers
+[prefixes]: profile-reference.md#prefixes
+[Processing of cell values]: profile-reference.md#processing-of-cell-values
+[Profile]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile
 [profile Python tutorial]: ../profile-python-tutorial.md
-[TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
-[store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
-[tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
-[Profile.validate()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
+[profile reference]: profile-reference.md
+[profile tutorial]: ../profile-tutorial.md
 [Profile.get_context()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_context
 [Profile.get_restrictions()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_restrictions
+[Profile.load()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
+[Profile.save()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
 [Profile.table_to_dicts()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.table_to_dicts
-[issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
-[datadoc]: ../tools/datadoc.md
-[Ontop]: https://ontop-vkg.org/
-[generate_markdown()]: ../api_reference/datadoc/generate/markdown.md#tripper.datadoc.generate.markdown.generate_markdown
-[generate_html()]: ../api_reference/datadoc/generate/html.md#tripper.datadoc.generate.html.generate_html
-[generate_template()]: ../api_reference/datadoc/generate/excel.md#tripper.datadoc.generate.excel.generate_template
-[generate_shacl()]: ../api_reference/datadoc/generate/shacl.md#tripper.datadoc.generate.shacl.generate_shacl
-[generate_context()]: ../api_reference/datadoc/generate/context.md#tripper.datadoc.generate.context.generate_context
-[generate_r2rml()]: ../api_reference/datadoc/generate/r2rml.md#tripper.datadoc.generate.r2rml.generate_r2rml
+[Profile.validate()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
+[profile_metadata]: profile-reference.md#profile-metadata
+[Representing a profile]: #representing-a-profile
+[store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
+[Structure]: #structure
+[structure editor]: ../structure-editor/index.html
+[issue #622]: https://github.com/EMMC-ASBL/tripper/issues/622
+[t-conformance]: terminology.md#conformance
+[t-convention]: terminology.md#convention
+[t-dialect]: terminology.md#dialect
+[t-field]: terminology.md#field
+[t-header]: terminology.md#header
+[t-keyword]: terminology.md#keyword
+[t-keywords-table]: terminology.md#keywords-table
+[t-node-label]: terminology.md#node-label
+[t-profile]: terminology.md#profile
+[t-semantic-pattern]: terminology.md#semantic-pattern
+[t-shared-resource]: terminology.md#shared-resource
+[t-structure]: terminology.md#structure
+[t-validation]: terminology.md#validation
+[TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
