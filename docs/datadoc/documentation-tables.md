@@ -213,6 +213,7 @@ With a profile, the `range=owl:Class` field of a keyword tells which values are 
 When documenting a knowledge base from multiple CSV (or YAML) tables that cross-reference each other's classes — for example, a `classes.csv` that defines domain-specific dataset types that are referenced as `hasInput`/`hasOutput` values in a `computations.csv` — you must explicitly enrich the shared context between parses.
 
 ### Why this matters
+The rules for when a relation becomes a restriction are described in [Restrictions].
 
 Tripper determines whether an object-property value should become an `owl:Restriction` (instead of a plain triple) by checking whether the referenced IRI is a known class in the current context.
 When two tables are parsed independently (even with the same `context` object), classes defined in the first table are **not** automatically visible to `infer_restriction_types()` when it processes the second table.
@@ -311,3 +312,4 @@ store(ts, dicts, context=context)
 [update_context()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.update_context
 [default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json
 [custom JSON-LD context]: custom-context.md
+[Restrictions]: classdoc.md#restrictions

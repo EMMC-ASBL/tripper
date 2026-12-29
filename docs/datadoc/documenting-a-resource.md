@@ -33,6 +33,7 @@ All approaches above can document both existing and abstract resources.
   This is the common case.
 - **Abstract resources** are things that do not exist (yet), like a general description of a task in a workflow or a type of dataset.
   They are documented as classes (`@type: owl:Class`), such that actual executions of the task can be documented as individuals of the class.
+  Their relations to other resources are stored as OWL restrictions (see [Restrictions]).
   See [Documenting abstract resources].
 
 In a profile, a keyword whose values are classes has `range=owl:Class` (see the [profile reference]), and a class is shown as a yellow oval in the [structure].
@@ -50,3 +51,4 @@ In a profile, a keyword whose values are classes has `range=owl:Class` (see the 
 [profile]: profiles.md
 [profile tutorial]: ../profile-tutorial.md
 [migration guide]: migration.md
+[Restrictions]: classdoc.md#restrictions
