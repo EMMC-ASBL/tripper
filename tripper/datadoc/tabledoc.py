@@ -218,7 +218,7 @@ class TableDoc:
             return ld["@graph"]
 
         # Parse column headers. Follow the syntax defined in
-        # https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
+        # https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/
         columns = [
             Column(head, context=self.context, strip=self.strip)
             for head in self.headers
@@ -381,7 +381,7 @@ class TableDoc:
 
         References:
         [tablestack]: https://github.com/MaterialsCommons/tablestack
-        [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
+        [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/
         """
         return TableDoc(
             headers=table.headers,
@@ -491,7 +491,7 @@ class TableDoc:
         Note:
             For situations in which multiple resources are involved,
             see [multi-table workflows]:
-            https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-workflows
+            https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-table-workflows
 
         References:
         [Dialects and Formatting Parameters]: https://docs.python.org/3/library/csv.html#dialects-and-formatting-parameters
@@ -575,10 +575,10 @@ class TableDoc:
     ) -> "TableDoc":
         """Parse an Excel file.
 
-        If `profile` is not given and the workbook has a `headers` sheet,
-        the profile is read from the `about`, `prefixes` and `headers`
-        sheets of the workbook.  The default `sheet` is then the first
-        sheet that is not one of these.
+        If `profile` is not given and the workbook has a `keywords`
+        sheet, the profile is read from the `profile_metadata`,
+        `prefixes` and `keywords` sheets of the workbook.  The default
+        `sheet` is then the first sheet that is not one of these.
 
         Arguments:
             excelfile: Name or URL of Excel file to parse, or a binary
@@ -631,7 +631,7 @@ class TableDoc:
                 data = excelfile.read()
             excelfile = io.BytesIO(data)
             sheetnames = _sheetnames(data)
-            if profile is None and "headers" in sheetnames:
+            if profile is None and "keywords" in sheetnames:
                 profile = Profile.from_excel(data)
             if sheet == 0 and any(s in PROFILE_SHEETS for s in sheetnames):
                 others = [s for s in sheetnames if s not in PROFILE_SHEETS]
@@ -747,7 +747,7 @@ class Column:
 
         Arguments:
             header: Column header. For the allowed syntax of the header label
-                `header`, see https://emmc-asbl.github.io/tripper/latest/datadoc/documenting-a-resource/#documenting-as-table
+                `header`, see https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/
             context: Optional context. Used for deriving datatype.
             strip: Whether to strip white spaces from `header`.
 

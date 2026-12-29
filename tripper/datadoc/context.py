@@ -10,10 +10,11 @@ from typing import TYPE_CHECKING
 
 from pyld import jsonld
 
-from tripper import OWL, RDF, RDFS, Namespace, Triplestore
+from tripper import OWL, RDF, RDFS, TIME, XSD, Namespace, Triplestore
 from tripper.datadoc.errors import InvalidContextError, PrefixMismatchError
 from tripper.datadoc.utils import asseq
 from tripper.errors import NamespaceError, NamespaceWarning
+from tripper.namespace import GEO
 from tripper.utils import (
     MATCH_IRI,
     MATCH_PREFIXED_IRI,
@@ -88,6 +89,34 @@ def get_context(
     if prefixes:
         context.add_prefixes(prefixes)
     return context
+
+
+# Datatypes, in addition to all IRIs in the XSD namespace, see
+# https://emmc-asbl.github.io/tripper/latest/datadoc/classdoc/#how-the-restriction-type-is-chosen
+DATATYPES = {
+    "@json",  # JSON-LD keyword for rdf:JSON
+    RDF.JSON,
+    RDF.HTML,
+    RDF.langString,
+    RDF.dirLangString,
+    RDF.XMLLiteral,
+    RDF.PlainLiteral,  # superseded by xsd:string and rdf:langString
+    OWL.real,
+    OWL.rational,
+    TIME.generalYear,
+    TIME.generalMonth,
+    TIME.generalDay,
+    GEO.wktLiteral,
+    GEO.gmlLiteral,
+}
+
+
+def is_datatype(iri: str) -> bool:
+    """Return whether `iri` is a recognised datatype.
+
+    These are all IRIs in the XSD namespace and the IRIs in `DATATYPES`.
+    """
+    return iri.startswith(str(XSD)) or iri in DATATYPES
 
 
 class Context:
@@ -535,7 +564,8 @@ class Context:
         return self.getdef(name).get("@type") == "@id"
 
     def is_data_property(self, name: str) -> bool:
-        """Returns whether `name` appears to be a data property."""
+        """Returns whether `name` appears to be a data property, i.e. if
+        its `@type` is a recognised datatype (see `is_datatype()`)."""
         if name not in self or (
             self.is_object_property(name)
             or self.is_annotation_property(name)
@@ -543,7 +573,11 @@ class Context:
         ):
             return False
         type = self.getdef(name).get("@type")
-        return bool(type) and type not in ("@id", RDFS.Class, OWL.Class)
+        if not isinstance(type, str):
+            return False
+        if not type.startswith("@"):
+            type = self.expand(type, strict=False)
+        return is_datatype(type)
 
     def is_annotation_property(self, name: str) -> bool:
         """Returns whether `name` appears to be an annotation property."""

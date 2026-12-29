@@ -5,7 +5,7 @@ import re
 from dataclasses import fields
 from typing import TYPE_CHECKING
 
-from tripper.datadoc.profile import Header
+from tripper.datadoc.profile import Keyword
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
@@ -16,7 +16,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
 #: The fields shown in overview tables
 OVERVIEW_FIELDS = (
-    "header",
+    "keyword",
     "description",
     "mapsTo",
     "range",
@@ -26,7 +26,7 @@ OVERVIEW_FIELDS = (
 
 #: Fields whose values are shown as code
 CODE_FIELDS = {
-    "header",
+    "keyword",
     "mapsTo",
     "range",
     "unit",
@@ -38,25 +38,24 @@ CODE_FIELDS = {
     "iri",
 }
 
-#: All fields, in the order of the `Header` dataclass
-ALL_FIELDS = tuple(f.name for f in fields(Header))
+#: All fields, in the order of the `Keyword` dataclass
+ALL_FIELDS = tuple(f.name for f in fields(Keyword))
 
 
 def title(profile: "Profile") -> str:
     """Return a title for the profile."""
-    return str(
-        profile.about.get("title") or profile.about.get("iri") or "Profile"
-    )
+    metadata = profile.profile_metadata
+    return str(metadata.get("title") or metadata.get("iri") or "Profile")
 
 
 def used_fields(profile: "Profile") -> "list[str]":
-    """Return the fields used by any header in the profile.
+    """Return the fields used by any keyword in the profile.
 
-    The fields `header`, `description` and `conformance` are always
-    included.  The fields are in the order of the `Header` dataclass.
+    The fields `keyword`, `description` and `conformance` are always
+    included.  The fields are in the order of the `Keyword` dataclass.
     """
-    used = {"header", "description", "conformance"}
-    for hdr in profile.headers.values():
+    used = {"keyword", "description", "conformance"}
+    for hdr in profile.keywords.values():
         used.update(hdr.asdict())
     return [name for name in ALL_FIELDS if name in used]
 
@@ -90,14 +89,14 @@ def html_cell(name: str, value: "Any") -> str:
 
 
 def anchor(name: str, seen: "dict[str, int]") -> str:
-    """Return a unique HTML id for the header `name`.
+    """Return a unique HTML id for the keyword `name`.
 
     Arguments:
-        name: The header.
+        name: The keyword.
         seen: Dict with already used ids.  Updated by this function.
     """
     slug = re.sub(r"[^a-z0-9]+", "-", name.replace("@", "at-").lower())
-    slug = "header-" + (slug.strip("-") or "x")
+    slug = "keyword-" + (slug.strip("-") or "x")
     n = seen.get(slug, 0)
     seen[slug] = n + 1
     return f"{slug}-{n}" if n else slug

@@ -1,13 +1,15 @@
-"""Profiles describing the headers of documentation tables.
+"""Profiles defining what is expected when documenting resources.
 
 A *profile* consists of:
 
-- *about*: metadata for the profile as keyword-value pairs
+- *profile_metadata*: metadata for the profile as key-value pairs
 - *prefixes*: a dict mapping prefixes to namespaces
-- *headers*: a description of each header that the profile supports
+- *keywords*: a description of each keyword used to document the
+  resources.  The headers of documentation tables refer to keywords.
 
-A profile can be stored as JSON or as an Excel workbook with the sheets
-`about`, `prefixes` and `headers`.
+A profile can be stored as JSON, as an Excel workbook with the sheets
+`profile_metadata`, `prefixes` and `keywords` or as a directory with
+CSV files with the same names.
 
 See https://github.com/EMMC-ASBL/tripper/issues/606 for the specification.
 """
@@ -102,10 +104,10 @@ DIMENSIONLESS = ("1", "-")
 _CONFORMANCE_LEVEL = {"optional": 0, "recommended": 1, "mandatory": 2}
 
 #: Names of the tables of a profile (Excel sheets or CSV files).
-PROFILE_SHEETS = ("about", "prefixes", "headers")
+PROFILE_SHEETS = ("profile_metadata", "prefixes", "keywords")
 
-#: Headers that are predefined and need not be described in a profile.
-PREDEFINED_HEADERS = ("@id", "@type")
+#: Keywords that are predefined and need not be described in a profile.
+PREDEFINED_KEYWORDS = ("@id", "@type")
 
 #: Datatypes outside the XSD namespace that are recognised in `range`
 #: without an ontology lookup.
@@ -117,7 +119,7 @@ RDF_DATATYPES = {
     str(RDF.XMLLiteral),
 }
 
-#: Special values of `emmoVersion` in *about*.
+#: Special values of `emmoVersion` in *profile_metadata*.
 EMMO_VERSION_SOURCES = ("registry", "triplestore")
 
 # URI schemes that look like prefixes, but are not
@@ -126,7 +128,7 @@ _URI_SCHEMES = {"urn", "mailto", "tag", "data", "file"}
 # Fields whose values are stripped when a profile is parsed.  Other
 # fields (e.g. `sep` and `pattern`) may have significant white-spaces.
 _STRIPPED_FIELDS = {
-    "header",
+    "keyword",
     "mapsTo",
     "range",
     "propertyType",
@@ -150,14 +152,15 @@ _VERSION_RE = re.compile(r"\d+(\.\d+)+([.+-][0-9A-Za-z.+-]*)?")
 
 
 @dataclass
-class Header:
-    """Description of a header in a documentation table.
+class Keyword:
+    """Description of a keyword used to document resources.
 
-    Corresponds to one row in the *headers* table of a profile.  The
-    attributes are the fields of the header.
+    Corresponds to one row in the *keywords* table of a profile.  The
+    attributes are the fields of the keyword.  A header in a
+    documentation table refers to a keyword.
     """
 
-    header: str
+    keyword: str
     description: Optional[str] = None
     usageNote: Optional[str] = None
     example: Optional[str] = None
@@ -229,7 +232,7 @@ class Header:
             - "literal": a (typed) literal
             - "quantity": a numerical value with a unit
         """
-        if self.header in PREDEFINED_HEADERS:
+        if self.keyword in PREDEFINED_KEYWORDS:
             return "iri"
         if self.unit is not None:
             return "quantity"
@@ -251,10 +254,10 @@ class Header:
         return {
             f.name: getattr(self, f.name)
             for f in fields(self)
-            if f.name == "header" or getattr(self, f.name) != f.default
+            if f.name == "keyword" or getattr(self, f.name) != f.default
         }
 
-    def with_options(self, options: dict) -> "Header":
+    def with_options(self, options: dict) -> "Keyword":
         """Return a copy with fields overridden by bracket options.
 
         Arguments:
@@ -272,7 +275,7 @@ class Header:
             if key not in BRACKET_OPTIONS:
                 raise ValidationError(
                     f"'{key}' is not allowed as bracket option in header "
-                    f"'{self.header}'. Allowed bracket options: "
+                    f"'{self.keyword}'. Allowed bracket options: "
                     f"{', '.join(BRACKET_OPTIONS)}"
                 )
             if key == "strip":
@@ -281,7 +284,7 @@ class Header:
                 if value not in CONFORMANCE_VALUES:
                     raise ValidationError(
                         f"invalid conformance in bracket options for header "
-                        f"'{self.header}': {value}"
+                        f"'{self.keyword}': {value}"
                     )
                 changes[key] = value
             elif key == "unit":
@@ -348,7 +351,7 @@ class Header:
             row: Row number in the documentation table.  Only used in
                 messages.
             header: The header as written in the documentation table.
-                Only used in messages.  Defaults to `self.header`.
+                Only used in messages.  Defaults to `self.keyword`.
 
         Returns:
             A list of values.  The values are:
@@ -362,7 +365,7 @@ class Header:
         """
         own_report = report is None
         rep = ValidationReport() if report is None else report
-        loc = {"header": header or self.header, "row": row}
+        loc = {"header": header or self.keyword, "row": row}
 
         result = []
         for value in self._values(cell, profile, rep, loc):
@@ -581,11 +584,11 @@ class ValidationReport:
 
 
 class Profile:
-    """A profile describing the headers of documentation tables.
+    """A profile defining what is expected when documenting resources.
 
     Arguments:
-        headers: Sequence of `Header` objects or dicts describing the
-            headers.  The dicts correspond to the rows of the *headers*
+        keywords: Sequence of `Keyword` objects or dicts describing the
+            keywords.  The dicts correspond to the rows of the *keywords*
             table.
         prefixes: Dict mapping prefixes to namespaces.  A namespace may
             be given as a string with its IRI, as a `tripper.Namespace`
@@ -598,7 +601,7 @@ class Profile:
             `"label_annotations=true&check=true"`, as in the `options`
             column of the prefixes table.  The key "iri" is accepted as
             an alias for "namespace".
-        about: Dict with metadata for the profile.
+        profile_metadata: Dict with metadata for the profile.
         units: Object used for resolving unit symbols, normally a
             `tripper.units.units.Units` instance.  If None, a `Units`
             instance is created when first needed.  If False, unit
@@ -611,13 +614,15 @@ class Profile:
 
     def __init__(
         self,
-        headers: "Optional[Sequence[Union[Header, dict]]]" = None,
+        keywords: "Optional[Sequence[Union[Keyword, dict]]]" = None,
         prefixes: "Optional[dict]" = None,
-        about: "Optional[dict]" = None,
+        profile_metadata: "Optional[dict]" = None,
         units: "Any" = None,
     ) -> None:
-        self.about: dict = dict(about) if about else {}
-        self.headers: dict[str, Header] = {}
+        self.profile_metadata: dict = (
+            dict(profile_metadata) if profile_metadata else {}
+        )
+        self.keywords: dict[str, Keyword] = {}
         self._rows: dict[str, int] = {}
         self._units = units
         self._unit_cache: dict[str, AttrDict] = {}
@@ -634,46 +639,53 @@ class Profile:
         self.prefix_options: dict[str, dict] = {}
         self._set_prefixes(prefixes or {}, errors)
 
-        for i, h in enumerate(headers or ()):
-            row = i + 2  # row 1 is the field names in the headers table
-            hdr = h if isinstance(h, Header) else _parse_row(h, row, errors)
+        for i, h in enumerate(keywords or ()):
+            row = i + 2  # row 1 is the field names in the keywords table
+            hdr = h if isinstance(h, Keyword) else _parse_row(h, row, errors)
             if hdr is None:
                 continue
-            if hdr.header in self.headers:
+            if hdr.keyword in self.keywords:
                 errors.append(
-                    f"headers row {row}: header '{hdr.header}' is already "
-                    f"described in row {self._rows[hdr.header]}"
+                    f"keywords row {row}: keyword '{hdr.keyword}' is already "
+                    f"described in row {self._rows[hdr.keyword]}"
                 )
                 continue
-            self.headers[hdr.header] = hdr
-            self._rows[hdr.header] = row
+            self.keywords[hdr.keyword] = hdr
+            self._rows[hdr.keyword] = row
         self._parse_errors = errors
         self.validate(check_units=False)
         if self.lookup_enabled:
             warnings.warn(
                 "lookup of vocabularies and ontologies is not implemented "
-                "yet. The `lookup` key in about is ignored.",
+                "yet. The `lookup` key in profile_metadata is ignored.",
                 ProfileWarning,
             )
 
     def __repr__(self) -> str:
-        name = self.about.get("title") or self.about.get("iri") or ""
-        return f"<Profile {name!r} with {len(self.headers)} headers>"
+        name = (
+            self.profile_metadata.get("title")
+            or self.profile_metadata.get("iri")
+            or ""
+        )
+        return f"<Profile {name!r} with {len(self.keywords)} keywords>"
 
     @property
     def emmo_version(self) -> str:
-        """The `emmoVersion` in *about*.
+        """The `emmoVersion` in *profile_metadata*.
 
         Either "registry", "triplestore" or an explicit EMMO version.
         Defaults to "registry".
         """
-        return _to_str(self.about.get("emmoVersion")).strip() or "registry"
+        return (
+            _to_str(self.profile_metadata.get("emmoVersion")).strip()
+            or "registry"
+        )
 
     @property
     def lookup_enabled(self) -> bool:
         """Whether lookup of vocabularies and ontologies is requested
-        with `lookup` in *about*."""
-        value = self.about.get("lookup")
+        with `lookup` in *profile_metadata*."""
+        value = self.profile_metadata.get("lookup")
         if value is None or value == "":
             return False
         try:
@@ -766,9 +778,12 @@ class Profile:
             ProfileError: If the profile is invalid.  All errors are listed.
         """
         errors = list(self._parse_errors)
-        errors.extend(f"about: {msg}" for msg in self._check_about())
-        for name, hdr in self.headers.items():
-            where = f"headers row {self._rows[name]} ('{name}')"
+        errors.extend(
+            f"profile_metadata: {msg}"
+            for msg in self._check_profile_metadata()
+        )
+        for name, hdr in self.keywords.items():
+            where = f"keywords row {self._rows[name]} ('{name}')"
             errors.extend(f"{where}: {msg}" for msg in self._check(hdr))
             if check_units and hdr.unit and hdr.unit != "1":
                 errors.extend(
@@ -783,11 +798,11 @@ class Profile:
                 "Invalid profile:\n" + "\n".join(f"  - {e}" for e in errors)
             )
 
-    def _check_about(self) -> "list[str]":
-        """Return a list of error messages for *about*."""
+    def _check_profile_metadata(self) -> "list[str]":
+        """Return a list of error messages for *profile_metadata*."""
         errors = []
         for key in ("iri", "versionIri"):
-            value = self.about.get(key)
+            value = self.profile_metadata.get(key)
             if value:
                 prefix = self._unknown_prefix(_to_str(value).strip())
                 if prefix:
@@ -800,7 +815,7 @@ class Profile:
                 f"invalid emmoVersion '{version}'. Should be one of: "
                 f"{', '.join(EMMO_VERSION_SOURCES)} or a version number"
             )
-        value = self.about.get("lookup")
+        value = self.profile_metadata.get("lookup")
         if value is not None and value != "":
             try:
                 _parse_bool(value, ProfileError)
@@ -808,12 +823,12 @@ class Profile:
                 errors.append(f"`lookup`: {exc}")
         return errors
 
-    def _check(self, hdr: Header) -> "list[str]":
-        """Return a list of error messages for header `hdr`."""
+    def _check(self, hdr: Keyword) -> "list[str]":
+        """Return a list of error messages for keyword `hdr`."""
         errors = []
 
-        if "[" in hdr.header or "]" in hdr.header:
-            errors.append("bracket options are not allowed in `header`")
+        if "[" in hdr.keyword or "]" in hdr.keyword:
+            errors.append("bracket options are not allowed in `keyword`")
         if hdr.conformance not in CONFORMANCE_VALUES:
             errors.append(
                 f"invalid conformance '{hdr.conformance}'. Should be one of: "
@@ -982,7 +997,7 @@ class Profile:
                 report.error(str(exc), value=unit, **loc)
             return unit
 
-    def _check_labels(self, hdr: Header) -> "list[str]":
+    def _check_labels(self, hdr: Keyword) -> "list[str]":
         """Return a list of error messages for labels in `mapsTo` and
         `range` of `hdr` that cannot be resolved."""
         errors = []
@@ -999,7 +1014,7 @@ class Profile:
                 )
         return errors
 
-    def _check_unit(self, hdr: Header) -> "list[str]":
+    def _check_unit(self, hdr: Keyword) -> "list[str]":
         """Return a list of error messages for the unit of `hdr`."""
         if self._get_units() is None or not hdr.unit:
             return []
@@ -1169,13 +1184,13 @@ class Profile:
     # ------------------------------------------------------------------
     # Headers
     # ------------------------------------------------------------------
-    def lookup(self, header: str) -> Header:
-        """Return the description of `header`.
+    def lookup(self, header: str) -> Keyword:
+        """Return the keyword that `header` refers to.
 
         Bracket options and labels are ignored.  For a nested header like
-        `distribution.title`, the most specific description is returned,
-        i.e. a path-qualified `distribution.title` row is preferred over a
-        `title` row.
+        `distribution.title`, the most specific keyword is returned,
+        i.e. a path-qualified `distribution.title` keyword is preferred
+        over a `title` keyword.
 
         A header that is not described in the profile, but is a full IRI
         or a CURIE with a known prefix, maps to that IRI and produces
@@ -1187,21 +1202,22 @@ class Profile:
         path = parse_header(header).path
         for i in range(len(path)):
             name = ".".join(path[i:])
-            if name in self.headers:
-                return self.headers[name]
+            if name in self.keywords:
+                return self.keywords[name]
         name = path[-1]
-        if name in PREDEFINED_HEADERS:
-            return Header(name)
+        if name in PREDEFINED_KEYWORDS:
+            return Keyword(name)
         if _is_full_iri(name) or (
             is_curie(name) and name.split(":", 1)[0] in self.get_prefixes()
         ):
-            return Header(name, mapsTo=self.expand(name), propertyType="data")
+            return Keyword(name, mapsTo=self.expand(name), propertyType="data")
         raise NoSuchHeaderError(
             f"header '{header}' is not described in the profile"
         )
 
-    def get_header(self, header: str) -> Header:
-        """Return the description of `header` with bracket options applied.
+    def get_keyword(self, header: str) -> Keyword:
+        """Return the keyword that `header` refers to, with the bracket
+        options of `header` applied.
 
         Raises:
             NoSuchHeaderError: If `header` is not described in the profile.
@@ -1229,9 +1245,9 @@ class Profile:
                 raised and warnings are emitted.
 
         Returns:
-            List of values.  See `Header.process()`.
+            List of values.  See `Keyword.process()`.
         """
-        hdr = self.get_header(header)
+        hdr = self.get_keyword(header)
         return hdr.process(
             cell, profile=self, report=report, row=row, header=header
         )
@@ -1333,18 +1349,18 @@ class Profile:
         """Return a JSON-LD context for documentation tables.
 
         The context has the prefixes of the profile and one term for each
-        header with a `mapsTo` field.  The term name is the `header`
-        field, so path-qualified headers (like "creator.name") give
+        keyword with a `mapsTo` field.  The term name is the `keyword`
+        field, so path-qualified keywords (like "creator.name") give
         dotted term names.
         """
         context: dict = {k: str(v) for k, v in self.prefixes.items()}
-        for name, hdr in self.headers.items():
-            if name in PREDEFINED_HEADERS or not hdr.mapsTo:
+        for name, hdr in self.keywords.items():
+            if name in PREDEFINED_KEYWORDS or not hdr.mapsTo:
                 continue
             context[name] = self._term(hdr)
         return context
 
-    def _term(self, hdr: Header) -> dict:
+    def _term(self, hdr: Keyword) -> dict:
         """Return the JSON-LD term definition for header `hdr`."""
         iri = self.resolve_iri(hdr.mapsTo)  # type: ignore[arg-type]
         term: dict = {"@reverse": iri} if hdr.inverse else {"@id": iri}
@@ -1373,14 +1389,14 @@ class Profile:
         "exactly n", "min n" and "max n".
         """
         restrictions = {}
-        for hdr in self.headers.values():
+        for hdr in self.keywords.values():
             if self._is_class_header(hdr) and hdr.mapsTo and not hdr.inverse:
                 restrictions[self.resolve_iri(hdr.mapsTo)] = _restriction_type(
                     hdr.restrictionType
                 )
         return {"*": restrictions} if restrictions else {}
 
-    def _is_class_header(self, hdr: Header) -> bool:
+    def _is_class_header(self, hdr: Keyword) -> bool:
         """Return whether the values of `hdr` are classes that should
         be related to with restrictions."""
         return (
@@ -1390,7 +1406,8 @@ class Profile:
         )
 
     def resolve_emmo_version(self, ts: "Optional[Triplestore]" = None) -> str:
-        """Return the EMMO version selected by `emmoVersion` in *about*.
+        """Return the EMMO version selected by `emmoVersion` in
+        *profile_metadata*.
 
         Arguments:
             ts: The triplestore that the RDF is written to.  Required if
@@ -1531,10 +1548,10 @@ class Profile:
 
         # Headers in the profile that are missing in the table.  Their
         # default and conformance apply to the documented resource.
-        present = {c.hdr.header for c in columns if not c.parents and c.hdr}
+        present = {c.hdr.keyword for c in columns if not c.parents and c.hdr}
         missing = [
             hdr
-            for name, hdr in self.headers.items()
+            for name, hdr in self.keywords.items()
             if "." not in name and name not in present
         ]
 
@@ -1629,20 +1646,20 @@ class Profile:
                 if (
                     values
                     and not hdr.mapsTo
-                    and hdr.header not in (PREDEFINED_HEADERS)
+                    and hdr.keyword not in (PREDEFINED_KEYWORDS)
                 ):
-                    rep.error("header has no mapsTo", header=hdr.header)
+                    rep.error("header has no mapsTo", header=hdr.keyword)
                     continue
                 for value in values:
                     if isinstance(value, Literal):
                         value = str(value)
                     else:  # IRI
                         value = self._resolve_value(
-                            value, rep, header=hdr.header, row=rownum
+                            value, rep, header=hdr.keyword, row=rownum
                         )
                         if self._is_class_header(hdr):
                             value = {"@id": value, "@type": "owl:Class"}
-                    _add(nodes[()], hdr.header, value)
+                    _add(nodes[()], hdr.keyword, value)
 
             # Insert the nested nodes into their parents.  Deepest first.
             for key in sorted(nodes, key=len, reverse=True):
@@ -1724,7 +1741,7 @@ class Profile:
                 return None
 
         try:
-            hdr = self.get_header(header)
+            hdr = self.get_keyword(header)
         except NoSuchHeaderError:
             if context is not None and leaf in context:
                 return _Column(
@@ -1737,7 +1754,7 @@ class Profile:
         except ValidationError as exc:
             report.error(str(exc), header=header)
             return None
-        if hdr.header not in PREDEFINED_HEADERS and not hdr.mapsTo:
+        if hdr.keyword not in PREDEFINED_KEYWORDS and not hdr.mapsTo:
             report.error("header has no mapsTo", header=header)
             return None
         if "unit" in parsed.options and hdr.unit not in (None, "1"):
@@ -1754,7 +1771,7 @@ class Profile:
             index,
             header,
             replace(hdr, conformance="optional"),
-            hdr.header,
+            hdr.keyword,
             parents,
             parsed.options,
             hdr.conformance,
@@ -1779,7 +1796,7 @@ class Profile:
             and self.expand(hdr.range) != str(OWL.Class)
         ):
             nodetype = self.resolve_iri(hdr.range)
-        return hdr.header, nodetype
+        return hdr.keyword, nodetype
 
     # ------------------------------------------------------------------
     # Serialisation
@@ -1787,7 +1804,7 @@ class Profile:
     def asdict(self) -> dict:
         """Return the profile as a JSON-serialisable dict."""
         return {
-            "about": dict(self.about),
+            "profile_metadata": dict(self.profile_metadata),
             "prefixes": {
                 prefix: (
                     {"namespace": str(ns), **self.prefix_options[prefix]}
@@ -1796,7 +1813,7 @@ class Profile:
                 )
                 for prefix, ns in self.prefixes.items()
             },
-            "headers": [h.asdict() for h in self.headers.values()],
+            "keywords": [h.asdict() for h in self.keywords.values()],
         }
 
     @classmethod
@@ -1805,15 +1822,15 @@ class Profile:
 
         A "@context" key is accepted and ignored.
         """
-        unknown = set(d) - {"@context", "about", "prefixes", "headers"}
+        unknown = set(d) - {"@context", *PROFILE_SHEETS}
         if unknown:
             raise ProfileError(
                 f"unknown keys in profile: {', '.join(sorted(unknown))}"
             )
         return cls(
-            headers=d.get("headers"),
+            keywords=d.get("keywords"),
             prefixes=d.get("prefixes"),
-            about=d.get("about"),
+            profile_metadata=d.get("profile_metadata"),
             units=units,
         )
 
@@ -1831,11 +1848,11 @@ class Profile:
 
         Arguments:
             source: File path, URL or prefixed IRI of the profile.  A CSV
-                profile is a directory with the files `about.csv`,
-                `prefixes.csv` and `headers.csv` (only `headers.csv` is
-                required).  It may also be given as the directory name
-                with a ".csv" extension, e.g. "density.csv" for the
-                directory "density".
+                profile is a directory with the files
+                `profile_metadata.csv`, `prefixes.csv` and `keywords.csv`
+                (only `keywords.csv` is required).  It may also be given
+                as the directory name with a ".csv" extension, e.g.
+                "density.csv" for the directory "density".
             format: Either "json", "excel" or "csv".  The default is to
                 infer the format from the file extension of `source`.  Local
                 directories and URLs ending with a slash are CSV.  Unknown
@@ -1889,8 +1906,8 @@ class Profile:
 
         Arguments:
             path: File to save to.  A CSV profile is saved as a directory
-                with the files `about.csv`, `prefixes.csv` and
-                `headers.csv`.  A ".csv" extension is removed from the
+                with the files `profile_metadata.csv`, `prefixes.csv` and
+                `keywords.csv`.  A ".csv" extension is removed from the
                 directory name.
             format: Either "json", "excel" or "csv".  The default is to
                 infer the format from the file extension of `path`.
@@ -1916,8 +1933,8 @@ class Profile:
     ) -> "Profile":
         """Create a profile from an Excel workbook.
 
-        The workbook must have a `headers` sheet and may have `about`
-        and `prefixes` sheets.  Other sheets are ignored.
+        The workbook must have a `keywords` sheet and may have
+        `profile_metadata` and `prefixes` sheets.  Other sheets are ignored.
 
         Arguments:
             source: Path to the Excel file, its content or a binary
@@ -1938,10 +1955,10 @@ class Profile:
         from openpyxl import load_workbook
 
         wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-        if "headers" not in wb.sheetnames:
-            raise ProfileError("Excel profile has no 'headers' sheet")
+        if "keywords" not in wb.sheetnames:
+            raise ProfileError("Excel profile has no 'keywords' sheet")
         tables = {
-            name: _read_rows(wb[name].iter_rows(values_only=True))
+            name: list(wb[name].iter_rows(values_only=True))
             for name in PROFILE_SHEETS
             if name in wb.sheetnames
         }
@@ -1977,18 +1994,18 @@ class Profile:
                 try:
                     data = _fetch(url, cache=cache, timeout=timeout)
                 except OSError:  # requests.RequestException is an OSError
-                    if name == "headers":
+                    if name == "keywords":
                         raise
-                    continue  # about and prefixes are optional
+                    continue  # profile_metadata and prefixes are optional
             else:
                 path = Path(location) / f"{name}.csv"
                 if not path.exists():
-                    if name == "headers":
+                    if name == "keywords":
                         raise ProfileError(f"CSV profile has no {path}")
                     continue
                 data = path.read_bytes()
             text = data.decode("utf-8-sig")
-            tables[name] = _read_rows(csv.reader(io.StringIO(text)))
+            tables[name] = list(csv.reader(io.StringIO(text)))
         return cls._from_tables(tables, units=units)
 
     @classmethod
@@ -1996,21 +2013,27 @@ class Profile:
         """Create a profile from tables.
 
         Arguments:
-            tables: Dict mapping the table names "about", "prefixes" and
-                "headers" to lists of dicts, one for each row, as returned
-                by `_read_rows()`.
+            tables: Dict mapping the table names "profile_metadata",
+                "prefixes" and "keywords" to lists of rows, as read from
+                a worksheet or a CSV file.  The *profile_metadata* table
+                has no header row.  Its rows are key-value pairs.  The
+                other tables have the column names in the first row.
             units: See the `units` argument of `Profile`.
         """
-        about = {}
-        for i, r in enumerate(tables.get("about", ())):
-            if "keyword" not in r:
+        profile_metadata = {}
+        for i, r in enumerate(tables.get("profile_metadata", ()), start=1):
+            values = [_to_str(v) for v in r]
+            if not any(v.strip() for v in values):
+                continue
+            key = values[0].strip()
+            if not key or any(v.strip() for v in values[2:]):
                 raise ProfileError(
-                    f"about row {i + 2}: missing 'keyword' column"
+                    f"profile_metadata row {i}: expected a key and a value"
                 )
-            about[_to_str(r["keyword"]).strip()] = _to_str(r.get("value"))
+            profile_metadata[key] = values[1] if len(values) > 1 else ""
 
         prefixes = {}
-        for i, r in enumerate(tables.get("prefixes", ())):
+        for i, r in enumerate(_read_rows(tables.get("prefixes", ()))):
             if "prefix" not in r or "namespace" not in r:
                 raise ProfileError(
                     f"prefixes row {i + 2}: both 'prefix' and "
@@ -2025,9 +2048,9 @@ class Profile:
             )
 
         return cls(
-            headers=tables.get("headers", ()),
+            keywords=_read_rows(tables.get("keywords", ())),
             prefixes=prefixes,
-            about=about,
+            profile_metadata=profile_metadata,
             units=units,
         )
 
@@ -2058,22 +2081,23 @@ class Profile:
         """Return the profile as tables.
 
         Returns:
-            Dict mapping the table names "about", "prefixes" and "headers"
-            to lists of rows.  The first row holds the column names.
+            Dict mapping the table names "profile_metadata", "prefixes"
+            and "keywords" to lists of rows.  The *profile_metadata*
+            table has no header row.  Its rows are key-value pairs.  For
+            the other tables the first row holds the column names.
         """
-        rows = [h.asdict() for h in self.headers.values()]
+        rows = [h.asdict() for h in self.keywords.values()]
         names = [
-            f.name for f in fields(Header) if any(f.name in r for r in rows)
+            f.name for f in fields(Keyword) if any(f.name in r for r in rows)
         ]
-        if "header" not in names:
-            names.insert(0, "header")
+        if "keyword" not in names:
+            names.insert(0, "keyword")
         return {
-            "about": [
-                ["keyword", "value"],
-                *([k, v] for k, v in self.about.items()),
+            "profile_metadata": [
+                [k, v] for k, v in self.profile_metadata.items()
             ],
             "prefixes": self._prefixes_table(),
-            "headers": [
+            "keywords": [
                 names,
                 *([_excel_value(r.get(n)) for n in names] for r in rows),
             ],
@@ -2099,7 +2123,8 @@ class Profile:
         ]
 
     def write_sheets(self, wb: "Any") -> None:
-        """Add the sheets `about`, `prefixes` and `headers` to `wb`.
+        """Add the sheets `profile_metadata`, `prefixes` and `keywords` to
+        `wb`.
 
         Arguments:
             wb: An openpyxl workbook.
@@ -2228,7 +2253,7 @@ class _Column(NamedTuple):
 
     col: int  # index of the column
     header: str  # the header as written in the table
-    hdr: "Optional[Header]"  # None if the header is only in the context
+    hdr: "Optional[Keyword]"  # None if the header is only in the context
     key: str  # key in the JSON-LD dict
     parents: tuple  # ((name, label), ...) of the node it belongs to
     options: dict  # bracket options
@@ -2289,14 +2314,14 @@ def _restriction_type(restriction_type: str) -> str:
     return f"exactly {rtype}" if rtype.isdigit() else rtype
 
 
-def _parse_row(d: dict, row: int, errors: "list[str]") -> "Optional[Header]":
-    """Create a Header from a row in the headers table.
+def _parse_row(d: dict, row: int, errors: "list[str]") -> "Optional[Keyword]":
+    """Create a Keyword from a row in the keywords table.
 
     Errors are appended to `errors`.  Returns None if the row cannot be
     parsed.
     """
-    where = f"headers row {row}"
-    names = {f.name: f for f in fields(Header)}
+    where = f"keywords row {row}"
+    names = {f.name: f for f in fields(Keyword)}
     kwargs: dict[str, Any] = {}
     ok = True
     for key, value in d.items():
@@ -2335,10 +2360,10 @@ def _parse_row(d: dict, row: int, errors: "list[str]") -> "Optional[Header]":
                 continue
             kwargs[key] = _normalise_unit(s) if key == "unit" else s
 
-    if not kwargs.get("header"):
-        errors.append(f"{where}: missing 'header' field")
+    if not kwargs.get("keyword"):
+        errors.append(f"{where}: missing 'keyword' field")
         return None
-    return Header(**kwargs) if ok else None
+    return Keyword(**kwargs) if ok else None
 
 
 def _parse_bool(value: "Any", exc_class: type) -> bool:

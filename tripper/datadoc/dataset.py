@@ -674,7 +674,7 @@ def update_context(
     Note:
         For situations in which multiple resources are involved,
         see [multi-table workflows]:
-        https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-workflows
+        https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-table-workflows
     """
     subclassof = (RDFS.subClassOf, "rdfs:subClassOf", "subClassOf")
 
@@ -768,7 +768,7 @@ def infer_restriction_types(
     Note:
         For situations in which multiple resources are involved,
         see [multi-table workflows]:
-        https://emmc-asbl.github.io/tripper/latest/datadoc/customisation/#multi-table-workflows
+        https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-table-workflows
 
     """
 

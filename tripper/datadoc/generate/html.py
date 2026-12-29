@@ -1,7 +1,7 @@
 """Generate a standalone HTML page documenting a profile.
 
-The page shows the *about* metadata, the prefixes and all fields of all
-headers in one wide table.  It has no external dependencies.
+The page shows the *profile_metadata*, the prefixes and all fields of
+all keywords in one wide table.  It has no external dependencies.
 """
 
 import html
@@ -37,9 +37,9 @@ tr.mandatory td:first-child { font-weight: bold; }
 def generate_html(profile: "Profile") -> str:
     """Return a standalone HTML page documenting `profile`.
 
-    All fields that are used by any header are shown as columns in one
-    wide table.  Each row has an id, so that a header can be linked to
-    as `page.html#header-<name>`.
+    All fields that are used by any keyword are shown as columns in one
+    wide table.  Each row has an id, so that a keyword can be linked to
+    as `page.html#keyword-<name>`.
 
     Arguments:
         profile: The profile to document.
@@ -60,10 +60,12 @@ def generate_html(profile: "Profile") -> str:
         f"<h1>{name}</h1>",
     ]
 
-    about = {k: v for k, v in profile.about.items() if k != "title"}
-    if about:
+    metadata = {
+        k: v for k, v in profile.profile_metadata.items() if k != "title"
+    }
+    if metadata:
         out.append("<table>")
-        for key, value in about.items():
+        for key, value in metadata.items():
             out.append(
                 f"<tr><th>{html.escape(str(key))}</th>"
                 f"<td>{html_cell('', value)}</td></tr>"
@@ -82,16 +84,16 @@ def generate_html(profile: "Profile") -> str:
 
     names = used_fields(profile)
     seen: dict[str, int] = {}
-    out += ["<h2>Headers</h2>", '<div class="wide">', "<table>"]
+    out += ["<h2>Keywords</h2>", '<div class="wide">', "<table>"]
     out.append("<tr>" + "".join(f"<th>{n}</th>" for n in names) + "</tr>")
-    for header, hdr in profile.headers.items():
+    for keyword, hdr in profile.keywords.items():
         d = hdr.asdict()
         d["conformance"] = hdr.conformance
         cells = "".join(
             f'<td class="{n}">{html_cell(n, d.get(n))}</td>' for n in names
         )
         out.append(
-            f'<tr id="{anchor(header, seen)}" class="{hdr.conformance}">'
+            f'<tr id="{anchor(keyword, seen)}" class="{hdr.conformance}">'
             f"{cells}</tr>"
         )
     out += ["</table>", "</div>", "</body>", "</html>"]
