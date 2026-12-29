@@ -34,6 +34,7 @@ extra:
 
 extra_css:
   - css/reference.css
+  - css/extra.css
 
 markdown_extensions:
   - admonition

@@ -16,9 +16,10 @@ This page defines the terms used in the documentation of profiles and documentat
   It refers to a keyword, or to a dotted path of keywords, and may have labels and bracket options.
 - **keyword**: A term used to document resources, e.g. `creator` or `density`.
   It is described by a row in the *keywords* table, which tells how it maps to RDF and what values it accepts.
-- **keywords**: The table describing the keywords of a profile, one keyword per row.
+- **keywords table**: The table describing the keywords of a profile, one keyword per row.
 - **label**: A string in brackets after a name in a header (e.g. `1` in `@type[1]` and `a` in `creator[a].name`).
   It makes headers unique and tells which nested headers belong to the same node.
+- **nested header**: A header combining multiple keywords separated by dots. See [nested headers].
 - **prefixes**: Prefix-namespace pairs used in the profile.
 - **profile**: A single source of truth defining what is expected when documenting resources of various types.
   It consists of *profile_metadata*, *prefixes*, *keywords* and *structure*.
@@ -27,3 +28,6 @@ This page defines the terms used in the documentation of profiles and documentat
 - **structure**: Defines the types of documented resources and how they relate to each other (not implemented yet).
 - **validation**: The whole process of validating a profile, or a documentation table against a profile.
   It runs all checks and reports all problems together.
+
+
+[nested headers]: documenting-a-resource.md#nested-headers

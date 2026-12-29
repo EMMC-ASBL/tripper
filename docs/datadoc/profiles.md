@@ -10,9 +10,10 @@ A *profile* is a single source of truth defining what is expected when documenti
 
 Profiles enable validation, by checking that required annotations or properties are present and that values are valid for each relation.
 
-![Working with a profile](../figs/profile-workflow.svg)
 
-_**Figure**: A typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with [TableDoc]._
+<a id="workflow-figure"></a>
+![Working with a profile](../figs/profile-workflow.svg)
+_**Workflow figure**: A typical workflow, where a profile is used to (1) generate an Excel template for documentation tables, (2) validate the filled-out tables and (3) populate a knowledge graph from them with [TableDoc]._
 
 
 > [!NOTE]
@@ -52,7 +53,7 @@ Other keys are allowed, but are not interpreted by tripper.
 | lookup      | Whether to look up vocabularies and ontologies, e.g. for a default `propertyType` or `description`. Not implemented yet. | false                |
 
 ### Prefixes
-The prefixes maps a prefix to an namespace. They allow writing IRIs in compact form, like `emmo:Atom` instead of `https://w3id.org/emmo#Atom`.
+The prefixes map prefixes to namespaces. They allow writing IRIs in compact form, like `emmo:Atom` instead of `https://w3id.org/emmo#Atom`.
 
 In Python *prefixes* are represented as a dict mapping prefix strings to [tripper.Namespace] objects.
 
@@ -102,7 +103,7 @@ Defines the keywords used to document the resources. When the resource is docume
 
 In Python, *keywords* are represented as a sequence of [Keyword] objects that have the *fields* listed in the table below as attributes.
 
-The *keywords* can also be  represented as a table where each row defines a keyword.
+The *keywords* can also be represented as a table where each row defines a keyword.
 Such a table has one row per keyword.
 The columns are the *fields* of a keyword.
 A row does not need to specify all fields.
@@ -116,9 +117,9 @@ A row does not need to specify all fields.
 | mapsTo          | IRI of the property that this keyword maps to. Corresponds to `@id` in JSON-LD.                                                            |          |
 | range           | What the cell value is (see [Range](#range)). If not given, the value is an IRI.                                                           |          |
 | inverse         | Whether `mapsTo` refers to the inverse property. Corresponds to `@reverse` in JSON-LD.                                                     | false    |
-| propertyType    | "object", "data" or "annotation". See [propertyType](#propertyType).                                                                       |          |
+| propertyType    | "object", "data" or "annotation". See [propertyType](#property-type).                                                                      |          |
 | restrictionType | The type of restriction created when `range=owl:Class`: "some", "only", "value", a number `n` (exact cardinality), "min `n`" or "max `n`". | some     |
-| conformance     | "mandatory", "recommended" or "optional". A missing value for a mandatory keyword is an error and for a recommended keyword a warning.     | optional |
+| conformance     | "mandatory", "recommended" or "optional". A missing value for a mandatory keyword is an error and for a recommended keyword a warning.<br>**Note**: Conformance is seldom given in a *keywords table*, but may occur in [bracket options]. | optional |
 | unit            | A unit symbol (e.g. `h`, `°C`) or an IRI to an EMMO, QUDT or OM unit. `1`, `-` or `emmo:UnitOne` means dimensionless.                      |          |
 | sep             | If given, the cell is multivalued and is split with this separator.                                                                        |          |
 | maxCount        | Maximum number of values. Checked after splitting.                                                                                         |          |
@@ -131,9 +132,6 @@ A row does not need to specify all fields.
 
 The keywords `@id` and `@type` are predefined and need no row.
 Add a row for them only to set fields like `conformance` or `default`.
-
-A dotted path in the `keyword` field is reserved for *path-qualified keywords*, e.g. a `creator.name` row that overrides the `name` row for creators (see [Nested headers]).
-The most specific match wins.
 
 <a id="range"></a>
 **Range**
@@ -148,7 +146,7 @@ The `range` field tells what the cell value is:
   The value becomes a quantity node with the numerical value and the unit.
   The datatype of the numerical value is given by the quantity convention (`xsd:double` for EMMO).
 
-<a id="propertyType"></a>
+<a id="property-type"></a>
 **propertyType**
 
 If `propertyType` is not given, it defaults to "data" if `range` is a language tag, a datatype in the XSD namespace, `rdfs:Literal` or one of `rdf:langString`, `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.
@@ -167,11 +165,13 @@ So while *keywords* tell what a keyword means and which values it accepts, the *
 > [!NOTE]
 > The structure is not implemented yet (see [issue #621]).
 > Until then, the conformance is given with the `conformance` field of the keywords.
+>
+> A graphical [structure editor] is planned.
+> It reads and writes structures as Mermaid diagrams, tables and JSON.
 
 The structure may be represented as a graph with different types of resources as nodes and the relations as directed edges.
-As an example, consider a measurement with a substance as input and a dataset as output, where the dataset has a distribution.
-The measurement is done with a specialised characterisation technique.
 
+<a id="measurement-example-figure"></a>
 ```mermaid
 ---
 config:
@@ -185,7 +185,7 @@ flowchart LR
   measurements[emmo:Measurement<br>- date]
   substances[emmo:Substance<br>- title]
   datasets[emmo:Dataset<br>- title<br>- releaseDate]
-  techniques([chameo:CharacterisationTechnique<br>- elucidation])
+  Techniques([chameo:CharacterisationTechnique<br>- elucidation])
   _:technique[ ]
   _:distribution[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
 
@@ -193,101 +193,130 @@ flowchart LR
   measurements --hasOutput--> datasets
   measurements -.technique.-> _:technique
   datasets --distribution--> _:distribution
-  _:technique --a--> techniques
+  _:technique --a--> Techniques
 
-classDef cls fill:#d99b26,stroke:#aaaa66
-classDef indv fill:#804691,stroke:#6f3e6b,color:#ffffff
+classDef cls fill:#E6B800,stroke:#997a00
+classDef indv fill:#9467bd,stroke:#6f3e6b,color:#ffffff
 classDef bnode fill:#f8f8f8,stroke:#c0c0c0
-classDef sharedindv fill:#804691,stroke:#6f3e6b,color:#ffffff
+classDef sharedIndv fill:#E4D4F2,stroke:#9467bd
 
-class techniques cls
-class measurements,substances,datasets indv
+class Techniques cls
+class measurements,datasets indv
 class _:technique,_:distribution bnode
+class substances sharedIndv
 ```
+_**Measurement example figure**: A measurement with a substance as input and a dataset as output, where the dataset has a distribution.
+The measurement is performed using a specialised characterisation technique._
 
-The structure graph may have the following types of nodes:
+> [!IMPORTANT]
+> The underlying [mermaid code] for the graph labels the non-blank nodes (e.g. "measurements", "substances", "datasets" and "Techniques" in the above figure).
+> These labels are the names of the documentation tables that document the resources of the node.
 
-- **Individuals** (🟣lilac boxes) of a class, e.g. `emmo:Measurement`.
+The **nodes** in a structure graph may have the following types:
+
+- **Individuals** (🟣purple boxes) of a class, e.g. `emmo:Measurement`.
   The box has the class IRI as label with data/annotation properties as bullet points below, e.g. `title` for `emmo:Substance`.
-- **Classes** (🟠orange oval). The oval has the IRI of the parent class as label and annotation properties as bullet points below.
-- **Blank nodes** (⚪gray boxes) are unnamed resources. Like *individuals*, they have the class IRI as label with data/annotation properties as bullet points below.
+- **Classes** (🟡yellow ovals). The oval has the IRI of the parent class as label and annotation properties as bullet points below.
+- **Blank nodes** (⚪gray boxes) are unnamed resources.
+  They may be empty, or, like *individuals*, have the class IRI as label with data/annotation properties as bullet points below.
   In the example above, the value of `technique` is a blank node of a subclass of `chameo:CharacterisationTechnique`.
 
-A resource may be *shared*, i.e. assumed to already exist in the knowledge graph (or just maintained outside the current scope), like a standard or an instrument documented elsewhere.
+A resource may be *shared*, which means that it is documented outside the current scope.
 Such resources are referred to, but not documented again.
-In a diagram they are drawn with a paler colour.
+In the graph representation, this is marked by drawing the node in a paler colour (like the instances of `emmo:Substance` in the above graph).
 
-The edges represent **object properties**.
-The *conformance* in the structure applies to resources of the given type and overrides the `conformance` field of the keyword.
-Keywords not listed for a type are optional for resources of that type.
+The **edges** in a structure graph represent *object properties*.
 
-The conformance is shown as follows:
+*Conformance* may be specified for all properties, and overrides the `conformance` field of the keyword (but not bracket options).
+In the graph representation the *conformance* is specified as follows:
 
-| Conformance | Relations                      | Properties                     |
-|-------------|--------------------------------|--------------------------------|
-| mandatory   | solid arrow                    | written normally               |
-| recommended | dotted arrow                   | with a final `*`               |
-| optional    | not shown, or with a final `?` | not shown, or with a final `?` |
+| Conformance | Object properties               | Data/annotation properties      |
+|-------------|---------------------------------|---------------------------------|
+| mandatory   | solid arrow                     | written normally                |
+| recommended | dotted arrow                    | with a final `*`                |
+| optional    | not shown (or with a final `?`) | not shown (or with a final `?`) |
 
-A graphical [structure editor] is planned.
-It reads and writes structures as Mermaid diagrams, tables and JSON.
 
 **Table representation**
 
-In a table, each row is a triple, with the columns:
+The *structure* may also be represented as an N-Triples-like table with four columns:
 
-| Column    | Description                                                                                                            |
-|-----------|------------------------------------------------------------------------------------------------------------------------|
-| subject   | The type of resource, as a class IRI or CURIE, or a blank node written as `_:` followed by a name, e.g. `_:technique`. |
-| predicate | A keyword. `a` relates a blank node to its class.                                                                      |
-| object    | For relations: the type of the related resource, or a blank node. Empty for data and annotation properties.            |
-| options   | Optional `key=value` pairs separated by `&`, as in the `options` column of the [prefixes].                             |
+- **subject**: Label for a resource type or a blank node (prefixed with `_:`, e.g. `_:technique`).
+  The labels refer to documentation tables.
+- **predicate**: A keyword. `a` relates a subject to its class and `subClassOf` relates a class to its superclass.
+- **object**: Label or blank node for object properties.
+  Empty for data and annotation properties.
+  For `a` rows, the object is a class IRI (e.g. `emmo:Measurement`) or the label of a class node (e.g. `Techniques`).
+- **options**: Optional `key=value` pairs separated by `&`, as in the `options` column of the [prefixes].
+  The following options are recognised:
 
-The example above is represented as:
+    - *conformance*: "mandatory", "recommended" or "optional". Default: mandatory
+    - *shared*: `true` if the subject is a shared resource. Given on the `a` row. Default: false
 
-| subject          | predicate    | object                           | options                 |
-|------------------|--------------|----------------------------------|-------------------------|
-| emmo:Measurement | date         |                                  |                         |
-| emmo:Measurement | technique    | _:technique                      | conformance=recommended |
-| emmo:Measurement | hasInput     | emmo:Substance                   |                         |
-| emmo:Measurement | hasOutput    | emmo:Dataset                     |                         |
-| emmo:Substance   | title        |                                  |                         |
-| _:technique      | a            | chameo:CharacterisationTechnique |                         |
-| emmo:Dataset     | title        |                                  |                         |
-| emmo:Dataset     | releaseDate  |                                  |                         |
-| emmo:Dataset     | distribution | _:distribution                   |                         |
-| _:distribution   | a            | dcat:Distribution                |                         |
-| _:distribution   | downloadURL  |                                  |                         |
-| _:distribution   | accessURL    |                                  | conformance=recommended |
-| _:distribution   | mediaType    |                                  |                         |
+Classes must have a `subClassOf` predicate.
 
-The following options are recognised:
+The [measurement example] above is represented as:
 
-| Option      | Description                                                                                                  | Default   |
-|-------------|--------------------------------------------------------------------------------------------------------------|-----------|
-| conformance | "mandatory", "recommended" or "optional".                                                                    | mandatory |
-| shared      | `true` if the subject is a shared resource. Given in a row with empty predicate and object.                  | false     |
-| class       | `true` if the subject is a class rather than a type of resource. Only needed if it is not the object of `a`. | false     |
+| subject        | predicate    | object                           | options                 |
+|----------------|--------------|----------------------------------|-------------------------|
+| measurements   | a            | emmo:Measurement                 |                         |
+| measurements   | date         |                                  |                         |
+| measurements   | hasInput     | substances                       |                         |
+| measurements   | hasOutput    | datasets                         |                         |
+| measurements   | technique    | _:technique                      | conformance=recommended |
+| substances     | a            | emmo:Substance                   | shared=true             |
+| substances     | title        |                                  |                         |
+| datasets       | a            | emmo:Dataset                     |                         |
+| datasets       | title        |                                  |                         |
+| datasets       | releaseDate  |                                  |                         |
+| datasets       | distribution | _:distribution                   |                         |
+| Techniques     | subClassOf   | chameo:CharacterisationTechnique |                         |
+| Techniques     | elucidation  |                                  |                         |
+| _:distribution | a            | dcat:Distribution                |                         |
+| _:distribution | downloadURL  |                                  |                         |
+| _:distribution | accessURL    |                                  | conformance=recommended |
+| _:distribution | mediaType    |                                  |                         |
+| _:technique    | a            | Techniques                       |                         |
 
-Note that the default conformance is "mandatory", since listing a keyword in the structure means that it is expected.
+
 
 **JSON representation**
 
-In JSON, the structure is a list of objects with the keys `subject`, `predicate` and `object`, and the options as additional keys:
+In JSON, the structure is a list of objects with the keys `subject`, `predicate` and `object`, and the options as additional keys.
+The `object` key is left out for data and annotation properties.
+The [measurement example] above is represented as:
 
 ```json
 "structure": [
-  {"subject": "emmo:Measurement", "predicate": "hasInput", "object": "emmo:Substance"},
-  {"subject": "emmo:Measurement", "predicate": "technique", "object": "_:technique", "conformance": "recommended"},
-  {"subject": "dcat:Distribution", "predicate": "accessURL", "conformance": "recommended"}
+  {"subject": "measurements", "predicate": "a", "object": "emmo:Measurement"},
+  {"subject": "measurements", "predicate": "date"},
+  {"subject": "measurements", "predicate": "hasInput", "object": "substances"},
+  {"subject": "measurements", "predicate": "hasOutput", "object": "datasets"},
+  {"subject": "measurements", "predicate": "technique", "object": "_:technique", "conformance": "recommended"},
+  {"subject": "substances", "predicate": "a", "object": "emmo:Substance", "shared": true},
+  {"subject": "substances", "predicate": "title"},
+  {"subject": "datasets", "predicate": "a", "object": "emmo:Dataset"},
+  {"subject": "datasets", "predicate": "title"},
+  {"subject": "datasets", "predicate": "releaseDate"},
+  {"subject": "datasets", "predicate": "distribution", "object": "_:distribution"},
+  {"subject": "Techniques", "predicate": "subClassOf", "object": "chameo:CharacterisationTechnique"},
+  {"subject": "Techniques", "predicate": "elucidation"},
+  {"subject": "_:distribution", "predicate": "a", "object": "dcat:Distribution"},
+  {"subject": "_:distribution", "predicate": "downloadURL"},
+  {"subject": "_:distribution", "predicate": "accessURL", "conformance": "recommended"},
+  {"subject": "_:distribution", "predicate": "mediaType"},
+  {"subject": "_:technique", "predicate": "a", "object": "Techniques"}
 ]
 ```
 
 **Use of the structure**
 
-- **Validation**: Each resource in a documentation table is checked against the structure for its `@type`, and the related resources must have the expected types.
-- **SHACL**: Each type of resource gives a node shape with `sh:targetClass`, and each relation a property shape with `sh:class`.
-- **Documentation templates**: One template table per type of resource, with the keywords of that type as headers.
+- **Validation**: Each documentation table is checked against the node with the same label.
+  Its resources must be of the class given by the `a` row (or a subclass, for class nodes), have the expected properties, and the related resources must be documented in the tables of the related nodes, or be of the expected class.
+- **SHACL**: Each label gives a node shape, and each relation a property shape with `sh:class` (and `sh:node` for blank nodes).
+  If several labels have the same class (e.g. both input and output substances), they cannot all target the class with `sh:targetClass`, and must instead be targeted via their relations (`sh:targetObjectsOf`).
+- **Documentation templates**: One template table per label (blank nodes and shared resources excluded), named by the label and with the keywords of that node as headers.
+  Blank nodes are included as [nested headers] in the table of the node referring to them, e.g. `distribution.downloadURL` in the *datasets* table.
 - **Documentation**: The structure is shown as a Mermaid diagram.
 
 
@@ -395,7 +424,7 @@ The fields are mapped as follows:
 | `pattern`, `regex`        | `sh:pattern`                                                                                 |
 | `choices`                 | `sh:in`                                                                                      |
 | `range`                   | `sh:datatype` for datatypes, `sh:languageIn` for language tags and `sh:class` for quantities |
-| path-qualified keywords   | `sh:node` with a shape for the nested resource                                               |
+| nested header             | `sh:node` with a shape for the nested resource                                               |
 
 Keywords with `range=owl:Class` are left out, since their values are written as OWL restrictions.
 
@@ -459,16 +488,17 @@ If both `pattern` and `regex` are given, the value must match both.
 
 
 ### Colour codes
+Colour codes used in the graphical representation of structures.
 
-| Resource type       | copilot   | Standard  | Shared    |
-|---------------------|-----------|-----------|-----------|
-| Class               | `#E6B800` | `#d99b26` | `#FFF2A8` |
-| Individual          | `#9467bd` | `#804691` | `#E4D4F2` |
-| Blank node          | `#929292` | `#f8f8f8` | `#E5E5E5` |
-| Object property     | `#1F77B4` | `#1F77B4` | `#C5E3F6` |
-| Data property       | `#2CA02C` | `#2CA02C` | `#C9EDC9` |
-| Annotation property | `#FF7F0E` | `#FF7F0E` | `#FFE0BD` |
-| Datatype            | `#17BECF` | `#17BECF` | `#C5F1F5` |
+| Resource type       | Emoji        | Dark HEX                                                               | Original HEX                                                           | Bright HEX                                                             |
+|---------------------|--------------|------------------------------------------------------------------------|------------------------------------------------------------------------|------------------------------------------------------------------------|
+| Class               | 🟡 `U+1F7E1` | <span class="colour-swatch" style="--swatch:#997A00"></span> `#997A00` | <span class="colour-swatch" style="--swatch:#E6B800"></span> `#E6B800` | <span class="colour-swatch" style="--swatch:#FFF2A8"></span> `#FFF2A8` |
+| Individual          | 🟣 `U+1F7E3` | <span class="colour-swatch" style="--swatch:#634580"></span> `#634580` | <span class="colour-swatch" style="--swatch:#9467BD"></span> `#9467BD` | <span class="colour-swatch" style="--swatch:#E4D4F2"></span> `#E4D4F2` |
+| Blank node          | ⚪ `U+26AA`  | <span class="colour-swatch" style="--swatch:#C0C0C0"></span> `#C0C0C0` | <span class="colour-swatch" style="--swatch:#F8F8F8"></span> `#F8F8F8` |                                                                        |
+| Object property     | 🔵 `U+1F535` | <span class="colour-swatch" style="--swatch:#145078"></span> `#145078` | <span class="colour-swatch" style="--swatch:#1F77B4"></span> `#1F77B4` | <span class="colour-swatch" style="--swatch:#C5E3F6"></span> `#C5E3F6` |
+| Data property       | 🟢 `U+1F7E2` | <span class="colour-swatch" style="--swatch:#1D6B1D"></span> `#1D6B1D` | <span class="colour-swatch" style="--swatch:#2CA02C"></span> `#2CA02C` | <span class="colour-swatch" style="--swatch:#C9EDC9"></span> `#C9EDC9` |
+| Annotation property | 🟠 `U+1F7E0` | <span class="colour-swatch" style="--swatch:#A65300"></span> `#A65300` | <span class="colour-swatch" style="--swatch:#FF7F0E"></span> `#FF7F0E` | <span class="colour-swatch" style="--swatch:#FFE0BD"></span> `#FFE0BD` |
+| Datatype            | 🔴 `U+1F534` | <span class="colour-swatch" style="--swatch:#701C1C"></span> `#701C1C` | <span class="colour-swatch" style="--swatch:#A52A2A"></span> `#A52A2A` | <span class="colour-swatch" style="--swatch:#F2CCCC"></span> `#F2CCCC` |
 
 
 
@@ -478,23 +508,21 @@ If both `pattern` and `regex` are given, the value must match both.
 [prefixes]: #prefixes
 [keywords]: #keywords
 [structure]: #structure
-[Structure]: #structure
-[structure editor]: https://github.com/EMMC-ASBL/tripper/issues/622
+[measurement example]: #measurement-example-figure
 [Representing a profile]: #representing-a-profile
+[mermaid code]: measurement-example.md
 [Profile]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile
 [profile tutorial]: ../profile-tutorial.md
 [profile Python tutorial]: ../profile-python-tutorial.md
+[bracket options]: documenting-a-resource.md#bracket-options
 [Nested headers]: documenting-a-resource.md#nested-headers
 [TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc
-[store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
 [Keyword]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Keyword
 [Profile.load()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
 [Profile.save()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.save
 [Profile.validate()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.validate
 [Profile.get_context()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_context
-[Profile.get_restrictions()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_restrictions
-[Profile.table_to_dicts()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.table_to_dicts
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
 [issue #621]: https://github.com/EMMC-ASBL/tripper/issues/621
 [datadoc]: ../tools/datadoc.md
@@ -505,3 +533,4 @@ If both `pattern` and `regex` are given, the value must match both.
 [generate_shacl()]: ../api_reference/datadoc/generate/shacl.md#tripper.datadoc.generate.shacl.generate_shacl
 [generate_context()]: ../api_reference/datadoc/generate/context.md#tripper.datadoc.generate.context.generate_context
 [generate_r2rml()]: ../api_reference/datadoc/generate/r2rml.md#tripper.datadoc.generate.r2rml.generate_r2rml
+[structure editor]: https://github.com/EMMC-ASBL/tripper/issues/622
