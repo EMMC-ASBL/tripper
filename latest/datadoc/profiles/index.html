@@ -877,6 +877,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#colour-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colour codes
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2706,6 +2717,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#colour-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Colour codes
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3031,18 +3053,17 @@ Set <code>propertyType</code> to "data" if <code>range</code> is another datatyp
 Annotation properties must always be marked explicitly.</p>
 <p>It is an error to give a <code>unit</code> together with a datatype or language tag as range, or to combine <code>range=owl:Class</code> with <code>propertyType=data</code>.</p>
 <h3 id="structure">Structure<a class="headerlink" href="#structure" title="Permanent link">&para;</a></h3>
-<p>The <em>structure</em> defines the different types of resources that should be documented and how they relate to each other, including the conformance of their relations and properties.</p>
+<p>The <em>structure</em> defines the different types of resources that should be documented and how they relate to each other.
+It also includes <em>conformance</em>, i.e. whether the relations (properties) are mandatory, recommended or optional.
+So while <em>keywords</em> tell what a keyword means and which values it accepts, the <em>structure</em> tells which keywords are expected for each type of resource.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The structure is not implemented yet (see <a href="https://github.com/EMMC-ASBL/tripper/issues/621">issue #621</a>).
 Until then, the conformance is given with the <code>conformance</code> field of the keywords.</p>
 </div>
-<p>The <em>keywords</em> tell what a keyword means and which values it accepts.
-The <em>structure</em> tells which keywords are expected for each type of resource.
-For example, <code>title</code> may be mandatory for a dataset, but not used for a measurement.</p>
-<p>As an example, consider a measurement with a substance as input and a dataset as output, where the dataset has a distribution.
-The measurement is done with a characterisation technique.
-The structure may be shown as a diagram:</p>
+<p>The structure may be represented as a graph with different types of resources as nodes and the relations as directed edges.
+As an example, consider a measurement with a substance as input and a dataset as output, where the dataset has a distribution.
+The measurement is done with a specialised characterisation technique.</p>
 <pre class="mermaid"><code>---
 config:
   theme: base
@@ -3052,40 +3073,40 @@ config:
   darkMode: false
 ---
 flowchart LR
-  measurementClasses([emmo:Measurement&lt;br&gt;- elucidation])
   measurements[emmo:Measurement&lt;br&gt;- date]
   substances[emmo:Substance&lt;br&gt;- title]
   datasets[emmo:Dataset&lt;br&gt;- title&lt;br&gt;- releaseDate]
-  a[chameo:CharacterisationTechnique]
-  d[dcat:Distribution&lt;br&gt;- downloadURL&lt;br&gt;- accessURL*&lt;br&gt;- mediaType]
+  techniques([chameo:CharacterisationTechnique&lt;br&gt;- elucidation])
+  _:technique[ ]
+  _:distribution[dcat:Distribution&lt;br&gt;- downloadURL&lt;br&gt;- accessURL*&lt;br&gt;- mediaType]
 
-  measurements --@type--&gt; measurementClasses
   measurements --hasInput--&gt; substances
   measurements --hasOutput--&gt; datasets
-  measurements -.technique.-&gt; a
-  datasets --distribution--&gt; d
+  measurements -.technique.-&gt; _:technique
+  datasets --distribution--&gt; _:distribution
+  _:technique --a--&gt; techniques
 
 classDef cls fill:#d99b26,stroke:#aaaa66
 classDef indv fill:#804691,stroke:#6f3e6b,color:#ffffff
 classDef bnode fill:#f8f8f8,stroke:#c0c0c0
+classDef sharedindv fill:#804691,stroke:#6f3e6b,color:#ffffff
 
-class measurementClasses cls
+class techniques cls
 class measurements,substances,datasets indv
-class a,d bnode</code></pre>
-<p>The structure has the following elements:</p>
+class _:technique,_:distribution bnode</code></pre>
+<p>The structure graph may have the following types of nodes:</p>
 <ul>
-<li><strong>Individuals</strong> (lilac boxes) of a class, e.g. <code>emmo:Measurement</code>.
+<li><strong>Individuals</strong> (🟣lilac boxes) of a class, e.g. <code>emmo:Measurement</code>.
   The box has the class IRI as label with data/annotation properties as bullet points below, e.g. <code>title</code> for <code>emmo:Substance</code>.</li>
-<li><strong>Classes</strong> (yellow boxes). It has the IRI of the parent class as label and annotation properties as bullet points below.</li>
-<li><strong>Blank nodes</strong> (gray boxes) are unnamed resources.
-  In the example, the value of <code>technique</code> is an unnamed individual of the class <code>chameo:CharacterisationTechnique</code> (written in RDF as an OWL restriction, see <code>restrictionType</code>).</li>
-<li><strong>Object properties</strong> (arrows) are relations between nodes, e.g. <code>hasInput</code> from <code>emmo:Measurement</code> to <code>emmo:Substance</code>.
-  The related resource is described in its own row of a documentation table.</li>
+<li><strong>Classes</strong> (🟠orange oval). The oval has the IRI of the parent class as label and annotation properties as bullet points below.</li>
+<li><strong>Blank nodes</strong> (⚪gray boxes) are unnamed resources. Like <em>individuals</em>, they have the class IRI as label with data/annotation properties as bullet points below.
+  In the example above, the value of <code>technique</code> is a blank node of a subclass of <code>chameo:CharacterisationTechnique</code>.</li>
 </ul>
 <p>A resource may be <em>shared</em>, i.e. assumed to already exist in the knowledge graph (or just maintained outside the current scope), like a standard or an instrument documented elsewhere.
 Such resources are referred to, but not documented again.
 In a diagram they are drawn with a paler colour.</p>
-<p>The <em>conformance</em> in the structure applies to resources of the given type and overrides the <code>conformance</code> field of the keyword.
+<p>The edges represent <strong>object properties</strong>.
+The <em>conformance</em> in the structure applies to resources of the given type and overrides the <code>conformance</code> field of the keyword.
 Keywords not listed for a type are optional for resources of that type.</p>
 <p>The conformance is shown as follows:</p>
 <table>
@@ -3128,7 +3149,7 @@ It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
 <tbody>
 <tr>
 <td>subject</td>
-<td>The type of resource, as a class IRI or CURIE, or a blank node written as <code>_:</code> followed by a name, e.g. <code>_:b1</code>.</td>
+<td>The type of resource, as a class IRI or CURIE, or a blank node written as <code>_:</code> followed by a name, e.g. <code>_:technique</code>.</td>
 </tr>
 <tr>
 <td>predicate</td>
@@ -3157,6 +3178,18 @@ It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
 <tbody>
 <tr>
 <td>emmo:Measurement</td>
+<td>date</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>emmo:Measurement</td>
+<td>technique</td>
+<td>_:technique</td>
+<td>conformance=recommended</td>
+</tr>
+<tr>
+<td>emmo:Measurement</td>
 <td>hasInput</td>
 <td>emmo:Substance</td>
 <td></td>
@@ -3168,33 +3201,15 @@ It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
 <td></td>
 </tr>
 <tr>
-<td>emmo:Measurement</td>
-<td>technique</td>
-<td>_:b1</td>
-<td>conformance=recommended</td>
-</tr>
-<tr>
-<td>emmo:Measurement</td>
-<td>date</td>
-<td></td>
-<td></td>
-</tr>
-<tr>
 <td>emmo:Substance</td>
 <td>title</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
-<td>_:b1</td>
+<td>_:technique</td>
 <td>a</td>
 <td>chameo:CharacterisationTechnique</td>
-<td></td>
-</tr>
-<tr>
-<td>emmo:Dataset</td>
-<td>distribution</td>
-<td>dcat:Distribution</td>
 <td></td>
 </tr>
 <tr>
@@ -3210,19 +3225,31 @@ It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
 <td></td>
 </tr>
 <tr>
+<td>emmo:Dataset</td>
+<td>distribution</td>
+<td>_:distribution</td>
+<td></td>
+</tr>
+<tr>
+<td>_:distribution</td>
+<td>a</td>
 <td>dcat:Distribution</td>
+<td></td>
+</tr>
+<tr>
+<td>_:distribution</td>
 <td>downloadURL</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
-<td>dcat:Distribution</td>
+<td>_:distribution</td>
 <td>accessURL</td>
 <td></td>
 <td>conformance=recommended</td>
 </tr>
 <tr>
-<td>dcat:Distribution</td>
+<td>_:distribution</td>
 <td>mediaType</td>
 <td></td>
 <td></td>
@@ -3261,7 +3288,7 @@ It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
 <p>In JSON, the structure is a list of objects with the keys <code>subject</code>, <code>predicate</code> and <code>object</code>, and the options as additional keys:</p>
 <div class="language-json highlight"><pre><span></span><code><span class="nt">"structure"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">  </span><span class="p">{</span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"emmo:Measurement"</span><span class="p">,</span><span class="w"> </span><span class="nt">"predicate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hasInput"</span><span class="p">,</span><span class="w"> </span><span class="nt">"object"</span><span class="p">:</span><span class="w"> </span><span class="s2">"emmo:Substance"</span><span class="p">},</span>
-<span class="w">  </span><span class="p">{</span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"emmo:Measurement"</span><span class="p">,</span><span class="w"> </span><span class="nt">"predicate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"technique"</span><span class="p">,</span><span class="w"> </span><span class="nt">"object"</span><span class="p">:</span><span class="w"> </span><span class="s2">"_:b1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"conformance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"recommended"</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"emmo:Measurement"</span><span class="p">,</span><span class="w"> </span><span class="nt">"predicate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"technique"</span><span class="p">,</span><span class="w"> </span><span class="nt">"object"</span><span class="p">:</span><span class="w"> </span><span class="s2">"_:technique"</span><span class="p">,</span><span class="w"> </span><span class="nt">"conformance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"recommended"</span><span class="p">},</span>
 <span class="w">  </span><span class="p">{</span><span class="nt">"subject"</span><span class="p">:</span><span class="w"> </span><span class="s2">"dcat:Distribution"</span><span class="p">,</span><span class="w"> </span><span class="nt">"predicate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"accessURL"</span><span class="p">,</span><span class="w"> </span><span class="nt">"conformance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"recommended"</span><span class="p">}</span>
 <span class="p">]</span>
 </code></pre></div>
@@ -3509,6 +3536,61 @@ If both <code>pattern</code> and <code>regex</code> are given, the value must ma
 <tr>
 <td>Optional sign</td>
 <td><code>(+\|-\|)##</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="colour-codes">Colour codes<a class="headerlink" href="#colour-codes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Resource type</th>
+<th>copilot</th>
+<th>Standard</th>
+<th>Shared</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Class</td>
+<td><code>#E6B800</code></td>
+<td><code>#d99b26</code></td>
+<td><code>#FFF2A8</code></td>
+</tr>
+<tr>
+<td>Individual</td>
+<td><code>#9467bd</code></td>
+<td><code>#804691</code></td>
+<td><code>#E4D4F2</code></td>
+</tr>
+<tr>
+<td>Blank node</td>
+<td><code>#929292</code></td>
+<td><code>#f8f8f8</code></td>
+<td><code>#E5E5E5</code></td>
+</tr>
+<tr>
+<td>Object property</td>
+<td><code>#1F77B4</code></td>
+<td><code>#1F77B4</code></td>
+<td><code>#C5E3F6</code></td>
+</tr>
+<tr>
+<td>Data property</td>
+<td><code>#2CA02C</code></td>
+<td><code>#2CA02C</code></td>
+<td><code>#C9EDC9</code></td>
+</tr>
+<tr>
+<td>Annotation property</td>
+<td><code>#FF7F0E</code></td>
+<td><code>#FF7F0E</code></td>
+<td><code>#FFE0BD</code></td>
+</tr>
+<tr>
+<td>Datatype</td>
+<td><code>#17BECF</code></td>
+<td><code>#17BECF</code></td>
+<td><code>#C5F1F5</code></td>
 </tr>
 </tbody>
 </table>
