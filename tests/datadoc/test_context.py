@@ -288,6 +288,52 @@ def test_is_data_property():
     assert not ctx.is_data_property("rdfs:subPropertyOf")
 
 
+def test_is_datatype():
+    """Test is_datatype()."""
+    from tripper import OWL, RDF, XSD
+    from tripper.datadoc.context import is_datatype
+    from tripper.namespace import GEO
+
+    # All IRIs in the XSD namespace and the listed IRIs are datatypes
+    assert is_datatype(XSD.double)
+    assert is_datatype(XSD.anyURI)
+    assert is_datatype("@json")
+    assert is_datatype(RDF.JSON)
+    assert is_datatype(RDF.langString)
+    assert is_datatype(OWL.rational)
+    assert is_datatype(GEO.wktLiteral)
+
+    # Classes and other IRIs are not
+    assert not is_datatype("@id")
+    assert not is_datatype(OWL.Class)
+    assert not is_datatype("http://example.com/Foo")
+
+
+def test_is_data_property_datatype():
+    """Test that is_data_property() requires a recognised datatype."""
+    from tripper.datadoc import get_context
+
+    c = get_context()
+    c.add_context(
+        {
+            "ex": "http://example.com/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "temp": {"@id": "ex:temp", "@type": "xsd:double"},
+            "shape": {"@id": "ex:shape", "@type": "geo:wktLiteral"},
+            "config": {"@id": "ex:config", "@type": "@json"},
+            "other": {"@id": "ex:other", "@type": "ex:Foo"},
+        }
+    )
+
+    # Datatypes given as CURIEs, IRIs or JSON-LD keywords
+    assert c.is_data_property("temp")
+    assert c.is_data_property("shape")
+    assert c.is_data_property("config")
+
+    # A @type that is not a recognised datatype
+    assert not c.is_data_property("other")
+
+
 def test_is_annotation_property():
     """Test is_annotation_property() method."""
     assert not ctx.is_annotation_property("dcat:theme")
