@@ -57,6 +57,8 @@
     
       <link rel="stylesheet" href="../../css/reference.css">
     
+      <link rel="stylesheet" href="../../css/extra.css">
+    
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
@@ -2290,9 +2292,10 @@
   It refers to a keyword, or to a dotted path of keywords, and may have labels and bracket options.</li>
 <li><strong>keyword</strong>: A term used to document resources, e.g. <code>creator</code> or <code>density</code>.
   It is described by a row in the <em>keywords</em> table, which tells how it maps to RDF and what values it accepts.</li>
-<li><strong>keywords</strong>: The table describing the keywords of a profile, one keyword per row.</li>
+<li><strong>keywords table</strong>: The table describing the keywords of a profile, one keyword per row.</li>
 <li><strong>label</strong>: A string in brackets after a name in a header (e.g. <code>1</code> in <code>@type[1]</code> and <code>a</code> in <code>creator[a].name</code>).
   It makes headers unique and tells which nested headers belong to the same node.</li>
+<li><strong>nested header</strong>: A header combining multiple keywords separated by dots. See <a href="../documenting-a-resource/#nested-headers">nested headers</a>.</li>
 <li><strong>prefixes</strong>: Prefix-namespace pairs used in the profile.</li>
 <li><strong>profile</strong>: A single source of truth defining what is expected when documenting resources of various types.
   It consists of <em>profile_metadata</em>, <em>prefixes</em>, <em>keywords</em> and <em>structure</em>.</li>
