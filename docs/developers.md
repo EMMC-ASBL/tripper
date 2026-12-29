@@ -1,10 +1,13 @@
-# For developers
+For developers
+==============
 
-## Adding new backends
+Adding new backends
+-------------------
 See [interface.py], which defines the interface of a backend and may serve as a template for creating new backends.
 
 
-## Setting up local GraphDB and Fuseki services for testing
+Setting up local GraphDB and Fuseki services for testing
+--------------------------------------------------------
 Tripper comes with an inbuilt backend to the SPARQLWrapper. In order
 to test this properly a real triplestore is needed. The automatic
 workflows on GitHub run the tests against a Fuseki service, but not
@@ -103,7 +106,8 @@ pytest -m "not network"
 ```
 
 
-## Creating new release
+Creating new release
+--------------------
 Go to [create a new GitHub release](https://github.com/EMMC-ASBL/tripper/releases/new) and create a new tag for the version, e.g. `v1.0.8`.
 Use the tag as the release title (optionally write something else that defines this release as a title).
 
@@ -117,7 +121,8 @@ The workflow sets the version of the package from the tag (the version in `tripp
 
 
 
-## Testing documentation locally
+Testing documentation locally
+-----------------------------
 To test the documentation locally, just install and run [mkdocs]:
 
     pip install .[dev]
@@ -128,7 +133,8 @@ Then open http://127.0.0.1:8000/tripper/ in your browser.
 
 
 
-## Profiling
+Profiling
+---------
 To identify performance bottlenecks, install `pytest-profiling` and run run
 
     pytest --profile

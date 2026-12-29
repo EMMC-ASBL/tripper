@@ -1,6 +1,7 @@
 name: CI - Tests
 
 on:
+  workflow_dispatch:  # Allow running the workflow manually
   pull_request:
   push:
     branches:

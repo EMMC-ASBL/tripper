@@ -1,0 +1,80 @@
+{
+  "profile_metadata": {
+    "iri": "ex:wooden_box",
+    "versionIri": "ex:wooden_box/0.2.0",
+    "title": "Wooden box profile",
+    "version": "0.2.0",
+    "description": "Example profile from issue #606.",
+    "emmoVersion": "registry"
+  },
+  "prefixes": {
+    "ex": "https://example.com/profiles/",
+    "kb": "https://example.com/kb/",
+    "onto": "https://example.com/onto#",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "emmo": "https://w3id.org/emmo#",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "avail": "http://data.europa.eu/r5r/availability/"
+  },
+  "keywords": [
+    {
+      "keyword": "@id",
+      "description": "IRI of the documented resource.",
+      "conformance": "mandatory"
+    },
+    {
+      "keyword": "@type",
+      "description": "Class of the documented resource.",
+      "conformance": "recommended"
+    },
+    {
+      "keyword": "keyword",
+      "description": "A keyword or tag describing a resource.",
+      "mapsTo": "dcat:keyword",
+      "range": "@en",
+      "sep": ";"
+    },
+    {
+      "keyword": "length",
+      "description": "Extent of a spatial dimension.",
+      "usageNote": "Measured length in metre.",
+      "mapsTo": "emmo:hasProperty",
+      "range": "emmo:Length",
+      "conformance": "mandatory",
+      "unit": "m"
+    },
+    {
+      "keyword": "creator",
+      "description": "An entity responsible for making the resource.",
+      "mapsTo": "dcterms:creator",
+      "range": "foaf:Agent"
+    },
+    {
+      "keyword": "name",
+      "mapsTo": "foaf:name",
+      "range": "xsd:string"
+    },
+    {
+      "keyword": "creator.name",
+      "mapsTo": "foaf:name",
+      "range": "xsd:string",
+      "conformance": "mandatory"
+    },
+    {
+      "keyword": "orcid",
+      "mapsTo": "dcterms:identifier",
+      "pattern": "https://orcid.org/####-####-####-###[0-9X]",
+      "iri": "https://orcid.org/{}"
+    },
+    {
+      "keyword": "availability",
+      "mapsTo": "dcat:availability",
+      "range": "skos:Concept",
+      "maxCount": 1,
+      "default": "avail:STABLE",
+      "choices": ["avail:STABLE", "avail:EXPERIMENTAL"]
+    }
+  ]
+}

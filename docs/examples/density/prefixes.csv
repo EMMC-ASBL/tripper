@@ -1,0 +1,3 @@
+prefix,namespace,options,comment
+kb,https://example.com/kb/,,Our knowledge base.
+emmo,https://w3id.org/emmo#,label_annotations=true&check=true,Used for quantities and units.

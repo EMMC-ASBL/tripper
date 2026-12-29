@@ -23,13 +23,14 @@ repos:
     - id: debug-statements
     - id: check-yaml
       name: Check YAML
+      args: [--unsafe]  # allow the !!python/name tag in mkdocs.yml
     - id: check-toml
       name: Check TOML
     - id: trailing-whitespace
       args: [--markdown-linebreak-ext=md]
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.1
+    rev: v2.5.0
     hooks:
     - id: mypy
       exclude: ^tests/.*$
@@ -41,7 +42,7 @@ repos:
   # Ruff replaces isort, black, bandit and pylint.  It is configured in
   # pyproject.toml.  Keep the version in sync with the pre-commit extra.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.8
     hooks:
     # Run the linter (with auto-fix)
     - id: ruff-check

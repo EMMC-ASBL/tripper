@@ -17,3 +17,8 @@ if __name__ == "__main__":
     # Creating a unit registry creates the units triplestore, the units
     # table and the pint unit definitions caches
     UnitRegistry()
+
+    # Units with prefixed units, as used by tripper.datadoc.profile
+    from tripper.units.units import Units
+
+    Units(include_prefixed=True)

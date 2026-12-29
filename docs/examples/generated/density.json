@@ -1,0 +1,40 @@
+{
+  "profile_metadata": {
+    "iri": "https://example.com/profiles/density",
+    "title": "Density measurement profile",
+    "version": "0.1.0",
+    "emmoVersion": "registry"
+  },
+  "prefixes": {
+    "kb": "https://example.com/kb/",
+    "emmo": {
+      "namespace": "https://w3id.org/emmo#",
+      "label_annotations": true,
+      "check": true
+    }
+  },
+  "keywords": [
+    {
+      "keyword": "hasParticipant",
+      "description": "A participant in a process.",
+      "usageNote": "IRIs of the sample and the instruments of a measurement.",
+      "mapsTo": "emmo:hasParticipant",
+      "sep": ";"
+    },
+    {
+      "keyword": "density",
+      "description": "Mass per unit volume.",
+      "usageNote": "Measured density in kg/m³.",
+      "mapsTo": "emmo:hasProperty",
+      "range": "emmo:Density",
+      "unit": "kg/m3"
+    },
+    {
+      "keyword": "std",
+      "description": "Standard deviation.",
+      "usageNote": "In the unit of the quantity it belongs to.",
+      "mapsTo": "emmo:standardUncertainty",
+      "range": "xsd:double"
+    }
+  ]
+}

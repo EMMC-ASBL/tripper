@@ -19,6 +19,7 @@ def test_mapping():
     import pytest
 
     pytest.importorskip("rdflib")
+    pytest.importorskip("pint")  # needed by tripper.mappings
     from tripper import Literal, Tripper
 
     tp = Tripper(backend="rdflib")

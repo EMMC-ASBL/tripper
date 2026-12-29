@@ -59,6 +59,14 @@ logger = logging.getLogger(__name__)
 
 
 # Pre-defined conformance levels
+# Deprecation note added to the generated Markdown documentation
+DEPRECATION_NOTE = (
+    "> [!WARNING]\n"
+    "> **Deprecated:** This page is generated with the deprecated keywords "
+    "module.\n"
+    "> Use a profile instead, see the [migration guide]."
+)
+
 CONFORMANCE_MAPS = {
     "mandatory": "mandatory",
     DDOC.mandatory: "mandatory",
@@ -219,6 +227,10 @@ class Keywords:
         self.theme = None  # theme for this object
         self.data = AttrDict(prefixes=default_prefixes, resources=AttrDict())
 
+        # Groups of prefixes used when documenting the prefixes.  A list
+        # of dicts with an optional "title" and a list of "prefixes".
+        self.prefix_groups: list = []
+
         # A "view" into `self.data`. A dict mapping short, prefixed
         # and expanded keyword names to corresponding value dicts in
         # self.data.
@@ -311,6 +323,7 @@ class Keywords:
         new = Keywords(theme=None)
         new.theme = self.theme
         new.data = deepcopy(self.data)
+        new.prefix_groups = deepcopy(self.prefix_groups)
         new.keywords = deepcopy(self.keywords)
         new.parsed = self.parsed.copy()
         return new
@@ -739,6 +752,9 @@ class Keywords:
 
         # Everything succeeded, update instance
         self.data.prefixes.update(prefixes)
+        for group in d.get("prefixGroups", ()):
+            if group not in self.prefix_groups:
+                self.prefix_groups.append(deepcopy(group))
         self.data.resources.update(resources)
         self.keywords.update(keywords)
 
@@ -1740,6 +1756,11 @@ class Keywords:
         out = [
             "<!-- Do not edit! This file is generated with Tripper. -->",
             "",
+            "Predefined keywords",
+            "===================",
+            "",
+            DEPRECATION_NOTE,
+            "",
             header,
             "",
         ]
@@ -1756,7 +1777,8 @@ class Keywords:
             "",
         ]
         special_keywords = [
-            "## Special keywords (from JSON-LD)",
+            "Special keywords (from JSON-LD)",
+            "-------------------------------",
             "See the [JSON-LD specification] for more details.",
             "",
             "| Keyword    | Range         | Conformance | Definition                                                              | Usage note |",  # noqa: E501
@@ -1789,7 +1811,9 @@ class Keywords:
                     raise MissingKeyError(cls)
 
             out.append("")
-            out.append(f"## Properties on [{shortname}]")
+            title = f"Properties on [{shortname}]"
+            out.append(title)
+            out.append("-" * len(title))
             if "description" in resource:
                 out.append(resource.description)
             if "subClassOf" in resource:
@@ -1824,6 +1848,7 @@ class Keywords:
             "[@base]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords",
             "[@vocab]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords",
             "[@graph]: https://www.w3.org/TR/json-ld11/#syntax-tokens-and-keywords",
+            "[migration guide]: ../migration.md",
         ]
         refs.extend(extra_refs)
         out.append("")
@@ -1834,9 +1859,65 @@ class Keywords:
             f.write("\n".join(out) + "\n")
 
     def save_markdown_prefixes(self, outfile: "FileLoc") -> None:
-        """Save markdown file with documentation of the prefixes."""
+        """Save markdown file with documentation of the prefixes.
+
+        The prefixes are grouped by the `prefixGroups` key in the keyword
+        YAML files.  A prefix belongs to the first group with a namespace
+        that starts with one of the strings in the `namespaces` list of the
+        group.  The prefixes that are not in any group are listed first.
+        Each group follows, introduced with its title.  The prefixes are
+        sorted alphabetically within each group.
+        """
+        prefixes = self.data.get("prefixes", {})
+        groups: list = [[] for _ in range(len(self.prefix_groups) + 1)]
+        for prefix, ns in prefixes.items():
+            index = next(
+                (
+                    i + 1
+                    for i, g in enumerate(self.prefix_groups)
+                    if str(ns).startswith(tuple(g["namespaces"]))
+                ),
+                0,
+            )
+            groups[index].append(prefix)
+        titles = [None] + [g["title"] for g in self.prefix_groups]
+
+        rows = []
+        for title, group in zip(titles, groups):
+            if title and group:
+                rows.append(("", f"_**{title}**_"))
+            rows.extend(
+                (prefix, str(prefixes[prefix])) for prefix in sorted(group)
+            )
+        widths = [
+            max(len(r[i]) for r in [("Prefix", "Namespace"), *rows])
+            for i in range(2)
+        ]
+
+        def row(cols):
+            cells = (c.ljust(w) for c, w in zip(cols, widths))
+            return "| " + " | ".join(cells) + " |"
+
+        # Link to the documentation of custom contexts, relative to `outfile`
+        docfile = (
+            Path(__file__).resolve().parents[2]
+            / "docs"
+            / "datadoc"
+            / "custom-context.md"
+        )
+        try:
+            customcontext = Path(
+                os.path.relpath(docfile, Path(outfile).resolve().parent)
+            ).as_posix()
+        except ValueError:  # on Windows, if on different drives
+            customcontext = docfile.as_posix()
+
         out = [
-            "# Predefined prefixes",
+            "<!-- This file is created by pre-commit hook "
+            "generate-context-and-doc.sh -->",
+            "",
+            "Predefined prefixes",
+            "===================",
             (
                 "All namespace prefixes listed on this page are defined in "
                 "the [default JSON-LD context]."
@@ -1845,20 +1926,15 @@ class Keywords:
                 "See [User-defined prefixes] for how to extend this list "
                 "with additional namespace prefixes."
             ),
+            "",
+            row(("Prefix", "Namespace")),
+            "|" + "|".join("-" * (w + 2) for w in widths) + "|",
+            *(row(r) for r in rows),
+            "",
+            "",
+            "[default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json",
+            f"[User-defined prefixes]: {customcontext}#user-defined-prefixes",
         ]
-        rows = [
-            [prefix, ns]
-            for prefix, ns in self.data.get("prefixes", {}).items()
-        ]
-        out.extend(self._to_table(["Prefix", "Namespace"], rows))
-        out.append("")
-        out.append("")
-        out.extend(
-            [
-                "[default JSON-LD context]: https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tripper/context/0.3/context.json",
-                "[User-defined prefixes]: customisation.md/#user-defined-prefixes",  # noqa: E501
-            ]
-        )
         with open(outfile, "w", encoding="utf-8") as f:
             f.write("\n".join(out) + "\n")
 

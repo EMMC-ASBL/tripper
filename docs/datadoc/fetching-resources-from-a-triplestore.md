@@ -118,5 +118,5 @@ It is also possible to remove everything in the triplestore with `delete(ts)`, b
 
 
 
-[predefined keywords]: keywords.md
-[tripper.datadoc]: https://emmc-asbl.github.io/tripper/latest/datadoc/introduction
+[predefined keywords]: legacy/keywords.md
+[tripper.datadoc]: introduction.md

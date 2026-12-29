@@ -30,7 +30,7 @@ from tripper.errors import (
     TripperError,
     UniquenessError,
 )
-from tripper.literal import Literal
+from tripper.literal import Literal, Quantity
 from tripper.namespace import (
     DCTERMS,
     DM,
@@ -287,14 +287,52 @@ class Triplestore:
 
         return self.backend.triples((subject, predicate, object))
 
-    def add_triples(self, triples: Iterable[Triple]) -> None:
+    def add_triples(
+        self, triples: Iterable[Triple], emmo_version: str = "registry"
+    ) -> None:
         """Add a sequence of triples.
 
         Arguments:
             triples: A sequence of `(s, p, o)` tuples to add to the
                 triplestore.
+                If the object is a pint quantity, it is converted to a
+                blank node representing an individual of the
+                corresponding EMMO quantity class.
+            emmo_version: Which EMMO version the representation of pint
+                quantities should be valid for.  Should be one of:
+                - "registry": The EMMO version used by the unit registry.
+                - "triplestore": The EMMO version loaded into this
+                  triplestore.
+                - An explicit EMMO version.  Ex: "1.0.3".
+                See `tripper.units.units.emmo_quantity_triples()`.
         """
+        if Quantity is not None:
+            triples = self._expand_quantities(triples, emmo_version)
         self.backend.add_triples(triples)
+
+    def _expand_quantities(
+        self, triples: Iterable[Triple], emmo_version: str
+    ) -> Generator[Triple, None, None]:
+        """Generate `triples`, but with objects that are pint quantities
+        replaced with blank nodes representing EMMO quantities."""
+        for s, p, o in triples:
+            if isinstance(o, Quantity):  # type: ignore[arg-type]
+                # pylint: disable=import-outside-toplevel
+                from tripper.units.units import (
+                    emmo_quantity_triples,
+                    get_emmo_version,
+                )
+
+                if emmo_version == "triplestore":
+                    # Only look up the EMMO version of the triplestore once
+                    emmo_version = get_emmo_version(self)
+                iri = bnode_iri("quantity")
+                yield s, p, iri
+                yield from emmo_quantity_triples(
+                    o, iri, emmo_version=emmo_version
+                )
+            else:
+                yield s, p, o
 
     def remove(
         self,
@@ -701,9 +739,12 @@ class Triplestore:
         """Check that backend implements the given method."""
         self._check_backend_method(self.backend_name, name)
 
-    def add(self, triple: Triple):
-        """Add `triple` to triplestore."""
-        self.add_triples([triple])
+    def add(self, triple: Triple, emmo_version: str = "registry"):
+        """Add `triple` to triplestore.
+
+        See `add_triples()` for a description of the arguments.
+        """
+        self.add_triples([triple], emmo_version=emmo_version)
 
     def value(
         self,

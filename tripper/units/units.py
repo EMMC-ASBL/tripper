@@ -25,7 +25,12 @@ from tripper import (
     Namespace,
     Triplestore,
 )
-from tripper.errors import IRIExistsError, PermissionWarning, TripperError
+from tripper.errors import (
+    IRIExistsError,
+    NoSuchIRIError,
+    PermissionWarning,
+    TripperError,
+)
 from tripper.namespace import atomic_write, get_cachedir
 from tripper.utils import AttrDict, bnode_iri
 
@@ -47,15 +52,47 @@ EMMO_VERSION = "1.1.0"
 # EMMO namespace IRI (the same for all versions of EMMO)
 EMMO_IRI = "https://w3id.org/emmo#"
 
-# Some EMMO properties used by this module were renamed in EMMO 1.0.4,
-# while keeping their IRI.  Refer to them by IRI, such that this module
-# works with all versions of EMMO.
+# First version of EMMO where units are individuals and quantities are
+# represented with the flat structure (emmo:dataValue and
+# emmo:hasMeasurementUnit)
+EMMO_INDIVIDUAL_UNITS_VERSION = "1.0.4"
+
+# EMMO terms used for representing quantities.  Some of them were
+# renamed in EMMO 1.0.4, while keeping their IRI.  Refer to them by
+# IRI, such that this module works with all versions of EMMO.
+DATA_VALUE = EMMO_IRI + "EMMO_b6292331_94af_4f00_976b_ea55960c2f1c"
+"""emmo:dataValue (named emmo:hasDataValue before EMMO 1.0.4)."""
+
 NUMBER_VALUE = EMMO_IRI + "EMMO_faf79f53_749d_40b2_807c_d34244c192f4"
 """emmo:numberValue (named emmo:hasNumberValue before EMMO 1.0.4)."""
 
+HAS_NUMERICAL_PART = EMMO_IRI + "EMMO_8ef3cd6d_ae58_4a8d_9fc0_ad8f49015cd0"
+"""emmo:hasNumericalPart"""
+
+HAS_MEASUREMENT_UNIT = EMMO_IRI + "EMMO_bed1d005_b04e_4a90_94cf_02bc678a8569"
+"""emmo:hasMeasurementUnit"""
+
+HAS_REFERENCE_PART = EMMO_IRI + "EMMO_eeb06032_dd4f_476e_9da6_aa24302b7588"
+"""emmo:hasReferencePart"""
+
+NUMERICAL = EMMO_IRI + "EMMO_4ce76d7f_03f8_45b6_9003_90052a79bfaa"
+"""emmo:Numerical"""
+
+PHYSICAL_QUANTITY = EMMO_IRI + "EMMO_02c0621e_a527_4790_8a0f_2bb51973c819"
+"""emmo:PhysicalQuantity"""
+
+UNIT_ONE = EMMO_IRI + "EMMO_5ebd5e01_0ed3_49a2_a30d_cd05cbe72978"
+"""emmo:UnitOne.  The unit of quantities without unit.  Note that it is
+a class in all versions of EMMO."""
+
 # Only defined in EMMO 1.0.3 and earlier
 SI_QUANTITY_VALUE = EMMO_IRI + "EMMO_42806efc_581b_4ff8_81b0_b4d62153458b"
-"""emmo:hasSIQuantityValue (removed in EMMO 1.0.4)."""
+"""emmo:hasSIQuantityValue (removed in EMMO 1.0.4).  Deprecated."""
+
+_SI_DATATYPE_DEPRECATION = (
+    "emmo:SIQuantityDatatype and emmo:hasSIQuantityValue are deprecated, "
+    "since they were removed in EMMO 1.0.4."
+)
 
 # Cached module variables
 _unit_ts: "dict[str, Triplestore]" = {}  # Unit triplestores, by name
@@ -263,82 +300,419 @@ def base_unit_expression(dimension: Dimension) -> str:
     return " * ".join(expr) if expr else "1"
 
 
+def _version_tuple(version: str) -> "tuple[int, ...]":
+    """Return the numerical part of EMMO version `version` as a tuple."""
+    m = re.match(r"v?(\d+(?:\.\d+)*)", str(version))
+    if not m:
+        raise ValueError(f"invalid EMMO version: {version!r}")
+    return tuple(int(x) for x in m.group(1).split("."))
+
+
+def get_emmo_version(ts: Triplestore) -> str:
+    """Return the version of EMMO loaded into triplestore `ts`.
+
+    The version is read from the `owl:versionIRI` of the EMMO ontology.
+
+    Raises:
+        UnitError: If `ts` does not contain EMMO.
+    """
+    pattern = re.compile(
+        r"^https?://w3id\.org/emmo/(\d+\.\d+\.\d+[^/]*)(/.*)?$"
+    )
+    versions: dict[str, bool] = {}  # maps version to whether it is root
+    for _, _, iri in ts.triples(predicate=OWL.versionIRI):
+        m = pattern.match(str(iri))
+        if m:
+            version, path = m.groups()
+            versions[version] = versions.get(version, False) or not path
+    if not versions:
+        raise UnitError("triplestore does not contain EMMO")
+    roots = [v for v, isroot in versions.items() if isroot]
+    return max(roots if roots else versions, key=_version_tuple)
+
+
+def resolve_emmo_version(
+    emmo_version: str = "registry",
+    ts: "Optional[Triplestore]" = None,
+    ureg: "Optional[UnitRegistry]" = None,
+) -> str:
+    """Return the EMMO version that quantities should be represented with.
+
+    Arguments:
+        emmo_version: How to determine the EMMO version.  Should be one of:
+            - "registry": The EMMO version used by the unit registry `ureg`.
+            - "triplestore": The EMMO version loaded into triplestore `ts`.
+              A `UnitError` is raised if `ts` does not contain EMMO.
+            - An explicit EMMO version.  Ex: "1.0.3".
+        ts: Triplestore. Only used if `emmo_version` is "triplestore".
+        ureg: Unit registry.  Only used if `emmo_version` is "registry".
+            Defaults to the default unit registry.
+
+    Returns:
+        The EMMO version.
+    """
+    if emmo_version == "registry":
+        if ureg is None:
+            ureg = get_ureg()
+        return ureg._get_tripper_units().emmo_version
+    if emmo_version == "triplestore":
+        if ts is None:
+            raise ValueError(
+                "`ts` must be given when `emmo_version` is 'triplestore'"
+            )
+        return get_emmo_version(ts)
+    _version_tuple(emmo_version)  # check that the version is valid
+    return emmo_version
+
+
+def as_tripper_quantity(
+    q: "pint.Quantity", ureg: "Optional[UnitRegistry]" = None
+) -> "Quantity":
+    """Return `q` as a quantity in a tripper unit registry.
+
+    Arguments:
+        q: A pint quantity.  If it already belongs to a tripper unit
+            registry, it is returned unchanged.
+        ureg: The tripper unit registry to convert to.  Defaults to the
+            default unit registry.
+
+    Returns:
+        Quantity in `ureg` expressed in SI base units.
+    """
+    if isinstance(q, Quantity):
+        return q
+    if ureg is None:
+        ureg = get_ureg()
+
+    # Convert via SI base units, since the unit names and symbols of
+    # pint's default registry may differ from those in the ontology
+    qb = q.to_base_units()
+    dims = qb.dimensionality
+    dimension = Dimension(
+        *(
+            dims.get(f"[{name}]", 0)
+            for name in (
+                "time",
+                "length",
+                "mass",
+                "current",
+                "temperature",
+                "substance",
+                "luminosity",
+            )
+        )
+    )
+    return ureg.Quantity(qb.m, base_unit_expression(dimension))
+
+
+def emmo_quantity_type(q: "pint.Quantity") -> str:
+    """Return the IRI of the EMMO quantity class that corresponds to `q`.
+
+    See `Units.get_quantity_type()` for how the class is selected.
+    """
+    q2 = as_tripper_quantity(q).to_ontology_units()
+    units = q2._REGISTRY._get_tripper_units()
+    if _is_unitless(q2):
+        # emmo:ISQDimensionlessQuantity, if it exists in this version
+        try:
+            return str(units.ns.ISQDimensionlessQuantity)
+        except NoSuchIRIError:
+            return PHYSICAL_QUANTITY
+    return units.get_quantity_type(q2.u.emmoIRI)
+
+
+def _is_unitless(q: "pint.Quantity") -> bool:
+    """Return whether quantity `q` has no unit (not even a dimensionless
+    unit like radian or percent)."""
+    return not q._units
+
+
 def load_emmo_quantity(ts: Triplestore, iri: str) -> "tuple[float, str]":
     """Return value and unit for EMMO quantity with given `iri`.
 
     The quantity may either be an individual or a class, in which case
     the value and unit are given with value restrictions.
 
-    The following representations of quantities are supported:
+    The value may be given with `emmo:dataValue` or `emmo:numberValue`
+    (flat structure) or with `emmo:hasNumericalPart` (nested structure).
+    The unit may be given with `emmo:hasMeasurementUnit`,
+    `emmo:hasReferencePart` or `emmo:hasMetrologicalReference`.  The
+    unit is returned as an IRI.
 
-    - `emmo:hasNumericalPart` (or `emmo:numberValue`) for the value and
-      `emmo:hasMeasurementUnit`, `emmo:hasReferencePart` or
-      `emmo:hasMetrologicalReference` for the unit.  The unit is returned
-      as an IRI.
-    - `emmo:hasSIQuantityValue` (EMMO 1.0.3 and earlier), with the value
-      and unit as a literal, like "2 mm".  The unit is returned as a
-      symbol.
+    The deprecated `emmo:hasSIQuantityValue` (EMMO 1.0.3 and earlier),
+    with the value and unit as a literal, like "2 mm", is also supported.
+    In this case the unit is returned as a symbol.
 
     """
-    isclass = ts.query(f"ASK {{<{iri}> a owl:Class}}")
+    valueprops = DATA_VALUE, NUMBER_VALUE
+    qval = None  # value of deprecated emmo:hasSIQuantityValue
+    unitprops = (
+        HAS_MEASUREMENT_UNIT,
+        HAS_REFERENCE_PART,
+        EMMO.hasMetrologicalReference,
+    )
 
-    def pattern(prop: str, var: str) -> str:
-        """Return SPARQL pattern relating the quantity to `?var` via
-        property `prop`."""
-        if isclass:
+    if not ts.has(iri, RDF.type, OWL.Class):
+        # Individual. Don't use SPARQL here, since `iri` may be a blank node
+
+        def firstvalue(subject, props):
+            """Return first value of `subject` for any of `props` or None."""
+            for prop in props:
+                val = ts.value(subject, prop, any=True)
+                if val is not None:
+                    return val
+            return None
+
+        value = firstvalue(iri, valueprops)
+        if value is None:
+            num = ts.value(iri, HAS_NUMERICAL_PART, any=True)
+            if num is not None:
+                value = ts.value(num, NUMBER_VALUE, any=True)
+        unit = firstvalue(iri, unitprops)
+        if value is None or unit is None:
+            qval = ts.value(iri, SI_QUANTITY_VALUE, any=True)
+    else:
+
+        def pattern(prop: str, var: str) -> str:
+            """Return SPARQL pattern relating the quantity class to `?var`
+            via a restriction on property `prop`."""
             r = f"?r_{var}"
             return (
                 f"<{iri}> rdfs:subClassOf+ {r} . "
                 f"{r} owl:onProperty <{prop}> . "
                 f"{r} owl:hasValue|owl:someValuesFrom ?{var} ."
             )
-        return f"<{iri}> <{prop}> ?{var} ."
 
-    def first(query: str) -> "Any":
-        """Return first value returned by `query` or None."""
-        result = ts.query(query)
-        return result[0][0] if result else None  # type: ignore
+        def first(query: str) -> "Any":
+            """Return first value returned by `query` or None."""
+            result = ts.query(query)
+            return result[0][0] if result else None  # type: ignore
 
-    # Check for emmo:hasSIQuantityValue
-    qval = first(f"SELECT ?v WHERE {{ {pattern(SI_QUANTITY_VALUE, 'v')} }}")
-    if qval:
+        def union(patterns):
+            """Return SPARQL union of `patterns`."""
+            return " UNION ".join(f"{{ {p} }}" for p in patterns)
+
+        numpattern = (
+            f"{pattern(HAS_NUMERICAL_PART, 'num')} ?num <{NUMBER_VALUE}> ?v ."
+        )
+        value = first(
+            "SELECT ?v WHERE { "
+            + union([numpattern] + [pattern(p, "v") for p in valueprops])
+            + " }"
+        )
+        unit = first(
+            "SELECT ?v WHERE { "
+            + union(pattern(p, "v") for p in unitprops)
+            + " }"
+        )
+        if value is None or unit is None:
+            qval = first(
+                f"SELECT ?v WHERE {{ {pattern(SI_QUANTITY_VALUE, 'v')} }}"
+            )
+
+    if (value is None or unit is None) and qval is not None:
+        warnings.warn(
+            _SI_DATATYPE_DEPRECATION, DeprecationWarning, stacklevel=2
+        )
         m = re.match(
             r"([+-]?[0-9]*\.?[0-9]*([eE][+-]?[0-9]+)?)[ *⋅]*(.*)?", str(qval)
         )
         if m:
             value, _, unit = m.groups()
-            return float(value), unit
 
-    # Check for emmo:hasNumericalPart (or emmo:numberValue) and unit
-    value = first(f"""
-    SELECT ?v WHERE {{
-      {{ {pattern(EMMO.hasNumericalPart, "num")} ?num <{NUMBER_VALUE}> ?v . }}
-      UNION
-      {{ {pattern(NUMBER_VALUE, "v")} }}
-    }}
-    """)
-    unit = first(f"""
-    SELECT ?v WHERE {{
-      {{ {pattern(EMMO.hasMeasurementUnit, "v")} }}
-      UNION
-      {{ {pattern(EMMO.hasReferencePart, "v")} }}
-      UNION
-      {{ {pattern(EMMO.hasMetrologicalReference, "v")} }}
-    }}
-    """)
     if value is None or unit is None:
         raise UnitError(f"cannot find value and unit of quantity: {iri}")
     return float(value), str(unit)
 
 
+def emmo_quantity_triples(
+    q: "pint.Quantity",
+    iri: str,
+    type: "Optional[str]" = None,
+    tbox: bool = False,
+    emmo_version: str = "registry",
+    ts: "Optional[Triplestore]" = None,
+    nested: "Optional[bool]" = None,
+) -> "list[tuple]":
+    """Return a list of triples representing quantity `q` in EMMO.
+
+    Arguments:
+        q: Quantity to represent.  May be a quantity from any pint unit
+            registry.
+        iri: IRI of the quantity.  Use a blank node (like "_:q1") for an
+            anonymous quantity.
+        type: IRI of the type or superclass (if `tbox` is true) of the
+            quantity.  Defaults to `emmo_quantity_type(q)`.
+        tbox: Whether to represent the quantity as a class.
+        emmo_version: Which EMMO version the representation should be
+            valid for.  Should be "registry", "triplestore" or an explicit
+            EMMO version.  See `resolve_emmo_version()`.
+        ts: Triplestore. Only used if `emmo_version` is "triplestore".
+        nested: Whether to represent the value with the nested structure
+            (`emmo:hasNumericalPart` relating the quantity to an
+            `emmo:Numerical` with an `emmo:numberValue`).  The default is
+            to use the flat structure (`emmo:dataValue`) with EMMO 1.0.4
+            and later and the nested structure with earlier versions.
+
+    Returns:
+        List of triples.
+
+    Notes:
+        The unit is related to the quantity with `emmo:hasMeasurementUnit`
+        for EMMO 1.0.4 and later, where units are individuals.  For
+        earlier versions, `emmo:hasReferencePart` is used, since units are
+        classes.
+
+    """
+    q2 = as_tripper_quantity(q).to_ontology_units()
+    version = resolve_emmo_version(emmo_version, ts=ts, ureg=q2._REGISTRY)
+    units_are_individuals = _version_tuple(version) >= _version_tuple(
+        EMMO_INDIVIDUAL_UNITS_VERSION
+    )
+    if nested is None:
+        nested = not units_are_individuals
+    if not type:
+        type = emmo_quantity_type(q2)
+    m = q2.m if isinstance(q2.m, (int, float)) else float(q2.m)
+    # A quantity without unit gets the unit emmo:UnitOne
+    unit = UNIT_ONE if _is_unitless(q2) else q2.u.emmoIRI
+
+    if units_are_individuals:
+        unitprop, unitrestriction = HAS_MEASUREMENT_UNIT, OWL.hasValue
+    else:
+        unitprop, unitrestriction = HAS_REFERENCE_PART, OWL.someValuesFrom
+
+    if tbox:
+        r1 = bnode_iri("restriction")
+        r2 = bnode_iri("restriction")
+        triples = [
+            (iri, RDF.type, OWL.Class),
+            (iri, RDFS.subClassOf, type),
+            (iri, RDFS.subClassOf, r1),
+            (r1, RDF.type, OWL.Restriction),
+            (iri, RDFS.subClassOf, r2),
+            (r2, RDF.type, OWL.Restriction),
+            (r2, OWL.onProperty, unitprop),
+            (r2, unitrestriction, unit),
+        ]
+        if nested:
+            v = bnode_iri("value")
+            triples.extend(
+                [
+                    (r1, OWL.onProperty, HAS_NUMERICAL_PART),
+                    (r1, OWL.hasValue, v),
+                    (v, RDF.type, NUMERICAL),
+                    (v, NUMBER_VALUE, Literal(m)),
+                ]
+            )
+        else:
+            triples.extend(
+                [
+                    (r1, OWL.onProperty, DATA_VALUE),
+                    (r1, OWL.hasValue, Literal(m)),
+                ]
+            )
+    else:
+        triples = [(iri, RDF.type, type)]
+        if nested:
+            v = bnode_iri("value")
+            triples.extend(
+                [
+                    (iri, HAS_NUMERICAL_PART, v),
+                    (v, RDF.type, NUMERICAL),
+                    (v, NUMBER_VALUE, Literal(m)),
+                ]
+            )
+        else:
+            triples.append((iri, DATA_VALUE, Literal(m)))
+        triples.append((iri, unitprop, unit))
+
+    return triples
+
+
+def emmo_quantity_jsonld(
+    q: "pint.Quantity",
+    type: "Optional[str]" = None,
+    emmo_version: str = "registry",
+    ts: "Optional[Triplestore]" = None,
+    nested: "Optional[bool]" = None,
+) -> dict:
+    """Return a JSON-LD node object representing quantity `q` as an
+    anonymous EMMO quantity individual.
+
+    The arguments are the same as for `emmo_quantity_triples()`.
+    All keys in the returned dict are full IRIs, so it does not depend
+    on any JSON-LD context.
+    """
+    triples = emmo_quantity_triples(
+        q,
+        iri="_:quantity",
+        type=type,
+        tbox=False,
+        emmo_version=emmo_version,
+        ts=ts,
+        nested=nested,
+    )
+    nodes: dict[str, dict] = defaultdict(dict)
+    for s, p, o in triples:
+        if p == RDF.type:
+            nodes[s]["@type"] = o
+        elif isinstance(o, Literal):
+            nodes[s][p] = o.value
+        elif o.startswith("_:"):
+            nodes[s][p] = nodes[o]
+        else:
+            nodes[s][p] = {"@id": o}
+    return nodes["_:quantity"]
+
+
+def _si_datatype_triples(
+    q: "pint.Quantity",
+    iri: str,
+    type: "Optional[str]",
+    tbox: bool,
+    emmo_version: str,
+    ts: "Optional[Triplestore]",
+) -> "list[tuple]":
+    """Return triples representing quantity `q` with the deprecated
+    `emmo:hasSIQuantityValue` property."""
+    q2 = as_tripper_quantity(q)
+    version = resolve_emmo_version(emmo_version, ts=ts, ureg=q2._REGISTRY)
+    if _version_tuple(version) >= _version_tuple(
+        EMMO_INDIVIDUAL_UNITS_VERSION
+    ):
+        raise UnitError(
+            "emmo:SIQuantityDatatype is not supported by EMMO version "
+            f"{version}"
+        )
+    if not type:
+        type = emmo_quantity_type(q2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        literal = Literal(q)
+    if tbox:
+        r = bnode_iri("restriction")
+        return [
+            (iri, RDF.type, OWL.Class),
+            (iri, RDFS.subClassOf, type),
+            (iri, RDFS.subClassOf, r),
+            (r, RDF.type, OWL.Restriction),
+            (r, OWL.onProperty, SI_QUANTITY_VALUE),
+            (r, OWL.hasValue, literal),
+        ]
+    return [(iri, RDF.type, type), (iri, SI_QUANTITY_VALUE, literal)]
+
+
 def save_emmo_quantity(
     ts: Triplestore,
-    q: "Quantity",
+    q: "pint.Quantity",
     iri: str,
     type: "Optional[str]" = None,
     tbox: bool = False,
     si_datatype: "Optional[bool]" = None,
     annotations: "Optional[dict]" = None,
+    emmo_version: str = "registry",
+    nested: "Optional[bool]" = None,
 ) -> None:
     """Save quantity to triplestore.
 
@@ -347,106 +721,52 @@ def save_emmo_quantity(
         q: Quantity to save.
         iri: IRI of the quantity in the triplestore.
         type: IRI of the type or superclass (if `tbox` is true) of the
-            quantity.
+            quantity.  Defaults to `emmo_quantity_type(q)`.
         tbox: Whether to document the quantity in the tbox.
-        si_datatype: Whether to represent the value using the
+        si_datatype: Deprecated.  Whether to represent the value using the
             `emmo:SIQuantityDatatype` datatype.  This datatype was removed
-            in EMMO 1.0.4.  The default is to use it with the versions of
-            EMMO that support it.
+            in EMMO 1.0.4.
         annotations: Additional annotations describing the quantity.
             Use Literal() for literal annotations.
+        emmo_version: Which EMMO version the representation should be
+            valid for.  Should be "registry", "triplestore" or an explicit
+            EMMO version.  See `resolve_emmo_version()`.
+        nested: Whether to represent the value with the nested structure.
+            See `emmo_quantity_triples()`.
 
     Notes:
-        With EMMO 1.0.4 and later, the quantity is represented with
-        `emmo:hasNumericalPart` and `emmo:hasMeasurementUnit`, where the
+        With EMMO 1.0.4 and later, the quantity is by default represented
+        with `emmo:dataValue` and `emmo:hasMeasurementUnit`, where the
         unit is an individual.  With earlier versions,
-        `emmo:hasReferencePart` is used, since units are classes.
+        `emmo:hasNumericalPart` and `emmo:hasReferencePart` are used, since
+        units are classes.
 
     """
-    units = q._REGISTRY._get_tripper_units()
-    ns = units.ns
-    if si_datatype is None:
-        si_datatype = not units.units_are_individuals
-    elif si_datatype and units.units_are_individuals:
-        raise UnitError(
-            "emmo:SIQuantityDatatype is not supported by EMMO version used "
-            f"by the unit registry: {units.name}"
-        )
-
     if EMMO not in ts.namespaces.values():
         ts.bind("emmo", EMMO)
 
     if ts.has(iri):
         raise IRIExistsError(iri)
 
-    if not type:
-        type = ns.Quantity
-
-    triples = [(iri, RDF.type, OWL.Class if tbox else type)]
-    if tbox:
-        r = bnode_iri("restriction")
-        triples.extend(
-            [
-                (iri, RDFS.subClassOf, type),
-                (iri, RDFS.subClassOf, r),
-                (r, RDF.type, OWL.Restriction),
-            ]
+    if si_datatype is not None:
+        warnings.warn(
+            "The `si_datatype` argument is deprecated. "
+            + _SI_DATATYPE_DEPRECATION,
+            DeprecationWarning,
+            stacklevel=2,
         )
-        if si_datatype:
-            triples.extend(
-                [
-                    (r, OWL.onProperty, SI_QUANTITY_VALUE),
-                    (r, OWL.hasValue, Literal(q)),
-                ]
-            )
-        else:
-            v = bnode_iri("value")
-            r2 = bnode_iri("restriction")
-            q2 = q.to_ontology_units()
-            triples.extend(
-                [
-                    (r, OWL.onProperty, ns.hasNumericalPart),
-                    (r, OWL.hasValue, v),
-                    (v, RDF.type, ns.Numerical),
-                    (v, NUMBER_VALUE, Literal(q2.m)),
-                    (iri, RDFS.subClassOf, r2),
-                    (r2, RDF.type, OWL.Restriction),
-                ]
-            )
-            if units.units_are_individuals:
-                triples.extend(
-                    [
-                        (r2, OWL.onProperty, ns.hasMeasurementUnit),
-                        (r2, OWL.hasValue, q2.u.emmoIRI),
-                    ]
-                )
-            else:
-                triples.extend(
-                    [
-                        (r2, OWL.onProperty, ns.hasReferencePart),
-                        (r2, OWL.someValuesFrom, q2.u.emmoIRI),
-                    ]
-                )
+    if si_datatype:
+        triples = _si_datatype_triples(q, iri, type, tbox, emmo_version, ts)
     else:
-        if si_datatype:
-            triples.append((iri, SI_QUANTITY_VALUE, Literal(q)))
-        else:
-            v = bnode_iri("value")
-            q2 = q.to_ontology_units()
-            unitprop = (
-                ns.hasMeasurementUnit
-                if units.units_are_individuals
-                else ns.hasReferencePart
-            )
-            triples.extend(
-                [
-                    (iri, ns.hasNumericalPart, v),
-                    (v, RDF.type, ns.Numerical),
-                    (v, NUMBER_VALUE, Literal(q2.m)),
-                    (iri, unitprop, q2.u.emmoIRI),
-                ]
-            )
-
+        triples = emmo_quantity_triples(
+            q,
+            iri=iri,
+            type=type,
+            tbox=tbox,
+            emmo_version=emmo_version,
+            ts=ts,
+            nested=nested,
+        )
     if annotations:
         for pred, obj in annotations.items():
             triples.append((iri, pred, obj))
@@ -513,6 +833,12 @@ class Units:
 
         # Created on demand by _get_dimension_maps()
         self._dimension_maps: Optional[tuple[dict, dict, dict]] = None
+
+        # Created on demand by the emmo_version property and
+        # get_quantity_type()
+        self._emmo_version: Optional[str] = None
+        self._unitclass_quantities: Optional[dict[str, list]] = None
+        self._quantity_types: dict[str, str] = {}
 
         # EMMO 1.0.4 changed units from classes to individuals
         self.units_are_individuals = self.ts.has(
@@ -711,6 +1037,86 @@ class Units:
             maps = (parents, dimstrs, measurement_units)
             self._dimension_maps = maps
         return maps
+
+    def _get_emmo_version(self) -> str:
+        """Return the EMMO version of the unit ontology."""
+        if self._emmo_version is None:
+            try:
+                self._emmo_version = get_emmo_version(self.ts)
+            except UnitError:
+                # No EMMO version IRI. Infer from how units are represented.
+                self._emmo_version = (
+                    EMMO_INDIVIDUAL_UNITS_VERSION
+                    if self.units_are_individuals
+                    else "1.0.3"
+                )
+        return self._emmo_version
+
+    emmo_version = property(
+        _get_emmo_version,
+        doc="EMMO version of the unit ontology.",
+    )
+
+    def get_quantity_type(self, unit_iri: str) -> str:
+        """Return the IRI of the quantity class that best corresponds to
+        the unit with IRI `unit_iri`.
+
+        EMMO relates quantity classes to unit classes (like
+        `emmo:LengthUnit`) via `emmo:hasMeasurementUnit` restrictions.
+        Since several quantity classes may refer to the same unit class,
+        the quantity class is selected as follows:
+
+        1. The quantity class whose preferred label is the label of the
+           unit class without the "Unit" suffix.  Ex: `emmo:Length` for
+           `emmo:LengthUnit`.
+        2. The quantity class that is a superclass of all the other
+           quantity classes referring to the unit class.
+        3. Otherwise `emmo:PhysicalQuantity`.
+        """
+        if unit_iri in self._quantity_types:
+            return self._quantity_types[unit_iri]
+
+        parents, _, measurement_units = self._get_dimension_maps()
+        if self._unitclass_quantities is None:
+            d: dict[str, list] = defaultdict(list)
+            for cls, superclasses in parents.items():
+                for r in superclasses:
+                    if r in measurement_units:
+                        d[measurement_units[r]].append(cls)
+            for quantities in d.values():
+                quantities.sort()
+            self._unitclass_quantities = dict(d)
+        unitclass_quantities = self._unitclass_quantities
+
+        def label(iri):
+            return str(
+                self.ts.value(iri, SKOS.prefLabel, default="", any=True)
+            )
+
+        qtype = PHYSICAL_QUANTITY
+        for cls in (unit_iri, *self._superclasses(unit_iri)):
+            candidates = unitclass_quantities.get(cls)
+            if not candidates:
+                continue
+            unitlabel = label(cls)
+            matches = [
+                c
+                for c in candidates
+                if unitlabel.endswith("Unit") and label(c) == unitlabel[:-4]
+            ]
+            if not matches:
+                cset = set(candidates)
+                matches = [
+                    c
+                    for c in candidates
+                    if not any(s in cset for s in self._superclasses(c))
+                ]
+            if len(matches) == 1:
+                qtype = matches[0]
+            break
+
+        self._quantity_types[unit_iri] = qtype
+        return qtype
 
     def _superclasses(self, iri: str) -> "Generator[str, None, None]":
         """Generate all superclasses of `iri` (rdfs:subClassOf+) in
@@ -1358,15 +1764,28 @@ class Quantity(pint.Quantity):
             4. Units with an UNECE common code are preferred over equally
                ranked units without.
 
+            A quantity without unit (like `ureg.Quantity(2)`) is returned
+            unchanged.
+
         """
         ureg = self._REGISTRY
+        units = ureg._get_tripper_units()
 
+        # A quantity without unit is returned unchanged.  There is no
+        # unit individual for "one" in EMMO.
+        if _is_unitless(self):
+            return ureg.Quantity(self.m, "dimensionless")
+
+        # Keep the unit if it exists in the ontology.  Check the name
+        # before the symbol, since symbols may be ambiguous (e.g. "K" is
+        # the symbol of both Kelvin and Kayser).
+        if str(self.u) in units.units:
+            return ureg.Quantity(self.m, str(self.u))
         try:
             return self.m * ureg.get_unit(symbol=f"{self.u:~P}")
         except (MissingUnitError, pint.OffsetUnitCalculusError):
             pass
 
-        units = ureg._get_tripper_units()
         dim = self._get_dimension()
         compatible_units = []
         for info in units.units.values():
@@ -1546,10 +1965,33 @@ class UnitRegistry(pint.UnitRegistry):
 
         Returns:
             Return matching Pint unit.
+
+        Notes:
+            The IRI of emmo:UnitOne gives `dimensionless`.  Prefixed EMMO
+            units (like `emmo:MilliMetre`) are found by their IRI even if
+            prefixed units are not included in the unit table.
         """
-        info = self.get_unit_info(
-            name=name, symbol=symbol, iri=iri, unitCode=unitCode
-        )
+        if iri == UNIT_ONE:
+            return self.dimensionless
+        try:
+            info = self.get_unit_info(
+                name=name, symbol=symbol, iri=iri, unitCode=unitCode
+            )
+        except MissingUnitError:
+            # Prefixed units are not included in the unit table by
+            # default, but pint knows them by name
+            if not (iri and iri.startswith(EMMO_IRI)):
+                raise
+            unitname = iri[len(EMMO_IRI) :]
+            if unitname.startswith("EMMO_"):
+                raise
+            try:
+                unit = self.parse_units(unitname)
+            except (pint.UndefinedUnitError, MissingUnitError):
+                raise MissingUnitError(f"iri={iri}") from None
+            if str(unit) != unitname:
+                raise MissingUnitError(f"iri={iri}") from None
+            return unit
         return self(info.name).u
 
     def get_unit_info(
@@ -1671,6 +2113,8 @@ class UnitRegistry(pint.UnitRegistry):
         tbox: bool = False,
         si_datatype: "Optional[bool]" = None,
         annotations: "Optional[dict]" = None,
+        emmo_version: str = "registry",
+        nested: "Optional[bool]" = None,
     ) -> None:
         """Save a Pint quantity individual to triplestore.
 
@@ -1679,24 +2123,37 @@ class UnitRegistry(pint.UnitRegistry):
             q: Quantity to save.
             iri: IRI of the quantity in the triplestore.
             type: IRI of the type or superclass (if `tbox` is true) of the
-                quantity.
+                quantity.  Defaults to the EMMO quantity class
+                corresponding to the unit of `q`.
             tbox: Whether to document the quantity in the tbox.
-            si_datatype: Whether to represent the value using the
-                `emmo:SIQuantityDatatype` datatype.  The default is to use
-                it with the versions of EMMO that support it (EMMO 1.0.3
-                and earlier).
+            si_datatype: Deprecated.  Whether to represent the value using
+                the `emmo:SIQuantityDatatype` datatype, which was removed in
+                EMMO 1.0.4.
             annotations: Additional annotations describing the quantity.
                 Use Literal() for literal annotations.
+            emmo_version: Which EMMO version the representation should be
+                valid for.  Should be one of:
+                - "registry": The EMMO version used by this unit registry.
+                - "triplestore": The EMMO version loaded into `ts`.
+                - An explicit EMMO version.  Ex: "1.0.3".
+            nested: Whether to represent the value with the nested
+                structure (`emmo:hasNumericalPart`).  The default is to
+                use the flat structure (`emmo:dataValue`) with EMMO 1.0.4
+                and later and the nested structure with earlier versions.
 
         """
+        if emmo_version == "registry":
+            emmo_version = self._get_tripper_units().emmo_version
         save_emmo_quantity(
             ts=ts,
-            q=q,
+            q=q if isinstance(q, Quantity) else as_tripper_quantity(q, self),
             iri=iri,
             type=type,
             tbox=tbox,
             si_datatype=si_datatype,
             annotations=annotations,
+            emmo_version=emmo_version,
+            nested=nested,
         )
 
     def clear_cache(self):
