@@ -19,7 +19,7 @@ All fields are also shown in [one table](density.html).
 
 | keyword | description | mapsTo | range | conformance | unit |
 |---|---|---|---|---|---|
-| <a href="#keyword-hasparticipant"><code>hasParticipant</code></a> | A participant in a process. | <code>emmo:hasParticipant</code> |  | optional |  |
+| <a href="#keyword-hasparticipant"><code>hasParticipant</code></a> | A participant in a process. | <code>emmo:hasParticipant</code> | <code>emmo:Participant</code> | optional |  |
 | <a href="#keyword-density"><code>density</code></a> | Mass per unit volume. | <code>emmo:hasProperty</code> | <code>emmo:Density</code> | optional | <code>kg/m3</code> |
 | <a href="#keyword-std"><code>std</code></a> | Standard deviation. | <code>emmo:standardUncertainty</code> | <code>xsd:double</code> | optional |  |
 
@@ -35,7 +35,8 @@ A participant in a process.
 |---|---|
 | usageNote | IRIs of the sample and the instruments of a measurement. |
 | mapsTo | <code>emmo:hasParticipant</code> |
-| propertyType | object |
+| range | <code>emmo:Participant</code> |
+| propertyType | object (inferred) |
 | conformance | optional |
 | sep | <code>;</code> |
 

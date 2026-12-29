@@ -19,7 +19,7 @@
       "description": "A participant in a process.",
       "usageNote": "IRIs of the sample and the instruments of a measurement.",
       "mapsTo": "emmo:hasParticipant",
-      "propertyType": "object",
+      "range": "emmo:Participant",
       "sep": ";"
     },
     {

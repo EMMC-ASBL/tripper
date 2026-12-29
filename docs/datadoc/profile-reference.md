@@ -143,7 +143,7 @@ Set `propertyType` to "data" if `range` is a datatype that is not recognised, si
 
 The defaults follow the [rules for JSON-LD contexts], where a term without `@type` is an annotation property with literal values.
 Since a missing `range` is easily overlooked, a `ProfileWarning` lists the keywords with `mapsTo`, but without `range` and `propertyType`.
-Give `propertyType=object` for object properties without a range, e.g. `hasParticipant`.
+For an object property, give the class of the referenced resources as `range` (e.g. `emmo:Participant` for `hasParticipant`), or `propertyType=object`.
 
 It is an error to give a `unit` together with a datatype or language tag as range, or to combine `range=owl:Class` with `propertyType=data`.
 
