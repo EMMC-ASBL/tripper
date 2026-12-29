@@ -3174,7 +3174,7 @@ See <a href="../profiles/#generating-rdf">Generating RDF</a> for how the table i
 The value of the <code>context</code> argument is the same as for the <code>@context</code> key of a <a href="../python-dicts/">Python dict</a>.</p>
 <p>A JSON-LD context is more limited than a profile, since it only defines the mapping of the keywords (and whether their values are IRIs).
 If only a JSON-LD context is provided, a corresponding minimal profile is created and used internally.
-This profile has no units, conformance or patterns, and only the <code>sep</code> bracket option is applied.</p>
+This profile has only prefixes and mappings, not metadata, structure or [keywords fields] apart from <em>mapsTo</em>, <em>inverse</em>, and <em>range</em>.</p>
 <p>The example below uses a JSON-LD context to save all datasets listed in the CSV file <a href="https://raw.githubusercontent.com/EMMC-ASBL/tripper/refs/heads/master/tests/input/semdata.csv">semdata.csv</a> to a triplestore.</p>
 <div class="language-python highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">tripper</span><span class="w"> </span><span class="kn">import</span> <span class="n">Triplestore</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">ts</span> <span class="o">=</span> <span class="n">Triplestore</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="s2">"rdflib"</span><span class="p">)</span>
@@ -3218,11 +3218,12 @@ This profile has no units, conformance or patterns, and only the <code>sep</code
 <span class="o">...</span> <span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">d</span> <span class="o">=</span> <span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
 </code></pre></div>
-<blockquote>
-<p><strong>Note</strong>: If you parse multiple CSV files that cross-reference each other's classes (e.g. a table of dataset types referenced as <code>hasInput</code>/<code>hasOutput</code> in a computations table), you must call <code>update_context()</code> with the first table's output before parsing the next table.
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If you parse multiple CSV files that cross-reference each other's classes (e.g. a table of dataset types referenced as <code>hasInput</code>/<code>hasOutput</code> in a computations table), you must call <code>update_context()</code> with the first table's output before parsing the next table.
 Without this step, object properties whose values are classes defined in a previously parsed table will silently produce plain triples instead of <code>owl:Restriction</code> nodes.
 See <a href="#multi-table-workflows">Multi-table workflows</a> below for details and a worked example.</p>
-</blockquote>
+</div>
 <h2 id="multi-table-workflows">Multi-table workflows<a class="headerlink" href="#multi-table-workflows" title="Permanent link">&para;</a></h2>
 <p>This section applies to tables with a JSON-LD context.
 With a profile, the <code>range=owl:Class</code> field of a keyword tells which values are classes, and the steps below are not needed.</p>

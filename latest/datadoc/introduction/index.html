@@ -2790,7 +2790,7 @@ flowchart TB
   contacts[foaf:Person&lt;br&gt;- name&lt;br&gt;- email]
   sessions[emmo:Workflow&lt;br&gt;- date&lt;br&gt;- description*]
   samples[emmo:Sample&lt;br&gt;- title&lt;br&gt;- location*&lt;br&gt;- description*]
-  _:composition[emmo:Composition]
+  compositions[emmo:Composition]
   measurements[emmo:Measurement&lt;br&gt;- date]
   _:technique[ ]
   Techniques([chameo:CharacterisationTechnique&lt;br&gt;- elucidation])
@@ -2806,17 +2806,17 @@ flowchart TB
   projects --contactPoint--&gt; contacts
   sessions --hasInput--&gt; samples
   sessions --hasOutput--&gt; results
-  samples -.hasComposition.-&gt; _:composition
+  samples -.hasProperty.-&gt; compositions
   measurements --isTaskOf--&gt; sessions
   measurements --hasInput--&gt; samples
   measurements --technique--&gt; _:technique
   _:technique --a--&gt; Techniques
-  measurements --hasOperator--&gt; researchers
   measurements -.hasInterpreter.-&gt; instruments
+  measurements --hasOperator--&gt; researchers
   measurements --hasOutput--&gt; datasets
   datasets --isDatumOf--&gt; results
-  datasets --distribution--&gt; _:distribution
   datasets --creator--&gt; researchers
+  datasets --distribution--&gt; _:distribution
   datasets -.rightsHolder.-&gt; organisations
   datasets --license--&gt; licenses
 
@@ -2826,8 +2826,8 @@ classDef bnode fill:#f8f8f8,stroke:#c0c0c0
 classDef sharedIndv fill:#E4D4F2,stroke:#9467bd
 
 class Techniques cls
-class sessions,samples,measurements,results,datasets indv
-class _:composition,_:technique,_:distribution bnode
+class sessions,samples,measurements,results,datasets,compositions indv
+class _:technique,_:distribution bnode
 class projects,contacts,instruments,researchers,organisations,licenses sharedIndv</code></pre>
 <em><strong>Measurement workflow</strong>: The structure of a profile for documenting a measurement workflow (inspired by <a href="https://github.com/SINTEF/PhysMetDoc">PhysMetDoc</a>).</em>
 <em>Dark purple boxes are resources documented in <a href="../documentation-tables/">documentation tables</a>, pale purple boxes are <a href="../terminology/#shared-resource"><em>shared resources</em></a> documented elsewhere, gray boxes are <a href="../terminology/#blank-node"><em>blank nodes</em></a> and the yellow oval is a class.</em>
