@@ -1237,34 +1237,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../structure-editor/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Structure editor (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2988,7 +2960,8 @@ The rules depend on whether the documented resource is a class (it has <code>@ty
 </tr>
 </tbody>
 </table>
-<p>The property type is decided from the definition of the keyword in the JSON-LD context:</p>
+<p><a id="property-type-from-context"></a>
+The property type is decided from the definition of the keyword in the JSON-LD context:</p>
 <table>
 <thead>
 <tr>
@@ -3025,7 +2998,8 @@ Object properties with literal values or data properties with non-literal values
 Classes documented at the top level of the source passed to <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.store">store()</a> are added to the context before the restriction types are inferred.
 Classes documented in other sources, like a previously parsed table, are not known unless they are added with <a href="../../api_reference/datadoc/dataset/#tripper.datadoc.dataset.update_context">update_context()</a> (see <a href="../documentation-tables/#multi-table-workflows">Multi-table workflows</a>).
 If a class is not known, it is silently treated as an individual, i.e. a relation from a class gives a <code>value</code> restriction and a relation from an individual gives an ordinary triple.</p>
-<p>The following IRIs are recognised as datatypes:</p>
+<p><a id="recognised-datatypes"></a>
+The following IRIs are recognised as datatypes:</p>
 <ul>
 <li>any IRI in the <code>xsd</code> namespace</li>
 <li><code>rdf:JSON</code>, <code>rdf:HTML</code></li>

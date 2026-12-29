@@ -1229,34 +1229,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../structure-editor/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Structure editor (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -2970,7 +2942,7 @@ You only need to fill in the fields that you need:</p>
 <td>hasParticipant</td>
 <td>A participant in a process.</td>
 <td>emmo:hasParticipant</td>
-<td></td>
+<td>emmo:Participant</td>
 <td></td>
 <td>;</td>
 </tr>
@@ -2998,9 +2970,10 @@ You only need to fill in the fields that you need:</p>
   Add a row for them only to set fields like <code>conformance</code> or <code>default</code>.</li>
 <li><code>mapsTo</code> is the RDF property that the keyword maps to.</li>
 <li><code>range</code> says what the cell value is:<ul>
-<li>Without a range, the value is an IRI, like <code>kb:beer</code>.</li>
+<li>A class, like <code>emmo:Participant</code>, means that the value is an IRI of an individual of that class, like <code>kb:beer</code>.</li>
 <li><code>xsd:double</code> means a floating point literal.</li>
 <li><code>emmo:Density</code> means that the value is a density (which is a physical quantity).</li>
+<li>Without a range, the value is a literal (a warning reminds you of this).</li>
 </ul>
 </li>
 <li>The <code>unit</code> specifies that the density value is in units of kg/m³.

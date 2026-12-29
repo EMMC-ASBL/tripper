@@ -1114,34 +1114,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../structure-editor/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Structure editor (prototype)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -3995,7 +3967,6 @@ CSV files with the same names.</p>
 
 
 
-
   <div class="doc doc-object doc-class">
 
 
@@ -4140,26 +4111,36 @@ documentation table refers to a keyword.</p>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_property_type</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Profile]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the property type: "object", "data" or "annotation".</span>
 
-<span class="sd">        If `propertyType` is not given, it defaults to "object" for</span>
-<span class="sd">        headers with a unit (the value is a quantity node), "data" if</span>
-<span class="sd">        `range` is a language tag or a known datatype and otherwise</span>
-<span class="sd">        "object".</span>
+<span class="sd">        If `propertyType` is not given, it defaults to</span>
+
+<span class="sd">        - "object" for headers with a unit (the value is a quantity</span>
+<span class="sd">          node), an `iri` template or `inverse` (the value is the</span>
+<span class="sd">          subject of the triple),</span>
+<span class="sd">        - "data" if `range` is a language tag or a known datatype,</span>
+<span class="sd">        - "object" if `range` is something else (e.g. a class) and</span>
+<span class="sd">        - "annotation" if there is no `range`.</span>
+
+<span class="sd">        The defaults are consistent with how the property type is</span>
+<span class="sd">        decided from a JSON-LD context, where a term without `@type`</span>
+<span class="sd">        is an annotation property.</span>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            profile: Profile used for expanding prefixes in `range`.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">propertyType</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">propertyType</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">unit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">unit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">iri</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">inverse</span><span class="p">:</span>
             <span class="k">return</span> <span class="s2">"object"</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"annotation"</span>
         <span class="k">return</span> <span class="s2">"data"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_datatype_range</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"object"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">has_datatype_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Profile]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return whether `range` is a language tag or a known datatype.</span>
+<span class="w">        </span><span class="sd">"""Return whether `range` is a language tag, `rdfs:Literal` or a</span>
+<span class="sd">        recognised datatype.</span>
 
-<span class="sd">        Known datatypes are datatypes in the XSD namespace,</span>
-<span class="sd">        `rdfs:Literal` and the `rdf:` datatypes `rdf:langString`,</span>
-<span class="sd">        `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.  Other datatypes</span>
+<span class="sd">        The recognised datatypes are the same as for JSON-LD contexts,</span>
+<span class="sd">        see `tripper.datadoc.context.is_datatype()`.  Other datatypes</span>
 <span class="sd">        cannot be recognised without an ontology lookup.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="p">:</span>
@@ -4167,7 +4148,7 @@ documentation table refers to a keyword.</p>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"@"</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">True</span>
         <span class="n">rng</span> <span class="o">=</span> <span class="n">_expand</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="p">,</span> <span class="n">profile</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">rng</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">XSD</span><span class="p">))</span> <span class="ow">or</span> <span class="n">rng</span> <span class="ow">in</span> <span class="n">RDF_DATATYPES</span>
+        <span class="k">return</span> <span class="n">rng</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">RDFS</span><span class="o">.</span><span class="n">Literal</span><span class="p">)</span> <span class="ow">or</span> <span class="n">is_datatype</span><span class="p">(</span><span class="n">rng</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">value_kind</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Profile]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return what the values of this header are.</span>
@@ -4179,6 +4160,9 @@ documentation table refers to a keyword.</p>
 <span class="sd">            - "lang": a literal with a language tag</span>
 <span class="sd">            - "literal": a (typed) literal</span>
 <span class="sd">            - "quantity": a numerical value with a unit</span>
+
+<span class="sd">            Values of annotation properties are literals if there is no</span>
+<span class="sd">            `range` or `iri` template, otherwise IRIs.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">keyword</span> <span class="ow">in</span> <span class="n">PREDEFINED_KEYWORDS</span><span class="p">:</span>
             <span class="k">return</span> <span class="s2">"iri"</span>
@@ -4188,7 +4172,11 @@ documentation table refers to a keyword.</p>
             <span class="k">return</span> <span class="s2">"lang"</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_datatype_range</span><span class="p">(</span><span class="n">profile</span><span class="p">):</span>
             <span class="k">return</span> <span class="s2">"literal"</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_type</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"data"</span><span class="p">:</span>
+        <span class="n">ptype</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_type</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"data"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"literal"</span>
+        <span class="k">if</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"annotation"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">iri</span><span class="p">:</span>
+            <span class="c1"># Like a JSON-LD term without @type</span>
             <span class="k">return</span> <span class="s2">"literal"</span>
         <span class="k">return</span> <span class="s2">"iri"</span>
 
@@ -4562,10 +4550,18 @@ for expanding <code>range</code>.</p>
     <div class="doc doc-contents ">
 
       <p>Return the property type: "object", "data" or "annotation".</p>
-<p>If <code>propertyType</code> is not given, it defaults to "object" for
-headers with a unit (the value is a quantity node), "data" if
-<code>range</code> is a language tag or a known datatype and otherwise
-"object".</p>
+<p>If <code>propertyType</code> is not given, it defaults to</p>
+<ul>
+<li>"object" for headers with a unit (the value is a quantity
+  node), an <code>iri</code> template or <code>inverse</code> (the value is the
+  subject of the triple),</li>
+<li>"data" if <code>range</code> is a language tag or a known datatype,</li>
+<li>"object" if <code>range</code> is something else (e.g. a class) and</li>
+<li>"annotation" if there is no <code>range</code>.</li>
+</ul>
+<p>The defaults are consistent with how the property type is
+decided from a JSON-LD context, where a term without <code>@type</code>
+is an annotation property.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -4591,18 +4587,28 @@ headers with a unit (the value is a quantity node), "data" if
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_property_type</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Profile]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the property type: "object", "data" or "annotation".</span>
 
-<span class="sd">    If `propertyType` is not given, it defaults to "object" for</span>
-<span class="sd">    headers with a unit (the value is a quantity node), "data" if</span>
-<span class="sd">    `range` is a language tag or a known datatype and otherwise</span>
-<span class="sd">    "object".</span>
+<span class="sd">    If `propertyType` is not given, it defaults to</span>
+
+<span class="sd">    - "object" for headers with a unit (the value is a quantity</span>
+<span class="sd">      node), an `iri` template or `inverse` (the value is the</span>
+<span class="sd">      subject of the triple),</span>
+<span class="sd">    - "data" if `range` is a language tag or a known datatype,</span>
+<span class="sd">    - "object" if `range` is something else (e.g. a class) and</span>
+<span class="sd">    - "annotation" if there is no `range`.</span>
+
+<span class="sd">    The defaults are consistent with how the property type is</span>
+<span class="sd">    decided from a JSON-LD context, where a term without `@type`</span>
+<span class="sd">    is an annotation property.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        profile: Profile used for expanding prefixes in `range`.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">propertyType</span><span class="p">:</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">propertyType</span>
-    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">unit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">unit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">iri</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">inverse</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">"object"</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"annotation"</span>
     <span class="k">return</span> <span class="s2">"data"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_datatype_range</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"object"</span>
 </code></pre></div>
         </details>
@@ -4624,20 +4630,20 @@ headers with a unit (the value is a quantity node), "data" if
 
     <div class="doc doc-contents ">
 
-      <p>Return whether <code>range</code> is a language tag or a known datatype.</p>
-<p>Known datatypes are datatypes in the XSD namespace,
-<code>rdfs:Literal</code> and the <code>rdf:</code> datatypes <code>rdf:langString</code>,
-<code>rdf:HTML</code>, <code>rdf:JSON</code> and <code>rdf:XMLLiteral</code>.  Other datatypes
+      <p>Return whether <code>range</code> is a language tag, <code>rdfs:Literal</code> or a
+recognised datatype.</p>
+<p>The recognised datatypes are the same as for JSON-LD contexts,
+see <code>tripper.datadoc.context.is_datatype()</code>.  Other datatypes
 cannot be recognised without an ontology lookup.</p>
 
         <details class="quote">
           <summary>Source code in <code>tripper/datadoc/profile.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">has_datatype_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Profile]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return whether `range` is a language tag or a known datatype.</span>
+<span class="w">    </span><span class="sd">"""Return whether `range` is a language tag, `rdfs:Literal` or a</span>
+<span class="sd">    recognised datatype.</span>
 
-<span class="sd">    Known datatypes are datatypes in the XSD namespace,</span>
-<span class="sd">    `rdfs:Literal` and the `rdf:` datatypes `rdf:langString`,</span>
-<span class="sd">    `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.  Other datatypes</span>
+<span class="sd">    The recognised datatypes are the same as for JSON-LD contexts,</span>
+<span class="sd">    see `tripper.datadoc.context.is_datatype()`.  Other datatypes</span>
 <span class="sd">    cannot be recognised without an ontology lookup.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="p">:</span>
@@ -4645,7 +4651,7 @@ cannot be recognised without an ontology lookup.</p>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"@"</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">True</span>
     <span class="n">rng</span> <span class="o">=</span> <span class="n">_expand</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">range</span><span class="p">,</span> <span class="n">profile</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">rng</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">XSD</span><span class="p">))</span> <span class="ow">or</span> <span class="n">rng</span> <span class="ow">in</span> <span class="n">RDF_DATATYPES</span>
+    <span class="k">return</span> <span class="n">rng</span> <span class="o">==</span> <span class="nb">str</span><span class="p">(</span><span class="n">RDFS</span><span class="o">.</span><span class="n">Literal</span><span class="p">)</span> <span class="ow">or</span> <span class="n">is_datatype</span><span class="p">(</span><span class="n">rng</span><span class="p">)</span>
 </code></pre></div>
         </details>
     </div>
@@ -4845,7 +4851,9 @@ reported and left out.</p></td>
 <li>"lang": a literal with a language tag</li>
 <li>"literal": a (typed) literal</li>
 <li>"quantity": a numerical value with a unit</li>
-</ul></td>
+</ul>
+<p>Values of annotation properties are literals if there is no
+<code>range</code> or <code>iri</code> template, otherwise IRIs.</p></td>
     </tr>
   </tbody>
 </table>
@@ -4861,6 +4869,9 @@ reported and left out.</p></td>
 <span class="sd">        - "lang": a literal with a language tag</span>
 <span class="sd">        - "literal": a (typed) literal</span>
 <span class="sd">        - "quantity": a numerical value with a unit</span>
+
+<span class="sd">        Values of annotation properties are literals if there is no</span>
+<span class="sd">        `range` or `iri` template, otherwise IRIs.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">keyword</span> <span class="ow">in</span> <span class="n">PREDEFINED_KEYWORDS</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">"iri"</span>
@@ -4870,7 +4881,11 @@ reported and left out.</p></td>
         <span class="k">return</span> <span class="s2">"lang"</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_datatype_range</span><span class="p">(</span><span class="n">profile</span><span class="p">):</span>
         <span class="k">return</span> <span class="s2">"literal"</span>
-    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_type</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"data"</span><span class="p">:</span>
+    <span class="n">ptype</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_property_type</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"data"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"literal"</span>
+    <span class="k">if</span> <span class="n">ptype</span> <span class="o">==</span> <span class="s2">"annotation"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">range</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">iri</span><span class="p">:</span>
+        <span class="c1"># Like a JSON-LD term without @type</span>
         <span class="k">return</span> <span class="s2">"literal"</span>
     <span class="k">return</span> <span class="s2">"iri"</span>
 </code></pre></div>
@@ -5398,6 +5413,26 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
             <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
                 <span class="s2">"lookup of vocabularies and ontologies is not implemented "</span>
                 <span class="s2">"yet. The `lookup` key in profile_metadata is ignored."</span><span class="p">,</span>
+                <span class="n">ProfileWarning</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">unspecified</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">name</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PREDEFINED_KEYWORDS</span>
+            <span class="ow">and</span> <span class="n">hdr</span><span class="o">.</span><span class="n">mapsTo</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">hdr</span><span class="o">.</span><span class="n">propertyType</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">hdr</span><span class="o">.</span><span class="n">range</span>
+            <span class="ow">and</span> <span class="n">hdr</span><span class="o">.</span><span class="n">unit</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">hdr</span><span class="o">.</span><span class="n">iri</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">hdr</span><span class="o">.</span><span class="n">inverse</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">unspecified</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="s2">"keywords without `propertyType` and `range` are taken as "</span>
+                <span class="s2">"annotation properties with literal values: "</span>
+                <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unspecified</span><span class="p">)</span>
+                <span class="o">+</span> <span class="s2">". Give `propertyType` or `range` to make the property "</span>
+                <span class="s2">"type explicit."</span><span class="p">,</span>
                 <span class="n">ProfileWarning</span><span class="p">,</span>
             <span class="p">)</span>
 
