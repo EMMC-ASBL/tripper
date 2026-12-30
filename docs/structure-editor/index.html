@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tripper profile structure editor</title>
+<link rel="icon" href="../figs/tripper_logo.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Prototype of a graphical editor for the structure of a profile.
+  See https://github.com/EMMC-ASBL/tripper/issues/621 and
+  https://github.com/EMMC-ASBL/tripper/issues/622
+
+  The structure follows the profile documentation:
+  https://emmc-asbl.github.io/tripper/latest/datadoc/profiles/#structure
+  https://emmc-asbl.github.io/tripper/latest/datadoc/profile-reference/#structure
+
+  Runs entirely in the browser.  The libraries are loaded from CDNs.
+-->
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/elkjs@0.12.2/lib/elk.bundled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-elk@2.4.0/dist/cytoscape-elk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-edgehandles@4.0.1/cytoscape-edgehandles.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #toolbar {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    padding: 6px 8px; border-bottom: 1px solid #ccc; background: #f6f6f6;
+  }
+  #toolbar .sep { width: 1px; height: 22px; background: #ccc; margin: 0 4px; }
+  button, select { font: inherit; padding: 3px 8px; }
+  #main { flex: 1; display: flex; min-height: 0; }
+  #canvas { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #cy { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #fff; }
+  #problems {
+    max-height: 25%; overflow: auto; border-top: 1px solid #ccc; background: #fff8f8;
+    font-size: 12px; padding: 2px 0;
+  }
+  #problems.hidden { display: none; }
+  #problems div { padding: 1px 8px; cursor: pointer; }
+  #problems div:hover { background: #e4ecff; }
+  #problems .error::before { content: "✖ "; color: #cc0000; }
+  #problems .warning::before { content: "⚠ "; color: #b36b00; }
+  #logo { height: 28px; }
+  #help {
+    width: 300px; overflow: auto; padding: 8px 12px; border-left: 1px solid #ccc;
+    background: #fafafa; font-size: 13px;
+  }
+  #help h3 { margin: 10px 0 4px; font-size: 14px; }
+  #help ul { padding-left: 18px; margin: 4px 0; }
+  #help.hidden { display: none; }
+  #status { padding: 3px 8px; border-top: 1px solid #ccc; font-size: 12px; color: #444; min-height: 22px; }
+  #status.error { color: #b00; }
+  .menu {
+    position: fixed; z-index: 10; background: #fff; border: 1px solid #aaa;
+    box-shadow: 2px 2px 6px rgba(0,0,0,.2); padding: 3px 0; min-width: 190px;
+  }
+  .menu div { padding: 4px 14px; cursor: pointer; white-space: nowrap; }
+  .menu div:hover { background: #e4ecff; }
+  .menu hr { margin: 3px 0; border: 0; border-top: 1px solid #ddd; }
+  .menu .checked::before { content: "✓ "; }
+  #dialog-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.15); z-index: 20;
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh;
+  }
+  #dialog-backdrop.hidden { display: none; }
+  #dialog { background: #fff; border: 1px solid #999; padding: 12px; width: 440px; box-shadow: 3px 3px 12px rgba(0,0,0,.25); }
+  #dialog-title { font-weight: bold; margin-bottom: 6px; }
+  #dialog-input, #dialog-text { width: 100%; font: 13px monospace; padding: 4px; }
+  #dialog-text { height: 180px; }
+  #dialog-hint { font-size: 12px; color: #666; margin-top: 4px; }
+  #dialog-suggestions { max-height: 200px; overflow: auto; font: 13px monospace; margin-top: 4px; }
+  #dialog-suggestions div { padding: 1px 4px; cursor: pointer; }
+  #dialog-suggestions div.active, #dialog-suggestions div:hover { background: #e4ecff; }
+  #dialog-buttons { text-align: right; margin-top: 8px; }
+  .legend { display: inline-block; width: 14px; height: 12px; border: 1px solid; vertical-align: middle; margin-right: 4px; }
+  kbd { border: 1px solid #bbb; border-radius: 3px; padding: 0 3px; background: #fff; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <img id="logo" src="../figs/tripper_logo.svg" alt="Tripper logo">
+  <strong>Tripper profile structure editor</strong>
+  <span class="sep"></span>
+  <button id="btn-new" title="Start with an empty structure">New</button>
+  <button id="btn-example" title="Load the measurement example from the profile documentation">Example</button>
+  <button id="btn-open" title="Open a structure (.json, .mmd, .csv or .xlsx)">Open…</button>
+  <span title="The structure is downloaded as a file in the chosen format">Save as</span>
+  <select id="sel-save" title="The structure is downloaded as a file in the chosen format">
+    <option value="">—</option>
+    <option value="json">JSON</option>
+    <option value="mmd">Mermaid</option>
+    <option value="csv">CSV</option>
+    <option value="xlsx">Excel</option>
+    <option value="editor">Editor JSON (with layout)</option>
+  </select>
+  <span class="sep"></span>
+  <button id="btn-profile" title="Load a profile (JSON or Excel, or prefixes.csv and keywords.csv) for tab-completion">Load profile…</button>
+  <button id="btn-vocab" title="Load class and property names for tab-completion (JSON)">Load vocabulary…</button>
+  <span class="sep"></span>
+  <button id="btn-layout" title="Automatic layout">Layout</button>
+  <button id="btn-fit" title="Zoom to fit">Fit</button>
+  <button id="btn-help" title="Show or hide help">Help</button>
+  <input id="file-open" type="file" accept=".json,.mmd,.md,.txt,.csv,.xlsx" hidden>
+  <input id="file-profile" type="file" accept=".json,.csv,.xlsx" multiple hidden>
+  <input id="file-vocab" type="file" accept=".json" hidden>
+</div>
+<div id="main">
+  <div id="canvas">
+    <div id="cy"></div>
+    <div id="problems" class="hidden" title="Click on a problem to select the node or edge"></div>
+  </div>
+  <div id="help">
+    <p>Edit the <a href="../datadoc/profiles/#structure" target="_blank">structure</a> of a profile.
+      The formats are described in the <a href="../datadoc/profile-reference/#structure" target="_blank">profile reference</a>.</p>
+    <h3>Editing</h3>
+    <ul>
+      <li><b>Add node:</b> right-click on the background.</li>
+      <li><b>Add object property:</b> press on the subject node, drag to the object node and release.</li>
+      <li><b>Move a node:</b> hold <kbd>Shift</kbd> while dragging.</li>
+      <li><b>Add data or annotation property:</b> right-click on a node.</li>
+      <li><b>Edit:</b> double-click on a node or an edge, or right-click for more options.</li>
+      <li><b>Class from a class node:</b> draw an edge named <code>a</code> to the class node (or <code>subClassOf</code> from a class node).</li>
+      <li><b>Delete:</b> select and press <kbd>Delete</kbd>.</li>
+    </ul>
+    <h3>Node labels</h3>
+    <ul>
+      <li>The first line of a node is its <i>node label</i>, the name of the documentation table for its resources, e.g. <code>measurements</code>.</li>
+      <li>A node label starts with a letter or <code>_</code>, followed by letters, digits, <code>_</code> or <code>-</code>.</li>
+      <li>Blank nodes are named <code>_:name</code>.</li>
+      <li>Rename a node with right-click.</li>
+      <li><b>Table headers…</b> in the right-click menu shows the headers of the documentation table (and CSV template) of a node.
+        Blank nodes become nested headers, e.g. <code>distribution.downloadURL</code>.</li>
+    </ul>
+    <h3>Checks</h3>
+    <ul>
+      <li>The structure is checked as you edit, like <code>Structure.check()</code> in Python.
+        Problems are listed below the graph and marked in red.  Click on a problem to select it.</li>
+      <li>Individuals need a class and classes a parent class.  Blank nodes may be empty.</li>
+      <li><code>shared</code> is only for individuals, and conformance is not allowed on <code>a</code> and <code>subClassOf</code>.</li>
+      <li>With a loaded profile, the properties are also checked against its keywords.</li>
+    </ul>
+    <h3>Tab-completion</h3>
+    <ul>
+      <li>Classes: write a prefix and a colon, then the class name.</li>
+      <li>Properties: keywords from the loaded profile.</li>
+      <li><kbd>Tab</kbd> completes, <kbd>↑</kbd>/<kbd>↓</kbd> choose, <kbd>Enter</kbd> accepts, <kbd>Esc</kbd> cancels.</li>
+    </ul>
+    <h3>Legend</h3>
+    <ul style="list-style: none; padding-left: 0">
+      <li><span class="legend" style="background:#9467bd;border-color:#6f3e6b"></span>individual (class IRI)</li>
+      <li><span class="legend" style="background:#E4D4F2;border-color:#9467bd"></span>individual, shared resource</li>
+      <li><span class="legend" style="background:#E6B800;border-color:#997a00;border-radius:7px"></span>class (parent class IRI)</li>
+      <li><span class="legend" style="background:#f8f8f8;border-color:#c0c0c0"></span>blank node</li>
+      <li>── mandatory &nbsp; ┈┈ recommended &nbsp; <span style="color:#999">┈┈ optional?</span></li>
+      <li>Properties: <code>name</code> mandatory, <code>name*</code> recommended, <code>name?</code> optional</li>
+    </ul>
+    <h3>Formats</h3>
+    <ul>
+      <li><b>JSON</b>: a list of <code>subject</code>, <code>predicate</code> and <code>object</code> objects, as in a profile.</li>
+      <li><b>Mermaid</b>: as in the documentation.</li>
+      <li><b>CSV/Excel</b>: the columns <code>subject</code>, <code>predicate</code>, <code>object</code> and <code>options</code>.
+        Excel files may be a whole profile; the <code>structure</code> sheet is used.</li>
+      <li><b>Editor JSON</b>: also keeps the node positions.</li>
+    </ul>
+    <p>The structure is saved in the browser and restored on the next visit.</p>
+  </div>
+</div>
+<div id="status"></div>
+
+<div id="menu" class="menu" hidden></div>
+
+<div id="dialog-backdrop" class="hidden">
+  <div id="dialog">
+    <div id="dialog-title"></div>
+    <input id="dialog-input" autocomplete="off" spellcheck="false">
+    <textarea id="dialog-text" spellcheck="false"></textarea>
+    <div id="dialog-suggestions"></div>
+    <div id="dialog-hint"></div>
+    <div id="dialog-buttons">
+      <button id="dialog-cancel">Cancel</button>
+      <button id="dialog-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------
+const STORAGE_KEY = "tripper-structure-editor";
+const CONFORMANCES = ["mandatory", "recommended", "optional"];
+const SUFFIX = { mandatory: "", recommended: "*", optional: "?" };
+const KIND_NAMES = { individual: "Individual", class: "Class", bnode: "Blank node" };
+// See tripper/datadoc/structure.py
+const TYPE_PREDICATE = "a";
+const SUBCLASS_PREDICATE = "subClassOf";
+const STRUCTURE_OPTIONS = { conformance: "mandatory", shared: false };
+const LEVEL = { optional: 0, recommended: 1, mandatory: 2 };
+const LABEL_RE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+const ERROR_COLOUR = "#cc0000";
+const DEFAULT_PREFIXES = [
+  "rdf", "rdfs", "owl", "xsd", "skos", "dcat", "dcterms", "foaf", "prov",
+  "emmo", "chameo",
+];
+
+// Colours, see the colour codes in the profile reference
+const COLOURS = {
+  cls: { fill: "#E6B800", stroke: "#997a00" },
+  indv: { fill: "#9467bd", stroke: "#6f3e6b", color: "#ffffff" },
+  bnode: { fill: "#f8f8f8", stroke: "#c0c0c0" },
+  sharedIndv: { fill: "#E4D4F2", stroke: "#9467bd" },
+};
+
+const MERMAID_CONFIG = `---
+config:
+  theme: base
+  themeCSS: ".indv .nodeLabel, .indv .nodeLabel p {color: #ffffff !important;}"
+  themeVariables:
+    edgeLabelBackground: white
+  darkMode: false
+---`;
+
+// The measurement example from the profile documentation
+const EXAMPLE_MERMAID = `${MERMAID_CONFIG}
+flowchart LR
+  measurements[emmo:Measurement<br>- date]
+  substances[emmo:Substance<br>- title]
+  datasets[emmo:Dataset<br>- title<br>- releaseDate]
+  Techniques([chameo:CharacterisationTechnique<br>- elucidation])
+  _:technique[ ]
+  _:distribution[dcat:Distribution<br>- downloadURL<br>- accessURL*<br>- mediaType]
+
+  measurements --hasInput--> substances
+  measurements --hasOutput--> datasets
+  measurements -.technique.-> _:technique
+  datasets --distribution--> _:distribution
+  _:technique --a--> Techniques
+
+class Techniques cls
+class measurements,datasets indv
+class _:technique,_:distribution bnode
+class substances sharedIndv
+`;
+
+// ---------------------------------------------------------------------
+// Completion data, from the profile, a vocabulary and the graph itself
+// ---------------------------------------------------------------------
+const completion = {
+  prefixes: new Set(DEFAULT_PREFIXES),
+  keywords: new Set(),  // keyword names in the profile
+  profileKeywords: new Set(),  // keyword names and their mapsTo, for the checks
+  terms: new Set(),     // CURIEs from the profile and vocabularies
+};
+
+function graphTerms() {
+  const classes = new Set(), properties = new Set();
+  cy.nodes("[kind]").forEach(n => {
+    if (n.data("iri")) classes.add(n.data("iri"));
+    (n.data("properties") || []).forEach(p => properties.add(p.predicate));
+  });
+  cy.edges().forEach(e => e.data("predicate") && properties.add(e.data("predicate")));
+  return { classes, properties };
+}
+
+function candidates(kind, text) {
+  const out = new Set();
+  const { classes, properties } = graphTerms();
+  const colon = text.indexOf(":");
+  if (kind === "property") {
+    completion.keywords.forEach(h => out.add(h));
+    properties.forEach(p => out.add(p));
+    out.add("a");
+  } else {
+    classes.forEach(c => out.add(c));
+  }
+  if (colon < 0) {
+    completion.prefixes.forEach(p => out.add(p + ":"));
+  } else {
+    completion.terms.forEach(t => out.add(t));
+  }
+  return [...out].filter(c => c.startsWith(text) && c !== text).sort();
+}
+
+function commonPrefix(strings) {
+  if (!strings.length) return "";
+  let p = strings[0];
+  for (const s of strings) while (!s.startsWith(p)) p = p.slice(0, -1);
+  return p;
+}
+
+// ---------------------------------------------------------------------
+// Dialogs
+// ---------------------------------------------------------------------
+const dlg = {
+  backdrop: document.getElementById("dialog-backdrop"),
+  title: document.getElementById("dialog-title"),
+  input: document.getElementById("dialog-input"),
+  text: document.getElementById("dialog-text"),
+  sugg: document.getElementById("dialog-suggestions"),
+  hint: document.getElementById("dialog-hint"),
+  ok: document.getElementById("dialog-ok"),
+  cancel: document.getElementById("dialog-cancel"),
+  resolve: null, kind: null, multiline: false, active: -1,
+};
+
+// Ask for a value.  `kind` is "class", "property" or null (no completion).
+// Resolves to the entered string, or null if cancelled.
+function ask(title, initial = "", kind = null, hint = "") {
+  return openDialog(title, initial, kind, hint, false);
+}
+
+// Ask for several lines of text.
+function askText(title, initial = "", hint = "") {
+  return openDialog(title, initial, null, hint, true);
+}
+
+function openDialog(title, initial, kind, hint, multiline) {
+  closeMenu();
+  dlg.title.textContent = title;
+  dlg.hint.textContent = hint || (kind ? "Tab completes, ↑/↓ choose, Enter accepts." : "");
+  dlg.kind = kind;
+  dlg.multiline = multiline;
+  dlg.input.hidden = multiline;
+  dlg.text.hidden = !multiline;
+  const field = multiline ? dlg.text : dlg.input;
+  field.value = initial;
+  dlg.backdrop.classList.remove("hidden");
+  field.focus();
+  field.select();
+  updateSuggestions();
+  return new Promise(resolve => { dlg.resolve = resolve; });
+}
+
+function closeDialog(value) {
+  dlg.backdrop.classList.add("hidden");
+  const resolve = dlg.resolve;
+  dlg.resolve = null;
+  if (resolve) resolve(value);
+}
+
+function updateSuggestions() {
+  dlg.sugg.innerHTML = "";
+  dlg.active = -1;
+  if (!dlg.kind) return;
+  candidates(dlg.kind, dlg.input.value).slice(0, 50).forEach(c => {
+    const div = document.createElement("div");
+    div.textContent = c;
+    div.onmousedown = e => {
+      e.preventDefault();
+      dlg.input.value = c;
+      updateSuggestions();
+      dlg.input.focus();
+    };
+    dlg.sugg.appendChild(div);
+  });
+}
+
+function moveActive(step) {
+  const items = dlg.sugg.children;
+  if (!items.length) return;
+  if (dlg.active >= 0) items[dlg.active].classList.remove("active");
+  dlg.active = (dlg.active + step + items.length) % items.length;
+  items[dlg.active].classList.add("active");
+  items[dlg.active].scrollIntoView({ block: "nearest" });
+}
+
+dlg.input.addEventListener("input", updateSuggestions);
+dlg.input.addEventListener("keydown", e => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    if (!dlg.kind) return;
+    const cands = candidates(dlg.kind, dlg.input.value);
+    if (dlg.active >= 0) {
+      dlg.input.value = dlg.sugg.children[dlg.active].textContent;
+    } else if (cands.length) {
+      dlg.input.value = commonPrefix(cands);
+    }
+    updateSuggestions();
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault(); moveActive(1);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault(); moveActive(-1);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (dlg.active >= 0) {
+      dlg.input.value = dlg.sugg.children[dlg.active].textContent;
+      updateSuggestions();
+    } else {
+      closeDialog(dlg.input.value.trim());
+    }
+  } else if (e.key === "Escape") {
+    closeDialog(null);
+  }
+});
+dlg.text.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeDialog(null);
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) closeDialog(dlg.text.value);
+});
+dlg.ok.onclick = () => closeDialog(dlg.multiline ? dlg.text.value : dlg.input.value.trim());
+dlg.cancel.onclick = () => closeDialog(null);
+
+// ---------------------------------------------------------------------
+// Context menu
+// ---------------------------------------------------------------------
+const menu = document.getElementById("menu");
+
+// `items` is a list of [label, callback, checked] or "-" for a separator.
+function openMenu(x, y, items) {
+  menu.innerHTML = "";
+  for (const item of items) {
+    if (item === "-") { menu.appendChild(document.createElement("hr")); continue; }
+    const [label, callback, checked] = item;
+    const div = document.createElement("div");
+    div.textContent = label;
+    if (checked) div.classList.add("checked");
+    div.onclick = () => { closeMenu(); callback(); };
+    menu.appendChild(div);
+  }
+  menu.hidden = false;
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.min(x, window.innerWidth - r.width - 4) + "px";
+  menu.style.top = Math.min(y, window.innerHeight - r.height - 4) + "px";
+}
+
+function closeMenu() { menu.hidden = true; }
+document.addEventListener("mousedown", e => { if (!menu.contains(e.target)) closeMenu(); });
+
+// ---------------------------------------------------------------------
+// Status line
+// ---------------------------------------------------------------------
+function status(msg, error = false) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  el.classList.toggle("error", error);
+}
+
+// ---------------------------------------------------------------------
+// Node labels
+// ---------------------------------------------------------------------
+// A node label is the name of the documentation table for the resources
+// of the node, and the id of the node in Mermaid.  Blank nodes are named
+// `_:name`.
+function isLabel(label) { return LABEL_RE.test(label.startsWith("_:") ? label.slice(2) : label); }
+function isIriLike(value) { return value.includes(":") && !value.startsWith("_:"); }
+function isSpecial(predicate) { return predicate === TYPE_PREDICATE || predicate === SUBCLASS_PREDICATE; }
+
+function isValidLabel(label, kind) {
+  return (kind === "bnode") === label.startsWith("_:") && isLabel(label);
+}
+
+function labelExists(label, except = null) {
+  return cy.nodes("[kind]").some(n => n.data("name") === label && n !== except);
+}
+
+// Return a unique node label for a node of kind `kind` with class `iri`,
+// e.g. "measurements" for an individual of emmo:Measurement.
+function defaultLabel(kind, iri, except = null) {
+  const local = (String(iri || "").split(/[:#/]/).pop() || "").replace(/\W/g, "");
+  let base;
+  if (kind === "bnode") base = "_:" + (local ? local[0].toLowerCase() + local.slice(1) : "b");
+  else if (!local) base = kind === "class" ? "Classes" : "resources";
+  else if (kind === "class") base = local[0].toUpperCase() + local.slice(1) + "s";
+  else base = local[0].toLowerCase() + local.slice(1) + "s";
+  if (!/^(_:)?[A-Za-z]/.test(base)) base = (kind === "bnode" ? "_:b" : "n") + base.replace(/^_:/, "");
+  let label = base, i = 1;
+  while (labelExists(label, except)) label = base + (++i);
+  return label;
+}
+
+// ---------------------------------------------------------------------
+// Graph
+// ---------------------------------------------------------------------
+cytoscape.use(cytoscapeElk);
+cytoscape.use(cytoscapeEdgehandles);
+
+const FONT = "12px system-ui, sans-serif";
+const measureCtx = document.createElement("canvas").getContext("2d");
+measureCtx.font = FONT;
+
+// The lines shown in a node: the node label, a rule, the class IRI and
+// the data and annotation properties.
+function labelLines(node) {
+  const kind = node.data("kind");
+  if (!kind) return [];  // the temporary nodes of edgehandles
+  const bad = node.data("badProperties") || [];
+  const body = [];
+  if (node.data("iri")) body.push(node.data("iri"));
+  else if (kind !== "bnode" && !node.outgoers("edge").some(e => isSpecial(e.data("predicate")))) body.push("?");
+  for (const p of node.data("properties") || []) {
+    body.push("- " + p.predicate + SUFFIX[p.conformance] + (bad.includes(p.predicate) ? " ⚠" : ""));
+  }
+  const lines = [node.data("name") || "?"];
+  if (body.length) {
+    const width = Math.max(...[...lines, ...body].map(l => measureCtx.measureText(l).width));
+    lines.push("─".repeat(Math.ceil(width / measureCtx.measureText("─").width)), ...body);
+  }
+  return lines;
+}
+
+function nodeWidth(node) {
+  const lines = labelLines(node);
+  if (!lines.length) return 22;
+  return Math.max(...lines.map(l => measureCtx.measureText(l).width)) + 20;
+}
+
+function nodeHeight(node) {
+  const lines = labelLines(node);
+  return lines.length ? lines.length * 15 + 12 : 22;
+}
+
+const cy = cytoscape({
+  container: document.getElementById("cy"),
+  boxSelectionEnabled: false,
+  wheelSensitivity: 0.3,
+  style: [
+    { selector: "node", style: {
+      "label": "data(text)", "font": FONT, "font-family": "system-ui, sans-serif", "font-size": 12,
+      "text-wrap": "wrap", "text-valign": "center", "text-halign": "center",
+      "text-justification": "left", "shape": "rectangle",
+      "width": nodeWidth, "height": nodeHeight,
+      "border-width": 1.5,
+    }},
+    { selector: "node[kind = 'individual']", style: {
+      "background-color": COLOURS.indv.fill, "border-color": COLOURS.indv.stroke,
+      "color": COLOURS.indv.color }},
+    { selector: "node[kind = 'individual'][?shared]", style: {
+      "background-color": COLOURS.sharedIndv.fill, "border-color": COLOURS.sharedIndv.stroke,
+      "color": "#000" }},
+    { selector: "node[kind = 'class']", style: {
+      "shape": "round-rectangle", "corner-radius": 18,
+      "background-color": COLOURS.cls.fill, "border-color": COLOURS.cls.stroke }},
+    { selector: "node[kind = 'bnode']", style: {
+      "background-color": COLOURS.bnode.fill, "border-color": COLOURS.bnode.stroke }},
+    { selector: "node[?bad]", style: { "border-color": ERROR_COLOUR, "border-width": 3, "border-style": "dashed" }},
+    { selector: "node:selected", style: { "border-width": 3, "border-color": "#ff8800", "border-style": "solid" }},
+    { selector: "edge", style: {
+      "label": "data(text)", "font-size": 11, "curve-style": "bezier",
+      "target-arrow-shape": "triangle", "width": 1.5,
+      "line-color": "#555", "target-arrow-color": "#555",
+      "text-background-color": "#fff", "text-background-opacity": 1,
+      "text-background-padding": 2,
+    }},
+    { selector: "edge[conformance = 'recommended']", style: { "line-style": "dotted" }},
+    { selector: "edge[conformance = 'optional']", style: {
+      "line-style": "dotted", "line-color": "#999", "target-arrow-color": "#999", "color": "#777" }},
+    { selector: "edge[?bad]", style: { "line-color": ERROR_COLOUR, "target-arrow-color": ERROR_COLOUR, "color": ERROR_COLOUR }},
+    { selector: "edge:selected", style: {
+      "line-color": "#ff8800", "target-arrow-color": "#ff8800", "width": 3 }},
+    // edgehandles
+    { selector: ".eh-ghost-edge, edge.eh-preview", style: {
+      "line-color": "#ff8800", "target-arrow-color": "#ff8800", "line-style": "solid", "label": "" }},
+    { selector: ".eh-ghost-node", style: { "opacity": 0, "label": "" }},
+    { selector: ".eh-hover, .eh-source", style: { "border-width": 3, "border-color": "#ff8800" }},
+  ],
+});
+
+let nodeCounter = 0;
+function newId() {
+  let id;
+  do { id = "n" + (++nodeCounter); } while (cy.getElementById(id).nonempty());
+  return id;
+}
+
+function refresh(node) {
+  node.data("text", labelLines(node).join("\n"));
+  node.style({ width: nodeWidth(node), height: nodeHeight(node) });
+}
+
+function refreshEdge(edge) {
+  edge.data("text", edge.data("predicate") + (edge.data("conformance") === "optional" ? "?" : ""));
+}
+
+function addNode({ kind = "individual", name = "", iri = "", shared = false, properties = [], position, id }) {
+  if (kind !== "individual") shared = false;
+  const node = cy.add({
+    group: "nodes",
+    data: { id: id || newId(), kind, name: "", iri, shared, properties, text: "" },
+    position: position || { x: 0, y: 0 },
+  });
+  node.data("name", name && !labelExists(name, node) ? name : defaultLabel(kind, iri, node));
+  refresh(node);
+  return node;
+}
+
+function addEdge(source, target, predicate, conformance = "mandatory") {
+  if (isSpecial(predicate)) conformance = "mandatory";
+  const edge = cy.add({ group: "edges", data: { source, target, predicate, conformance } });
+  refreshEdge(edge);
+  return edge;
+}
+
+// Parse a property written as e.g. "title*" into {predicate, conformance}.
+function parseProperty(text) {
+  text = text.trim().replace(/^-\s*/, "");
+  let conformance = "mandatory";
+  if (text.endsWith("*")) { conformance = "recommended"; text = text.slice(0, -1); }
+  else if (text.endsWith("?")) { conformance = "optional"; text = text.slice(0, -1); }
+  return { predicate: text.trim(), conformance };
+}
+
+// ---------------------------------------------------------------------
+// Drawing edges
+// ---------------------------------------------------------------------
+const eh = cy.edgehandles({
+  snap: false,
+  hoverDelay: 0,
+  canConnect: (source, target) => !source.same(target),
+  edgeParams: () => ({ data: { predicate: "", conformance: "mandatory", text: "" } }),
+});
+eh.enableDrawMode();
+
+cy.on("ehcomplete", async (event, source, target, added) => {
+  const predicate = await ask(
+    `Object property from ${source.data("name")} to ${target.data("name")}`,
+    "", "property");
+  if (!predicate) { added.remove(); return; }
+  setPredicate(added, predicate);
+  refresh(source);
+  save();
+});
+
+// Hold Shift to move nodes instead of drawing edges.
+document.addEventListener("keydown", e => { if (e.key === "Shift") eh.disableDrawMode(); });
+document.addEventListener("keyup", e => { if (e.key === "Shift") eh.enableDrawMode(); });
+window.addEventListener("blur", () => eh.enableDrawMode());
+
+// ---------------------------------------------------------------------
+// Editing
+// ---------------------------------------------------------------------
+async function editIri(node) {
+  const title = node.data("kind") === "class" ? "Parent class (CURIE or IRI)" : "Class (CURIE or IRI)";
+  const iri = await ask(title, node.data("iri"), "class",
+    node.data("kind") === "bnode" ? "May be empty for a blank node." : "");
+  if (iri === null || (!iri && node.data("kind") !== "bnode")) return;
+  node.data("iri", iri); refresh(node); save();
+}
+
+async function rename(node) {
+  const kind = node.data("kind");
+  const label = await ask("Node label (name of the documentation table)", node.data("name"), null,
+    kind === "bnode" ? "Blank nodes are named _:name." : "A letter or _, followed by letters, digits, _ or -.");
+  if (!label || label === node.data("name")) return;
+  if (!isValidLabel(label, kind)) { status(`Invalid node label: ${label}`, true); return; }
+  if (labelExists(label, node)) { status(`The node label ${label} is already used`, true); return; }
+  node.data("name", label); refresh(node); save();
+}
+
+function setKind(node, kind) {
+  node.data("kind", kind);
+  if (kind !== "individual") node.data("shared", false);
+  node.outgoers("edge").forEach(e => isSpecial(e.data("predicate")) && setPredicate(e, e.data("predicate")));
+  if (!isValidLabel(node.data("name"), kind)) {
+    const stripped = node.data("name").replace(/^_:/, "");
+    const label = kind === "bnode" ? "_:" + stripped : stripped;
+    node.data("name", isValidLabel(label, kind) && !labelExists(label, node)
+      ? label : defaultLabel(kind, node.data("iri"), node));
+  }
+  refresh(node); save();
+}
+
+async function addProperty(node) {
+  const text = await ask(
+    "Data or annotation property", "", "property",
+    "Append * for recommended or ? for optional.  Tab completes.");
+  if (!text) return;
+  node.data("properties", [...node.data("properties"), parseProperty(text)]);
+  refresh(node); save();
+}
+
+async function editProperties(node) {
+  const text = await askText(
+    "Data and annotation properties, one per line",
+    node.data("properties").map(p => p.predicate + SUFFIX[p.conformance]).join("\n"),
+    "Append * for recommended or ? for optional.  Ctrl+Enter accepts.");
+  if (text === null) return;
+  node.data("properties", text.split("\n").filter(l => l.trim()).map(parseProperty));
+  refresh(node); save();
+}
+
+// An `a` edge from a class node is a `subClassOf` edge, and `a` and
+// `subClassOf` edges are always mandatory
+function setPredicate(edge, predicate) {
+  if (predicate === TYPE_PREDICATE && edge.source().data("kind") === "class") predicate = SUBCLASS_PREDICATE;
+  if (predicate === SUBCLASS_PREDICATE && edge.source().data("kind") === "individual") predicate = TYPE_PREDICATE;
+  edge.data("predicate", predicate);
+  if (isSpecial(predicate)) edge.data("conformance", "mandatory");
+  refreshEdge(edge);
+}
+
+async function editPredicate(edge) {
+  const predicate = await ask("Object property", edge.data("predicate"), "property",
+    "Use `a` for the class (a class node) and `subClassOf` for the parent class.");
+  if (predicate) { setPredicate(edge, predicate); refresh(edge.source()); save(); }
+}
+
+async function newNode(kind, position) {
+  let iri = "";
+  if (kind !== "bnode") {
+    iri = await ask(kind === "class" ? "Parent class (CURIE or IRI)" : "Class of the individuals (CURIE or IRI)", "", "class");
+    if (!iri) return;
+  }
+  addNode({ kind, iri, position });
+  save();
+}
+
+cy.on("cxttap", event => {
+  const { clientX: x, clientY: y } = event.originalEvent;
+  const t = event.target;
+  if (t === cy) {
+    openMenu(x, y, [
+      ["Add individual…", () => newNode("individual", event.position)],
+      ["Add class…", () => newNode("class", event.position)],
+      ["Add blank node", () => newNode("bnode", event.position)],
+      "-",
+      ["Layout", layout],
+    ]);
+  } else if (t.isNode()) {
+    const kind = t.data("kind");
+    const items = [
+      ["Rename…", () => rename(t)],
+      [kind === "class" ? "Edit parent class…" : "Edit class…", () => editIri(t)],
+      ["Add property…", () => addProperty(t)],
+      ["Edit properties…", () => editProperties(t)],
+    ];
+    if (kind !== "bnode") items.push(["Table headers…", () => showHeaders(t)]);
+    if (kind === "individual") {
+      items.push("-", ["Shared resource", () => { t.data("shared", !t.data("shared")); save(); }, t.data("shared")]);
+    }
+    items.push("-");
+    for (const k of ["individual", "class", "bnode"]) items.push([KIND_NAMES[k], () => setKind(t, k), kind === k]);
+    items.push("-", ["Delete", () => { t.remove(); save(); }]);
+    openMenu(x, y, items);
+  } else {
+    const items = [["Edit property…", () => editPredicate(t)], "-"];
+    // `a` and `subClassOf` have no conformance
+    if (!isSpecial(t.data("predicate"))) {
+      for (const c of CONFORMANCES) {
+        items.push([c[0].toUpperCase() + c.slice(1),
+          () => { t.data("conformance", c); refreshEdge(t); save(); }, t.data("conformance") === c]);
+      }
+      items.push("-");
+    }
+    items.push(["Delete", () => { const s = t.source(); t.remove(); refresh(s); save(); }]);
+    openMenu(x, y, items);
+  }
+});
+
+// Show the problems of a node or an edge in the status line
+cy.on("mouseover", "node[kind], edge", e => {
+  const messages = e.target.data("problems");
+  if (messages && messages.length) status(messages.join("  •  "), true);
+});
+// Block the browser's context menu over the canvas and the app menu.  On
+// Windows, the browser's `contextmenu` event comes when the right button is
+// released, after the app menu has opened under the pointer, so the event
+// lands on the app menu.  The browser menu stays available elsewhere, e.g.
+// in the toolbar and the help panel.
+document.addEventListener("contextmenu", e => {
+  if (cy.container().contains(e.target) || menu.contains(e.target)) e.preventDefault();
+});
+
+cy.on("dbltap", "node", e => editIri(e.target));
+cy.on("dbltap", "edge", e => editPredicate(e.target));
+
+document.addEventListener("keydown", e => {
+  if (!dlg.backdrop.classList.contains("hidden")) return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "Delete" || e.key === "Backspace") {
+    const sources = cy.$("edge:selected").sources();
+    cy.$(":selected").remove();
+    sources.filter(n => n.inside()).forEach(refresh);
+    save();
+  }
+});
+
+// ---------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------
+// Zoom to fit, but do not enlarge small graphs.
+function fit() {
+  cy.fit(undefined, 30);
+  if (cy.zoom() > 1) { cy.zoom(1); cy.center(); }
+}
+
+function layout() {
+  cy.layout({
+    name: "elk",
+    nodeDimensionsIncludeLabels: false,
+    fit: false,
+    elk: {
+      "algorithm": "layered",
+      "elk.direction": "RIGHT",
+      "elk.spacing.nodeNode": 40,
+      "elk.layered.spacing.nodeNodeBetweenLayers": 90,
+      "elk.edgeLabels.inline": true,
+    },
+    stop: () => { fit(); save(); },
+  }).run();
+}
+
+document.getElementById("btn-layout").onclick = layout;
+document.getElementById("btn-fit").onclick = fit;
+document.getElementById("btn-help").onclick = () => {
+  document.getElementById("help").classList.toggle("hidden");
+  cy.resize();
+};
+
+// ---------------------------------------------------------------------
+// Model: the internal representation, also saved as "Editor JSON"
+// ---------------------------------------------------------------------
+// Nodes in the order of `Structure.nodes` in Python: non-blank nodes
+// first, followed by the blank nodes.
+function orderedNodes() {
+  const nodes = cy.nodes("[kind]");
+  return [...nodes.filter(n => n.data("kind") !== "bnode"), ...nodes.filter(n => n.data("kind") === "bnode")];
+}
+
+function toModel() {
+  return {
+    format: "tripper-structure-editor",
+    version: 2,
+    nodes: orderedNodes().map(n => ({
+      id: n.id(), label: n.data("name"), kind: n.data("kind"), iri: n.data("iri"),
+      shared: !!n.data("shared"), properties: n.data("properties"),
+      position: n.position(),
+    })),
+    edges: cy.edges().map(e => ({
+      source: e.data("source"), target: e.data("target"),
+      predicate: e.data("predicate"), conformance: e.data("conformance"),
+    })),
+  };
+}
+
+function fromModel(model, keepPositions = true) {
+  cy.elements().remove();
+  nodeCounter = 0;
+  for (const n of model.nodes) {
+    addNode({ ...n, name: n.label, position: keepPositions ? n.position : undefined });
+  }
+  for (const e of model.edges) addEdge(e.source, e.target, e.predicate, e.conformance || "mandatory");
+  cy.nodes("[kind]").forEach(refresh);  // nodes with an `a` edge show no "?"
+  const hasPositions = keepPositions && model.nodes.every(n => n.position);
+  if (hasPositions) { fit(); save(); } else layout();
+}
+
+const persist = _.debounce(() => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(toModel())); } catch (e) { /* ignore */ }
+}, 300);
+// Check and store the structure after a change
+const save = _.debounce(() => { check(); persist(); }, 200);
+cy.on("position", "node", persist);
+
+// ---------------------------------------------------------------------
+// Statements: {subject, predicate, object, conformance, shared}, where
+// `object` is "" for data and annotation properties.  See the table and
+// JSON representations in the profile reference.
+// ---------------------------------------------------------------------
+const str = v => (v == null ? "" : String(v));
+
+// The statements of the graph.  `ref` tells where in the graph a
+// statement comes from.
+function graphStatements() {
+  const out = [];
+  for (const n of orderedNodes()) {
+    const subject = n.data("name");
+    const kind = n.data("kind");
+    const shared = kind === "individual" && !!n.data("shared");
+    if (n.data("iri")) {
+      out.push({
+        subject, predicate: kind === "class" ? SUBCLASS_PREDICATE : TYPE_PREDICATE, object: n.data("iri"),
+        conformance: "mandatory", shared, ref: { node: n.id() },
+      });
+    }
+    const edges = n.outgoers("edge").toArray();
+    const edgeStatement = e => ({
+      subject, predicate: e.data("predicate"), object: e.target().data("name"), conformance: e.data("conformance"),
+      shared: shared && e.data("predicate") === TYPE_PREDICATE && !n.data("iri"), ref: { edge: e.id() },
+    });
+    // The class first, as in the documentation
+    out.push(...edges.filter(e => isSpecial(e.data("predicate"))).map(edgeStatement));
+    for (const p of n.data("properties")) {
+      out.push({ subject, predicate: p.predicate, object: "", conformance: p.conformance, shared: false,
+        ref: { node: n.id(), property: p.predicate } });
+    }
+    out.push(...edges.filter(e => !isSpecial(e.data("predicate"))).map(edgeStatement));
+  }
+  return out;
+}
+
+function statementToDict(st) {
+  const d = { subject: st.subject, predicate: st.predicate };
+  if (st.object) d.object = st.object;
+  if (st.conformance !== STRUCTURE_OPTIONS.conformance) d.conformance = st.conformance;
+  if (st.shared) d.shared = true;
+  return d;
+}
+
+function statementOptions(st) {
+  const opts = [];
+  if (st.conformance !== STRUCTURE_OPTIONS.conformance) opts.push(`conformance=${st.conformance}`);
+  if (st.shared) opts.push("shared=true");
+  return opts.join("&");
+}
+
+// Parse a statement from a dict with the keys `subject`, `predicate`,
+// `object` and the options, either as keys or as a string with the key
+// `options`.  See _parse_statement() in Python.  Problems that are not
+// kept in the graph are appended to `warnings`.
+function statementFromDict(d, where, warnings) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) { warnings.push(`${where}: expected an object`); return null; }
+  const { subject, predicate, object, options, ...opts } = d;
+  for (const item of str(options).split("&")) {
+    if (!item.trim()) continue;
+    const i = item.indexOf("=");
+    if (i < 0) { warnings.push(`${where}: invalid option '${item}'.  Expected key=value`); continue; }
+    opts[item.slice(0, i).trim()] = item.slice(i + 1).trim();
+  }
+  const isClass = str(opts.class).trim().toLowerCase() === "true";  // older versions of the editor
+  delete opts.class;
+  for (const key of Object.keys(opts)) {
+    if (!(key in STRUCTURE_OPTIONS)) warnings.push(`${where}: unknown option '${key}' (ignored)`);
+  }
+  let conformance = str(opts.conformance).trim() || "mandatory";
+  if (!CONFORMANCES.includes(conformance)) {
+    warnings.push(`${where}: invalid conformance '${conformance}' (ignored)`);
+    conformance = "mandatory";
+  }
+  const sharedText = str(opts.shared).trim().toLowerCase();
+  if (sharedText && sharedText !== "true" && sharedText !== "false") {
+    warnings.push(`${where}: \`shared\` must be true or false, not '${opts.shared}'`);
+  }
+  const st = {
+    subject: str(subject).trim(), predicate: str(predicate).trim(), object: str(object).trim(),
+    conformance, shared: sharedText === "true", isClass,
+  };
+  if (!st.subject) { warnings.push(`${where}: missing subject (ignored)`); return null; }
+  if (!st.predicate && !isClass) warnings.push(`${where}: missing predicate`);
+  if (st.shared && st.predicate !== TYPE_PREDICATE) {
+    warnings.push(`${where}: \`shared\` is only allowed on \`a\` statements (moved to the node)`);
+  }
+  if (st.predicate === SUBCLASS_PREDICATE && st.subject.startsWith("_:")) {
+    warnings.push(`${where}: a blank node cannot be a class (\`subClassOf\` read as \`a\`)`);
+  }
+  if (isSpecial(st.predicate) && conformance !== "mandatory") {
+    warnings.push(`${where}: \`conformance\` is not allowed on \`${st.predicate}\` statements (ignored)`);
+  }
+  return st;
+}
+
+// Create a model from statements
+function modelFromStatements(statements) {
+  statements = statements.filter(Boolean);
+  const subjects = new Set(statements.map(st => st.subject));
+  // The object of `a` and `subClassOf` is a node if it is a subject or a
+  // blank node.  Otherwise it is a class IRI.
+  const isNode = o => subjects.has(o) || o.startsWith("_:");
+  const nodes = new Map(), edges = [];
+  const ensure = label => {
+    if (!nodes.has(label)) {
+      nodes.set(label, { id: "s" + nodes.size, label, kind: label.startsWith("_:") ? "bnode" : "individual",
+        iri: "", shared: false, properties: [] });
+    }
+    return nodes.get(label);
+  };
+  for (const st of statements) {
+    const node = ensure(st.subject);
+    if (st.shared) node.shared = true;
+    if (st.isClass && node.kind !== "bnode") node.kind = "class";
+    const { predicate: p, object: o } = st;
+    if (!p) continue;  // a node without statements, from older versions of the editor
+    if (isSpecial(p)) {
+      if (p === SUBCLASS_PREDICATE && node.kind !== "bnode") node.kind = "class";
+      if (o && !isNode(o) && !node.iri) node.iri = o;
+      else if (o) edges.push({ source: node.id, target: ensure(o).id, predicate: p, conformance: "mandatory" });
+    } else if (o) {
+      edges.push({ source: node.id, target: ensure(o).id, predicate: p, conformance: st.conformance });
+    } else {
+      node.properties.push({ predicate: p, conformance: st.conformance });
+    }
+  }
+  return { nodes: [...nodes.values()], edges };
+}
+
+// ---------------------------------------------------------------------
+// Checks, see Structure.check() in Python
+// ---------------------------------------------------------------------
+// The nodes of a structure, see Structure._get_nodes()
+function structureNodes(statements) {
+  const nodes = new Map(), bnodes = new Map();
+  const newNode = (label, kind) => ({ label, kind, type: null, shared: false, properties: [] });
+  for (const st of statements) {
+    for (const label of [st.subject, st.object]) {
+      if (label && label.startsWith("_:") && !bnodes.has(label)) bnodes.set(label, newNode(label, "bnode"));
+    }
+    let node;
+    if (st.subject.startsWith("_:")) node = bnodes.get(st.subject);
+    else {
+      if (!nodes.has(st.subject)) nodes.set(st.subject, newNode(st.subject, "individual"));
+      node = nodes.get(st.subject);
+    }
+    if (st.predicate === TYPE_PREDICATE) {
+      node.type = node.type || st.object || null;
+      node.shared = node.shared || st.shared;
+    } else if (st.predicate === SUBCLASS_PREDICATE) {
+      if (node.kind !== "bnode") node.kind = "class";
+      node.type = node.type || st.object || null;
+    } else node.properties.push(st);
+  }
+  return new Map([...nodes, ...bnodes]);
+}
+
+// Add the problems of `statements` with `add(severity, message, where)`,
+// where `where` is {node: label, ref}.
+function checkStructure(add, statements) {
+  const nodes = structureNodes(statements);
+  const typed = new Map(), seen = new Set();
+  for (const st of statements) {
+    const err = (message, severity = "error") => add(severity, message, { node: st.subject, ref: st.ref });
+    const isBnode = st.subject.startsWith("_:");
+    if (!isLabel(st.subject)) err(`invalid node label '${st.subject}'`);
+    const key = `${st.subject}\u0000${st.predicate}\u0000${st.object}`;
+    if (seen.has(key)) err(`duplicated statement: ${st.subject} ${st.predicate} ${st.object}`.trim());
+    seen.add(key);
+    if (st.shared && isBnode) err("a blank node cannot be shared");
+
+    if (isSpecial(st.predicate)) {
+      typed.set(st.subject, (typed.get(st.subject) || 0) + 1);
+      if (!st.object) { err(`missing object of \`${st.predicate}\``); continue; }
+      if (st.predicate === SUBCLASS_PREDICATE && isBnode) err("a blank node cannot be a class");
+      const obj = nodes.get(st.object);
+      if (obj) {
+        if (obj.kind !== "class") {
+          err(`the object of \`${st.predicate}\` must be a class IRI or the label of a class node, not ${obj.kind} node '${st.object}'`);
+        }
+      } else if (!isIriLike(st.object)) {
+        err(`'${st.object}' is neither a class IRI nor the label of a class node`);
+      }
+      continue;
+    }
+    if (st.predicate.startsWith("@")) err(`'${st.predicate}' cannot be used as predicate.  Use \`a\` for the class`);
+    else if (completion.profileKeywords.size && !completion.profileKeywords.has(st.predicate)) {
+      err(`'${st.predicate}' is not a keyword in the loaded profile`, "warning");
+    }
+    if (!st.object) continue;
+    if (!isLabel(st.object)) err(`the object '${st.object}' is not a node label or a blank node`);
+    else if (!nodes.has(st.object)) {
+      err(`unknown node '${st.object}'.  It needs a class (\`a\` or \`subClassOf\`)`);
+    }
+  }
+
+  for (const [label, node] of nodes) {
+    const n = typed.get(label) || 0;
+    if (n > 1) add("error", `node '${label}' has more than one \`a\` or \`subClassOf\` statement`, { node: label });
+    else if (n === 0 && node.kind !== "bnode") {
+      add("error", `node '${label}' has no class.  Individuals need a class (\`a\`) and classes a parent class (\`subClassOf\`)`, { node: label });
+    }
+  }
+  // Class nodes in a cycle, see Structure.class_iri()
+  for (const [label, node] of nodes) {
+    if (node.kind !== "class") continue;
+    const visited = new Set();
+    let cls = node.type;
+    while (cls && nodes.has(cls) && !visited.has(cls)) { visited.add(cls); cls = nodes.get(cls).type; }
+    if (cls && nodes.has(cls)) add("error", `class node '${label}' is part of a cycle of class nodes`, { node: label });
+  }
+  // Cycles of blank nodes, see Structure._check_cycles()
+  const reported = new Set();
+  for (const [label, node] of nodes) {
+    if (node.kind !== "bnode") continue;
+    const stack = [[label, [label]]];
+    while (stack.length) {
+      const [lbl, path] = stack.pop();
+      for (const st of nodes.get(lbl).properties) {
+        const obj = nodes.get(st.object || "");
+        if (!obj || obj.kind !== "bnode") continue;
+        if (st.object === label) {
+          const cycle = [...path].sort().join(" ");
+          if (!reported.has(cycle)) {
+            reported.add(cycle);
+            add("error", "cycle of blank nodes: " + [...path, label].join(" -> "), { node: label });
+          }
+        } else if (!path.includes(st.object)) stack.push([obj.label, [...path, obj.label]]);
+      }
+    }
+  }
+  // Nodes without statements are not saved
+  cy.nodes("[kind]").forEach(n => {
+    const label = n.data("name");
+    if (nodes.has(label)) return;
+    if (n.data("kind") === "bnode") {
+      add("warning", `blank node '${label}' has no class, properties or relations.  It is not saved`, { node: label });
+    } else {
+      add("error", `node '${label}' has no class.  It is not saved`, { node: label });
+    }
+  });
+}
+
+let problems = [];
+
+// Check the graph, mark the problems and list them below the graph
+function check() {
+  problems = [];
+  const labels = new Map();
+  cy.nodes("[kind]").forEach(n => {
+    const label = n.data("name");
+    if (labels.has(label)) problems.push({ severity: "error", message: `duplicated node label '${label}'`, node: label });
+    labels.set(label, n);
+  });
+  checkStructure((severity, message, where) => problems.push({ severity, message, ...where }), graphStatements());
+  markGraph();
+  renderProblems();
+  return problems;
+}
+
+function problemElement(p) {
+  if (p.ref && p.ref.edge) return cy.getElementById(p.ref.edge);
+  if (p.ref && p.ref.node) return cy.getElementById(p.ref.node);
+  return cy.nodes("[kind]").filter(n => n.data("name") === p.node);
+}
+
+function markGraph() {
+  cy.batch(() => {
+    cy.elements().forEach(el => { el.data("bad", false); el.data("problems", []); });
+    cy.nodes("[kind]").forEach(n => n.data("badProperties", []));
+    for (const p of problems) {
+      const el = problemElement(p);
+      if (el.empty()) continue;
+      el.data("problems", [...el.data("problems"), p.message]);
+      if (p.ref && p.ref.property) el.data("badProperties", [...el.data("badProperties"), p.ref.property]);
+      else if (p.severity === "error") el.data("bad", true);
+    }
+    cy.nodes("[kind]").forEach(refresh);
+  });
+}
+
+function renderProblems() {
+  const div = document.getElementById("problems");
+  div.innerHTML = "";
+  div.classList.toggle("hidden", !problems.length);
+  for (const p of problems) {
+    const item = document.createElement("div");
+    item.className = p.severity;
+    item.textContent = p.message;
+    item.onclick = () => {
+      const el = problemElement(p);
+      if (el.empty()) return;
+      cy.$(":selected").unselect();
+      el.select();
+      cy.animate({ center: { eles: el } }, { duration: 200 });
+    };
+    div.appendChild(item);
+  }
+  cy.resize();
+}
+
+function problemSummary() {
+  const errors = problems.filter(p => p.severity === "error").length;
+  const warnings = problems.length - errors;
+  if (!problems.length) return "";
+  return `  The structure has ${errors} error(s) and ${warnings} warning(s), see the list below the graph.`;
+}
+
+// ---------------------------------------------------------------------
+// Table headers, see Structure.headers() in Python
+// ---------------------------------------------------------------------
+// Return a map from the headers of the documentation table of node
+// `label` to their conformance
+function tableHeaders(statements, label) {
+  const nodes = structureNodes(statements);
+  const result = new Map();
+  const lowest = (a, b) => (LEVEL[a] <= LEVEL[b] ? a : b);
+  const add = (header, conformance) => {
+    if (LEVEL[conformance] >= LEVEL[result.get(header) || "optional"]) result.set(header, conformance);
+  };
+  const visit = (lbl, prefix, level, seen) => {
+    for (const st of nodes.get(lbl).properties) {
+      const name = prefix + st.predicate;
+      const conformance = lowest(level, st.conformance);
+      const obj = nodes.get(st.object || "");
+      if (obj && obj.kind === "bnode" && obj.properties.length && !seen.includes(st.object)) {
+        visit(obj.label, name + ".", conformance, [...seen, lbl]);
+      } else add(name, conformance);
+    }
+  };
+  if (nodes.has(label)) visit(label, "", "mandatory", []);
+  return result;
+}
+
+async function showHeaders(node) {
+  const label = node.data("name");
+  const headers = tableHeaders(graphStatements(), label);
+  const lines = ["@id", ...[...headers].map(([h, c]) => h + SUFFIX[c])];
+  const note = node.data("shared")
+    ? "Shared resources are documented elsewhere, so the templates have no table for them.  "
+    : "";
+  await askText(`Headers of the documentation table '${label}'`, lines.join("\n"),
+    note + "* is recommended and ? optional.  The CSV template is " + label + ".csv.");
+}
+
+// ---------------------------------------------------------------------
+// Mermaid, see Structure.mermaid() in Python
+// ---------------------------------------------------------------------
+// Quote the text of a Mermaid node, if needed
+function mermaidText(text) {
+  return /[[\](){}<>|"]/.test(text.replace(/<br>/g, "")) ? `"${text.replace(/"/g, "#quot;")}"` : text;
+}
+
+function toMermaid() {
+  const lines = [MERMAID_CONFIG, "flowchart LR"];
+  const edges = [];
+  const members = { cls: [], indv: [], bnode: [], sharedIndv: [] };
+  for (const n of orderedNodes()) {
+    const id = n.data("name");
+    const kind = n.data("kind");
+    const texts = [n.data("iri"), ...n.data("properties").map(p => "- " + p.predicate + SUFFIX[p.conformance])];
+    const text = mermaidText(texts.filter(Boolean).join("<br>") || " ");
+    if (kind === "class") { lines.push(`  ${id}([${text}])`); members.cls.push(id); }
+    else {
+      lines.push(`  ${id}[${text}]`);
+      members[kind === "bnode" ? "bnode" : n.data("shared") ? "sharedIndv" : "indv"].push(id);
+    }
+    const outgoing = n.outgoers("edge").toArray().sort((a, b) => isSpecial(b.data("predicate")) - isSpecial(a.data("predicate")));
+    for (const e of outgoing) {
+      const t = e.target().data("name");
+      const p = e.data("predicate");
+      const c = e.data("conformance");
+      if (c === "mandatory") edges.push(`  ${id} --${p}--> ${t}`);
+      else edges.push(`  ${id} -.${p}${c === "optional" ? "?" : ""}.-> ${t}`);
+    }
+  }
+  lines.push("", ...edges, "");
+  for (const [cls, colour] of Object.entries(COLOURS)) {
+    lines.push(`classDef ${cls} fill:${colour.fill},stroke:${colour.stroke}` + (colour.color ? `,color:${colour.color}` : ""));
+  }
+  lines.push("");
+  for (const [cls, labels] of Object.entries(members)) {
+    if (labels.length) lines.push(`class ${labels.join(",")} ${cls}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+function fromMermaid(text) {
+  // Remove the frontmatter with the configuration
+  text = text.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\s*\r?\n/, "");
+  const nodes = new Map();   // node label -> node dict
+  const edges = [];
+  const ensure = id => {
+    if (!nodes.has(id)) {
+      nodes.set(id, { id: "m_" + nodes.size, label: id, kind: id.startsWith("_:") ? "bnode" : "individual",
+        iri: "", shared: false, properties: [] });
+    }
+    return nodes.get(id);
+  };
+  // Define a node from its shape and text, e.g. `([emmo:Class])` or
+  // `[emmo:Measurement<br>- date]`
+  const define = (id, open, label) => {
+    const n = ensure(id);
+    if (open === undefined) return;
+    const parts = label.trim().replace(/^"(.*)"$/s, "$1").replace(/#quot;/g, '"')
+      .split(/\\n|<br\s*\/?>/).map(s => s.trim());
+    if (open.startsWith("(")) n.kind = "class";
+    if (parts[0] && !parts[0].startsWith("-")) n.iri = parts.shift();
+    n.properties = parts.filter(Boolean).map(parseProperty);
+  };
+  // A node: an id, optionally followed by a shape with a text
+  const NODE = '((?:_:)?[A-Za-z_][\\w-]*)\\s*(?:(\\(\\[|\\[\\[|\\(\\(|\\[|\\()("[^"]*"|.*?)(\\]\\)|\\]\\]|\\)\\)|\\]|\\)))?';
+  const startRe = new RegExp(`^${NODE}`);
+  const linkRe = new RegExp(`^\\s*(--|-\\.)(.*?)(-->|\\.->)\\s*${NODE}`);
+
+  for (let line of text.split(/\r?\n/)) {
+    line = line.replace(/%%.*$/, "").trim();
+    if (!line || /^(flowchart|graph)\b/.test(line) || /^(classDef|style|linkStyle|subgraph|end)\b/.test(line)) continue;
+    let m;
+    if ((m = line.match(/^class\s+([\w:,\s-]+?)\s+(\w+)$/))) {
+      for (const id of m[1].split(",").map(s => s.trim())) {
+        const n = ensure(id);
+        const cls = m[2];
+        if (cls.startsWith("cls")) n.kind = "class";
+        else if (cls === "bnode") n.kind = "bnode";
+        else if (/indv/i.test(cls)) n.kind = "individual";
+        if (/shared/i.test(cls)) n.shared = true;
+      }
+      continue;
+    }
+    // Normalise "a -->|label| b" to "a --label--> b"
+    line = line.replace(/-->\s*\|([^|]*)\|/g, "--$1-->").replace(/-\.->\s*\|([^|]*)\|/g, "-.$1.->");
+    if (!(m = line.match(startRe))) continue;
+    let source = m[1];
+    define(source, m[2], m[3]);
+    let rest = line.slice(m[0].length);
+    while ((m = rest.match(linkRe))) {
+      const target = m[4];
+      define(target, m[5], m[6]);
+      let predicate = m[2].trim();
+      let conformance = m[1] === "--" ? "mandatory" : "recommended";
+      if (predicate.endsWith("?")) { conformance = "optional"; predicate = predicate.slice(0, -1); }
+      edges.push({ source, target, predicate, conformance });
+      source = target;
+      rest = rest.slice(m[0].length);
+    }
+  }
+  // An `a` edge from a class node is a `subClassOf` edge
+  for (const e of edges) {
+    const kind = nodes.get(e.source).kind;
+    if (e.predicate === TYPE_PREDICATE && kind === "class") e.predicate = SUBCLASS_PREDICATE;
+    if (isSpecial(e.predicate)) e.conformance = "mandatory";
+    e.source = nodes.get(e.source).id;
+    e.target = nodes.get(e.target).id;
+  }
+  return { nodes: [...nodes.values()], edges };
+}
+
+// ---------------------------------------------------------------------
+// Table (CSV/Excel) and JSON
+// ---------------------------------------------------------------------
+function toRows() {
+  return [
+    ["subject", "predicate", "object", "options"],
+    ...graphStatements().map(st => [st.subject, st.predicate, st.object, statementOptions(st)]),
+  ];
+}
+
+// The column names are in the first non-empty row
+function fromRows(rows, warnings) {
+  rows = rows.filter(r => r.some(v => str(v).trim()));
+  if (!rows.length) throw new Error("the table is empty");
+  const header = rows[0].map(h => str(h).trim().toLowerCase());
+  for (const name of ["subject", "predicate"]) {
+    if (!header.includes(name)) throw new Error("the table must have the columns subject, predicate, object and options");
+  }
+  return modelFromStatements(rows.slice(1).map((row, i) => statementFromDict(
+    Object.fromEntries(header.map((h, j) => [h, str(row[j]).trim()]).filter(([h, v]) => h && v)),
+    `row ${i + 2}`, warnings)));
+}
+
+function toJSON() {
+  return graphStatements().map(statementToDict);
+}
+
+function fromJSON(data, warnings) {
+  if (data && data.format === "tripper-structure-editor") return [data, true];
+  const list = Array.isArray(data) ? data : data && data.structure;
+  if (!Array.isArray(list)) throw new Error("expected a list of statements, or a profile with a structure");
+  return [modelFromStatements(list.map((d, i) => statementFromDict(d, `statement ${i + 1}`, warnings))), false];
+}
+
+function toCSV() {
+  return toRows().map(r => r.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(",")).join("\n") + "\n";
+}
+
+function parseCSV(text) {
+  const firstLine = text.split(/\r?\n/, 1)[0];
+  const sep = firstLine.includes(",") || !firstLine.includes(";") ? "," : ";";
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === sep) { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim()));
+}
+
+// ---------------------------------------------------------------------
+// Open and save
+// ---------------------------------------------------------------------
+function download(filename, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById("sel-save").onchange = e => {
+  const fmt = e.target.value;
+  e.target.value = "";
+  try {
+    if (fmt === "json") download("structure.json", JSON.stringify(toJSON(), null, 2), "application/json");
+    else if (fmt === "editor") download("structure.editor.json", JSON.stringify(toModel(), null, 2), "application/json");
+    else if (fmt === "mmd") download("structure.mmd", toMermaid(), "text/plain");
+    else if (fmt === "csv") download("structure.csv", toCSV(), "text/csv");
+    else if (fmt === "xlsx") {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toRows()), "structure");
+      XLSX.writeFile(wb, "structure.xlsx");
+    }
+    check();
+    if (fmt) status(`Saved as ${fmt}.` + problemSummary(), problems.some(p => p.severity === "error"));
+  } catch (err) { status("Cannot save: " + err.message, true); }
+};
+
+async function openFile(file) {
+  const name = file.name.toLowerCase();
+  let model, keepPositions = false;
+  const warnings = [];
+  if (name.endsWith(".xlsx")) {
+    const wb = XLSX.read(await file.arrayBuffer());
+    const sheet = wb.Sheets["structure"] || wb.Sheets[wb.SheetNames[0]];
+    model = fromRows(XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" }), warnings);
+  } else {
+    const text = await file.text();
+    if (name.endsWith(".json")) [model, keepPositions] = fromJSON(JSON.parse(text), warnings);
+    else if (name.endsWith(".csv")) model = fromRows(parseCSV(text), warnings);
+    else model = fromMermaid(text);
+  }
+  fromModel(model, keepPositions);
+  check();
+  const msg = `Opened ${file.name}: ${cy.nodes().length} nodes and ${cy.edges().length} edges.`;
+  if (warnings.length) status(`${msg}  ${warnings.length} warning(s): ${warnings.join("  •  ")}`, true);
+  else status(msg + problemSummary(), problems.some(p => p.severity === "error"));
+}
+
+const fileOpen = document.getElementById("file-open");
+document.getElementById("btn-open").onclick = () => fileOpen.click();
+fileOpen.onchange = async () => {
+  const file = fileOpen.files[0];
+  fileOpen.value = "";
+  if (!file) return;
+  try { await openFile(file); } catch (err) { status(`Cannot open ${file.name}: ${err.message}`, true); }
+};
+
+document.getElementById("btn-new").onclick = () => {
+  if (cy.elements().nonempty() && !confirm("Remove the current structure?")) return;
+  cy.elements().remove(); save(); status("New structure.  Right-click to add nodes.");
+};
+document.getElementById("btn-example").onclick = () => {
+  if (cy.elements().nonempty() && !confirm("Replace the current structure with the example?")) return;
+  fromModel(fromMermaid(EXAMPLE_MERMAID), false);
+  status("Loaded the measurement example from the profile documentation.");
+};
+
+// ---------------------------------------------------------------------
+// Profile and vocabulary (for tab-completion)
+// ---------------------------------------------------------------------
+// `keywords` is a list of dicts describing the keywords, with the name in
+// the "keyword" field (or "header", in older profiles).
+function addProfileData(prefixes, keywords) {
+  for (const p of prefixes) completion.prefixes.add(p);
+  for (const k of keywords) {
+    const name = k.keyword || k.header;
+    if (name) completion.keywords.add(name);
+    if (name) completion.profileKeywords.add(name);
+    if (k.mapsTo) completion.profileKeywords.add(k.mapsTo);
+    for (const key of ["mapsTo", "range"]) {
+      const v = k[key];
+      if (v && /^[A-Za-z_][\w.-]*:\S+$/.test(v) && !v.includes("://")) completion.terms.add(v);
+    }
+  }
+}
+
+function rowsToDicts(rows) {
+  const [header, ...body] = rows;
+  return body.map(r => Object.fromEntries(header.map((h, i) => [String(h).trim(), String(r[i] ?? "").trim()])));
+}
+
+const fileProfile = document.getElementById("file-profile");
+document.getElementById("btn-profile").onclick = () => fileProfile.click();
+fileProfile.onchange = async () => {
+  try {
+    for (const file of fileProfile.files) {
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".xlsx")) {
+        const wb = XLSX.read(await file.arrayBuffer());
+        const sheet = s => wb.Sheets[s] ? rowsToDicts(XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: "" })) : [];
+        addProfileData(sheet("prefixes").map(r => r.prefix).filter(Boolean), [...sheet("keywords"), ...sheet("headers")]);
+        continue;
+      }
+      const text = await file.text();
+      if (name.endsWith(".json")) {
+        const profile = JSON.parse(text);
+        const keywords = profile.keywords || profile.headers || [];
+        addProfileData(Object.keys(profile.prefixes || {}),
+          Array.isArray(keywords) ? keywords : Object.entries(keywords).map(([k, v]) => ({ keyword: k, ...v })));
+      } else if (name.startsWith("prefixes")) {
+        addProfileData(rowsToDicts(parseCSV(text)).map(r => r.prefix).filter(Boolean), []);
+      } else if (name.startsWith("keywords") || name.startsWith("headers")) {
+        addProfileData([], rowsToDicts(parseCSV(text)));
+      } else {
+        throw new Error(`${file.name}: expected a profile (JSON or Excel), prefixes.csv or keywords.csv`);
+      }
+    }
+    check();
+    status(`Completion: ${completion.prefixes.size} prefixes, ${completion.keywords.size} keywords, ${completion.terms.size} terms.` + problemSummary());
+  } catch (err) { status("Cannot load profile: " + err.message, true); }
+  fileProfile.value = "";
+};
+
+// A vocabulary is either a list of CURIEs, or a dict mapping prefixes to
+// lists of local names, e.g. {"emmo": ["Measurement", "Substance"]}.
+const fileVocab = document.getElementById("file-vocab");
+document.getElementById("btn-vocab").onclick = () => fileVocab.click();
+fileVocab.onchange = async () => {
+  try {
+    const data = JSON.parse(await fileVocab.files[0].text());
+    if (Array.isArray(data)) data.forEach(t => completion.terms.add(t));
+    else for (const [prefix, names] of Object.entries(data)) {
+      completion.prefixes.add(prefix);
+      names.forEach(n => completion.terms.add(`${prefix}:${n}`));
+    }
+    status(`Completion: ${completion.terms.size} terms.`);
+  } catch (err) { status("Cannot load vocabulary: " + err.message, true); }
+  fileVocab.value = "";
+};
+
+// ---------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------
+(function start() {
+  let model = null;
+  try { model = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { /* ignore */ }
+  if (model && model.nodes && model.nodes.length) {
+    fromModel(model);
+    status("Restored the structure from the last session.");
+  } else {
+    fromModel(fromMermaid(EXAMPLE_MERMAID), false);
+    status("Loaded the measurement example from the profile documentation.  Right-click to add nodes.");
+  }
+})();
+</script>
+</body>
+</html>

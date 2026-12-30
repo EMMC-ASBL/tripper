@@ -50,8 +50,9 @@ The structure is optional.
 Without a structure, the conformance is given with the `conformance` field of the keywords, and all keywords may be used in all documentation tables.
 
 > [!NOTE]
-> A graphical [structure editor] is planned.
+> A prototype of a graphical [structure editor] is available (see [issue #622]).
 > It reads and writes structures as Mermaid diagrams, tables and JSON.
+> The prototype [profile editor] edits all parts of a profile, including the structure, and checks them as you edit.
 
 The structure may be represented as a graph with different types of resources as nodes and the relations as directed edges.
 
@@ -360,7 +361,9 @@ Publishing profiles
 [Representing a profile]: #representing-a-profile
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [Structure]: ../api_reference/datadoc/structure.md#tripper.datadoc.structure.Structure
-[structure editor]: https://github.com/EMMC-ASBL/tripper/issues/622
+[structure editor]: ../structure-editor/index.html
+[profile editor]: ../profile-editor/index.html
+[issue #622]: https://github.com/EMMC-ASBL/tripper/issues/622
 [t-conformance]: terminology.md#conformance
 [t-convention]: terminology.md#convention
 [t-dialect]: terminology.md#dialect

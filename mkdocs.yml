@@ -117,6 +117,8 @@ nav:
       - Predefined keywords: datadoc/legacy/keywords.md
   - Tools:
     - datadoc: tools/datadoc.md
+    - Structure editor (prototype): structure-editor/index.html
+    - Profile editor (prototype): profile-editor/index.html
   - Backend discovery: backend_discovery.md
   - Units and quantities: units/units.md
   - Session: session.md

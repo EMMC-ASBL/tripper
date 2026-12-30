@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tripper profile editor</title>
+<link rel="icon" href="../figs/tripper_logo.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Prototype of a graphical editor for profiles.  It edits all four parts of
+  a profile: profile metadata, prefixes, keywords and the structure.
+
+  The formats follow the profile documentation:
+  https://emmc-asbl.github.io/tripper/latest/datadoc/profiles/
+  https://emmc-asbl.github.io/tripper/latest/datadoc/profile-reference/
+
+  The checks are a JavaScript port of the checks in `Profile.validate()`
+  that need no ontologies.  Run `datadoc profile validate` for the full
+  validation.
+
+  Runs entirely in the browser.  The libraries are loaded from CDNs.
+-->
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/elkjs@0.12.2/lib/elk.bundled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-elk@2.4.0/dist/cytoscape-elk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-edgehandles@4.0.1/cytoscape-edgehandles.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #toolbar {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    padding: 6px 8px; border-bottom: 1px solid #ccc; background: #f6f6f6;
+  }
+  #toolbar .sep { width: 1px; height: 22px; background: #ccc; margin: 0 4px; }
+  button, select { font: inherit; padding: 3px 8px; }
+  #logo { height: 28px; }
+  #tabs { display: flex; gap: 2px; padding: 6px 8px 0; background: #f6f6f6; border-bottom: 1px solid #ccc; }
+  #tabs button {
+    border: 1px solid #ccc; border-bottom: none; background: #e9e9e9; padding: 4px 14px;
+    border-radius: 4px 4px 0 0; cursor: pointer; margin-bottom: -1px;
+  }
+  #tabs button.active { background: #fff; font-weight: 600; border-bottom: 1px solid #fff; }
+  .badge {
+    display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px;
+    color: #fff; background: #b00; margin-left: 4px; text-align: center; font-weight: normal;
+  }
+  .badge.warning { background: #c80; }
+  .badge.ok { background: #2ca02c; }
+  #main { flex: 1; display: flex; min-height: 0; }
+  #views { flex: 1; min-width: 0; display: flex; }
+  .view { flex: 1; min-width: 0; overflow: auto; padding: 8px 12px; display: none; }
+  .view.active { display: block; }
+  #view-structure.active { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  #view-structure .view-actions { padding: 6px 8px; margin: 0; border-bottom: 1px solid #eee; }
+  #cy { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #fff; }
+  .intro { margin: 2px 0 8px; color: #444; max-width: 900px; }
+  .view-actions { margin: 6px 0 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .view-actions .hint { color: #666; font-size: 12px; }
+  #help {
+    width: 300px; overflow: auto; padding: 8px 12px; border-left: 1px solid #ccc;
+    background: #fafafa; font-size: 13px;
+  }
+  #help h3 { margin: 10px 0 4px; font-size: 14px; }
+  #help ul { padding-left: 18px; margin: 4px 0; }
+  #help.hidden { display: none; }
+  #help .help-tab { display: none; }
+  #help .help-tab.active { display: block; }
+  #status { padding: 3px 8px; border-top: 1px solid #ccc; font-size: 12px; color: #444; min-height: 22px; }
+  #status.error { color: #b00; }
+
+  /* Tables */
+  table.grid { border-collapse: collapse; font-size: 13px; }
+  table.grid th {
+    position: sticky; top: -8px; background: #eef1f8; border: 1px solid #ccd; padding: 3px 5px;
+    text-align: left; font-weight: 600; white-space: nowrap; z-index: 1; cursor: help;
+  }
+  table.grid td { border: 1px solid #ddd; padding: 0; vertical-align: middle; }
+  table.grid td input, table.grid td select {
+    width: 100%; border: 0; padding: 3px 5px; font: 13px system-ui, sans-serif; background: transparent;
+  }
+  table.grid td input:focus, table.grid td select:focus { outline: 2px solid #4a8af4; outline-offset: -2px; background: #fff; }
+  table.grid td.gutter { white-space: nowrap; color: #888; font-size: 11px; padding: 0 3px; background: #fafafa; }
+  table.grid td.gutter span { display: inline-block; min-width: 22px; text-align: right; margin-right: 2px; }
+  table.grid td.gutter button {
+    padding: 0 3px; font-size: 11px; border: 1px solid transparent; background: none; cursor: pointer; color: #666;
+  }
+  table.grid td.gutter button:hover { border-color: #aaa; background: #fff; }
+  table.grid td.computed { padding: 2px 6px; color: #444; white-space: nowrap; background: #fafafa; font-size: 12px; }
+  table.grid td.computed.wrap { white-space: normal; min-width: 260px; max-width: 520px; }
+  table.grid td.error, table.grid td.error input, table.grid td.error select { background: #fde2e2; }
+  table.grid td.warning, table.grid td.warning input, table.grid td.warning select { background: #fff2cc; }
+  table.grid tr.flash td { animation: flash 1.6s; }
+  @keyframes flash { from { background: #ffe58a; } }
+  .chip { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 11px; border: 1px solid; }
+  .chip.object { background: #C5E3F6; border-color: #1F77B4; color: #145078; }
+  .chip.data { background: #C9EDC9; border-color: #2CA02C; color: #1D6B1D; }
+  .chip.annotation { background: #FFE0BD; border-color: #FF7F0E; color: #A65300; }
+  .chip.default { border-style: dashed; }
+  .chip.invalid { background: #fde2e2; border-color: #b00; color: #b00; }
+  .used { color: #555; }
+
+  /* Problems */
+  #problems ul { list-style: none; padding: 0; margin: 0; }
+  #problems li { padding: 3px 6px; border-bottom: 1px solid #eee; cursor: pointer; }
+  #problems li:hover { background: #eef3ff; }
+  #problems .sev { display: inline-block; width: 64px; font-size: 11px; font-weight: 600; }
+  #problems .sev.error { color: #b00; }
+  #problems .sev.warning { color: #a60; }
+  #problems .where { color: #555; margin-right: 6px; }
+  #problems h3 { margin: 12px 0 4px; font-size: 14px; }
+
+  /* Menus and dialogs, as in the structure editor */
+  .menu {
+    position: fixed; z-index: 10; background: #fff; border: 1px solid #aaa;
+    box-shadow: 2px 2px 6px rgba(0,0,0,.2); padding: 3px 0; min-width: 190px; max-height: 80vh; overflow: auto;
+  }
+  .menu div { padding: 4px 14px; cursor: pointer; white-space: nowrap; }
+  .menu div:hover { background: #e4ecff; }
+  .menu hr { margin: 3px 0; border: 0; border-top: 1px solid #ddd; }
+  .menu .checked::before { content: "✓ "; }
+  #dialog-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.15); z-index: 20;
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh;
+  }
+  #dialog-backdrop.hidden { display: none; }
+  #dialog { background: #fff; border: 1px solid #999; padding: 12px; width: 520px; box-shadow: 3px 3px 12px rgba(0,0,0,.25); }
+  #dialog-title { font-weight: bold; margin-bottom: 6px; }
+  #dialog-input, #dialog-text { width: 100%; font: 13px monospace; padding: 4px; }
+  #dialog-text { height: 180px; }
+  #dialog-hint { font-size: 12px; color: #666; margin-top: 4px; }
+  #dialog-suggestions { max-height: 220px; overflow: auto; font: 13px monospace; margin-top: 4px; }
+  #dialog-suggestions div { padding: 1px 4px; cursor: pointer; }
+  #dialog-suggestions div .label { color: #777; }
+  #dialog-suggestions div.active, #dialog-suggestions div:hover { background: #e4ecff; }
+  #dialog-buttons { text-align: right; margin-top: 8px; }
+  .legend { display: inline-block; width: 14px; height: 12px; border: 1px solid; vertical-align: middle; margin-right: 4px; }
+  kbd { border: 1px solid #bbb; border-radius: 3px; padding: 0 3px; background: #fff; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <img id="logo" src="../figs/tripper_logo.svg" alt="Tripper logo">
+  <strong>Tripper profile editor</strong>
+  <span class="sep"></span>
+  <button id="btn-new" title="Start with an empty profile">New</button>
+  <button id="btn-example" title="Load the measurement example from the profile documentation">Example</button>
+  <button id="btn-open" title="Open a profile: JSON, Excel, the CSV files of a CSV profile, or an editor project.  A structure alone (JSON, CSV, Excel or Mermaid) replaces only the structure.">Open…</button>
+  <span title="The profile is downloaded as a file in the chosen format">Save as</span>
+  <select id="sel-save" title="The profile is downloaded as a file in the chosen format">
+    <option value="">—</option>
+    <option value="json">Profile JSON</option>
+    <option value="xlsx">Profile Excel</option>
+    <option value="csv">Profile CSV files</option>
+    <option value="project">Editor project (with layout)</option>
+    <option value="mmd">Structure as Mermaid</option>
+  </select>
+  <span class="sep"></span>
+  <button id="btn-vocab" title="Load class and property names for completion (JSON)">Load vocabulary…</button>
+  <span class="sep"></span>
+  <button id="btn-help" title="Show or hide help">Help</button>
+  <input id="file-open" type="file" accept=".json,.xlsx,.xlsm,.csv,.mmd,.md,.txt" multiple hidden>
+  <input id="file-vocab" type="file" accept=".json" multiple hidden>
+</div>
+<div id="tabs">
+  <button data-tab="metadata" title="profile_metadata: key-value pairs describing the profile">Metadata</button>
+  <button data-tab="prefixes" title="prefixes: namespaces for CURIEs">Prefixes</button>
+  <button data-tab="keywords" title="keywords: the keywords used to document resources">Keywords</button>
+  <button data-tab="structure" title="structure: the types of documented resources and how they relate">Structure</button>
+  <button data-tab="problems" title="Problems found by the checks in the editor">Problems<span id="badge" class="badge ok">✓</span></button>
+</div>
+<div id="main">
+  <div id="views">
+    <section id="view-metadata" class="view">
+      <p class="intro">The <i>profile_metadata</i> are key-value pairs describing the profile.
+        Keys that are not described below are allowed, but are not interpreted by tripper.
+        Empty values are not saved.</p>
+      <div class="view-actions"><button id="add-metadata">Add key</button></div>
+      <div id="grid-metadata"></div>
+    </section>
+    <section id="view-prefixes" class="view">
+      <p class="intro">The <i>prefixes</i> map prefixes to namespaces, such that IRIs can be written as CURIEs like <code>emmo:Atom</code>.
+        The prefixes <code>rdf</code>, <code>rdfs</code>, <code>owl</code> and <code>xsd</code> are always known.</p>
+      <div class="view-actions">
+        <button id="add-prefix">Add prefix</button>
+        <button id="add-missing-prefixes" title="Add well-known prefixes that are used in the profile, but not defined">Add missing well-known prefixes</button>
+      </div>
+      <div id="grid-prefixes"></div>
+    </section>
+    <section id="view-keywords" class="view">
+      <div class="view-actions">
+        <button id="add-keyword">Add keyword</button>
+        <button id="btn-columns" title="Choose the fields shown as columns">Columns…</button>
+        <input id="keyword-filter" placeholder="Filter…" spellcheck="false" style="width: 200px">
+        <span class="hint" id="keyword-count"></span>
+        <span class="hint">Double-click a text field to edit it in a larger box.</span>
+      </div>
+      <div id="grid-keywords"></div>
+    </section>
+    <section id="view-structure" class="view">
+      <div class="view-actions">
+        <button id="btn-layout" title="Automatic layout">Layout</button>
+        <button id="btn-fit" title="Zoom to fit">Fit</button>
+        <span class="hint">Right-click to add nodes.  Drag from a node to another node to add an object property.  Hold <kbd>Shift</kbd> to move nodes.</span>
+      </div>
+      <div id="cy"></div>
+    </section>
+    <section id="view-problems" class="view">
+      <div id="problems"></div>
+    </section>
+  </div>
+  <div id="help">
+    <p>Edit a <a href="../datadoc/profiles/" target="_blank">profile</a>.
+      The parts and formats are described in the <a href="../datadoc/profile-reference/" target="_blank">profile reference</a>.</p>
+    <div class="help-tab" data-tab="metadata">
+      <h3>Metadata</h3>
+      <ul>
+        <li>Choose a key from the list or write your own.</li>
+        <li>The <i>description</i> column explains the keys that tripper interprets.</li>
+      </ul>
+    </div>
+    <div class="help-tab" data-tab="prefixes">
+      <h3>Prefixes</h3>
+      <ul>
+        <li>Writing a well-known prefix, like <code>dcat</code>, fills in its namespace.</li>
+        <li><i>options</i> are arguments to <code>tripper.Namespace</code>, e.g. <code>label_annotations=true&amp;check=true</code> for looking up terms by their labels.</li>
+        <li><i>comment</i> is only for humans and is not saved in JSON.</li>
+      </ul>
+    </div>
+    <div class="help-tab" data-tab="keywords">
+      <h3>Keywords</h3>
+      <ul>
+        <li>One row per keyword.  Hover over a column header for a description of the field.</li>
+        <li><b>type</b> shows the property type: <span class="chip object">object</span> <span class="chip data">data</span> <span class="chip annotation">annotation</span>.
+          A dashed border means that the type is a default, decided from the other fields.</li>
+        <li><b>used by</b> lists the structure nodes that use the keyword.</li>
+        <li>Renaming a keyword also renames it in the structure.</li>
+        <li><code>@id</code> and <code>@type</code> are predefined and need no row.</li>
+      </ul>
+    </div>
+    <div class="help-tab" data-tab="structure">
+      <h3>Editing</h3>
+      <ul>
+        <li><b>Add node:</b> right-click on the background.</li>
+        <li><b>Add object property:</b> press on the subject node, drag to the object node and release.</li>
+        <li><b>Move a node:</b> hold <kbd>Shift</kbd> while dragging.</li>
+        <li><b>Add data or annotation property:</b> right-click on a node.</li>
+        <li><b>Edit:</b> double-click on a node or an edge, or right-click for more options.</li>
+        <li><b>Delete:</b> select and press <kbd>Delete</kbd>.</li>
+        <li>Properties that are not keywords can be added to the keywords.</li>
+        <li>Problems are shown in red.  Hover to see them in the status line.</li>
+      </ul>
+      <h3>Node labels</h3>
+      <ul>
+        <li>The first line of a node is its <i>node label</i>, the name of the documentation table for its resources, e.g. <code>measurements</code>.</li>
+        <li>Blank nodes are named <code>_:name</code>.</li>
+      </ul>
+      <h3>Completion</h3>
+      <ul>
+        <li>Classes: write a prefix and a colon, then the class name.</li>
+        <li>Properties: object properties are offered for edges and data and annotation properties for nodes.</li>
+        <li><kbd>Tab</kbd> completes, <kbd>↑</kbd>/<kbd>↓</kbd> choose, <kbd>Enter</kbd> accepts, <kbd>Esc</kbd> cancels.</li>
+      </ul>
+      <h3>Legend</h3>
+      <ul style="list-style: none; padding-left: 0">
+        <li><span class="legend" style="background:#9467bd;border-color:#6f3e6b"></span>individual (class IRI)</li>
+        <li><span class="legend" style="background:#E4D4F2;border-color:#9467bd"></span>individual, shared resource</li>
+        <li><span class="legend" style="background:#E6B800;border-color:#997a00;border-radius:7px"></span>class (parent class IRI)</li>
+        <li><span class="legend" style="background:#f8f8f8;border-color:#c0c0c0"></span>blank node</li>
+        <li>── mandatory &nbsp; ┈┈ recommended &nbsp; <span style="color:#999">┈┈ optional?</span></li>
+        <li>Properties: <code>name</code> mandatory, <code>name*</code> recommended, <code>name?</code> optional</li>
+      </ul>
+    </div>
+    <div class="help-tab" data-tab="problems">
+      <h3>Problems</h3>
+      <ul>
+        <li>The editor checks everything that needs no ontologies, like the checks in <code>Profile.validate()</code>.</li>
+        <li>Click on a problem to go to it.</li>
+        <li>Run <code>datadoc profile validate PROFILE</code> for the full validation, including units and labels.</li>
+      </ul>
+    </div>
+    <h3>Files</h3>
+    <ul>
+      <li><b>JSON</b> and <b>Excel</b>: a profile in one file.</li>
+      <li><b>CSV</b>: the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code>, <code>keywords.csv</code> and <code>structure.csv</code>.
+        Select all of them when opening.</li>
+      <li><b>Editor project</b>: also keeps the node positions and prefix comments.</li>
+      <li>A structure alone (JSON, CSV, Excel or Mermaid) replaces only the structure.</li>
+    </ul>
+    <h3>Vocabularies</h3>
+    <ul>
+      <li>A JSON list of CURIEs, a dict mapping prefixes to lists of names, or a dict with <code>prefix</code>, <code>namespace</code> and <code>terms</code>, where each term has a <code>label</code>, an <code>iri</code> and optionally a <code>kind</code> (<code>class</code>, <code>objectProperty</code>, <code>dataProperty</code> or <code>annotationProperty</code>).</li>
+    </ul>
+    <p>The profile is saved in the browser and restored on the next visit.</p>
+  </div>
+</div>
+<div id="status"></div>
+
+<div id="menu" class="menu" hidden></div>
+
+<div id="dialog-backdrop" class="hidden">
+  <div id="dialog">
+    <div id="dialog-title"></div>
+    <input id="dialog-input" autocomplete="off" spellcheck="false">
+    <textarea id="dialog-text" spellcheck="false"></textarea>
+    <div id="dialog-suggestions"></div>
+    <div id="dialog-hint"></div>
+    <div id="dialog-buttons">
+      <button id="dialog-cancel">Cancel</button>
+      <button id="dialog-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="datalists"></div>
+
+<script>
+"use strict";
+
+// =====================================================================
+// Constants
+// =====================================================================
+const STORAGE_KEY = "tripper-profile-editor";
+const PROJECT_FORMAT = "tripper-profile-editor";
+const CONFORMANCES = ["mandatory", "recommended", "optional"];
+const SUFFIX = { mandatory: "", recommended: "*", optional: "?" };
+const KIND_NAMES = { individual: "Individual", class: "Class", bnode: "Blank node" };
+const TYPE_PREDICATE = "a";
+const SUBCLASS_PREDICATE = "subClassOf";
+const PROPERTY_TYPES = ["object", "data", "annotation"];
+const PROFILE_SHEETS = ["profile_metadata", "prefixes", "keywords", "structure"];
+const PREDEFINED_KEYWORDS = ["@id", "@type"];
+const NAMESPACE_OPTIONS = ["label_annotations", "check", "reload", "triplestore", "format", "cachename"];
+const URI_SCHEMES = new Set(["urn", "mailto", "tag", "data", "file"]);
+
+const NS = {
+  rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+  rdfs: "http://www.w3.org/2000/01/rdf-schema#",
+  owl: "http://www.w3.org/2002/07/owl#",
+  xsd: "http://www.w3.org/2001/XMLSchema#",
+  time: "http://www.w3.org/2006/time#",
+  geo: "http://www.opengis.net/ont/geosparql#",
+};
+
+// Prefixes that are always known (tripper.datadoc.profile.BUILTIN_PREFIXES)
+const BUILTIN_PREFIXES = { rdf: NS.rdf, rdfs: NS.rdfs, owl: NS.owl, xsd: NS.xsd };
+
+// Well-known prefixes (from tripper/context/0.3/prefixes.yaml)
+const KNOWN_NAMESPACES = {
+  adms: "http://www.w3.org/ns/adms#",
+  dcat: "http://www.w3.org/ns/dcat#",
+  dcterms: "http://purl.org/dc/terms/",
+  dctype: "http://purl.org/dc/dcmitype/",
+  foaf: "http://xmlns.com/foaf/0.1/",
+  geo: "http://www.opengis.net/ont/geosparql#",
+  iana: "https://www.iana.org/assignments/media-types/",
+  locn: "http://www.w3.org/ns/locn#",
+  odrl: "http://www.w3.org/ns/odrl/2/",
+  owl: "http://www.w3.org/2002/07/owl#",
+  prov: "http://www.w3.org/ns/prov#",
+  rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+  rdfs: "http://www.w3.org/2000/01/rdf-schema#",
+  schema: "https://schema.org/",
+  skos: "http://www.w3.org/2004/02/skos/core#",
+  spdx: "http://spdx.org/rdf/terms#",
+  stat: "http://purl.org/adms/status/",
+  time: "http://www.w3.org/2006/time#",
+  vann: "http://purl.org/vocab/vann/",
+  vcard: "http://www.w3.org/2006/vcard/ns#",
+  xsd: "http://www.w3.org/2001/XMLSchema#",
+  avail: "http://publications.europa.eu/resource/authority/planned-availability/",
+  dcatap: "http://data.europa.eu/r5r/",
+  eli: "http://data.europa.eu/eli/ontology#",
+  eurio: "http://data.europa.eu/s66#",
+  rights: "http://publications.europa.eu/resource/authority/access-right/",
+  atom: "https://w3id.org/emmo/domain/atomistic#",
+  battery: "https://w3id.org/emmo/domain/battery#",
+  chameo: "https://w3id.org/emmo/domain/characterisation-methodology/chameo#",
+  chems: "https://w3id.org/emmo/domain/chemical-substance#",
+  concrete: "https://w3id.org/emmo/domain/concrete#",
+  ddoc: "https://w3id.org/emmo/application/datadoc#",
+  doam: "https://w3id.org/emmo/domain/doam#",
+  dom: "https://w3id.org/emmo/domain/microscopy#",
+  echo: "https://w3id.org/emmo/domain/electrochemistry#",
+  emmo: "https://w3id.org/emmo#",
+  gpo: "https://gpo.ontology.link/",
+  magmo: "https://w3id.org/emmo/domain/magnetic-materials#",
+  micro: "https://w3id.org/emmo/domain/microstructure#",
+  neo: "https://w3id.org/emmo/domain/neo#",
+  oteio: "https://w3id.org/emmo/domain/oteio#",
+};
+
+// Recognised datatypes besides the XSD namespace
+// (tripper.datadoc.context.DATATYPES)
+const DATATYPES = new Set([
+  "@json", NS.rdf + "JSON", NS.rdf + "HTML", NS.rdf + "langString", NS.rdf + "dirLangString",
+  NS.rdf + "XMLLiteral", NS.rdf + "PlainLiteral", NS.owl + "real", NS.owl + "rational",
+  NS.time + "generalYear", NS.time + "generalMonth", NS.time + "generalDay",
+  NS.geo + "wktLiteral", NS.geo + "gmlLiteral",
+]);
+
+// Documented keys in profile_metadata
+const METADATA_KEYS = {
+  iri: "IRI of the profile.  May be a CURIE using the profile's prefixes.  Required for published profiles.",
+  versionIri: "IRI of this version of the profile.  Required for published profiles.",
+  title: "Title of the profile.",
+  version: "Version number of the profile.",
+  description: "Description of the profile.",
+  dialect: "Name, IRI or path of the dialect.  Not implemented yet.  Default: emmo",
+  emmoVersion: 'The EMMO version the produced RDF should be valid for: "registry" (the EMMO version of the unit registry), "triplestore" or a version like 1.0.3.  Default: registry',
+  lookup: "Whether to look up vocabularies and ontologies.  Not implemented yet.  Default: false",
+};
+const NEW_METADATA_KEYS = ["title", "version", "iri", "versionIri", "description", "emmoVersion"];
+
+// The fields of a keyword (tripper.datadoc.profile.Keyword)
+const KEYWORD_FIELDS = [
+  { name: "keyword", width: 130, help: "The keyword, without bracket options." },
+  { name: "description", width: 240, long: true, help: "Description of the property that the keyword represents.  Typically copied from the ontology or vocabulary we map to." },
+  { name: "usageNote", width: 200, long: true, help: "A note about how this keyword is intended to be used in the current context." },
+  { name: "example", width: 120, long: true, help: "Example value(s) for this keyword." },
+  { name: "mapsTo", width: 200, list: "dl-properties", help: "IRI of the property that this keyword maps to." },
+  { name: "range", width: 170, list: "dl-range", help: "What the cell value is: the class of the referenced resource (object properties), a datatype, a language tag like @en, or the quantity class if `unit` is given." },
+  { name: "inverse", width: 70, options: ["", "true", "false"], help: "Whether `mapsTo` refers to the inverse property.  Default: false" },
+  { name: "propertyType", width: 100, options: ["", ...PROPERTY_TYPES], help: '"object", "data" or "annotation".  The default is decided from the other fields (see the type column).' },
+  { name: "restrictionType", width: 100, list: "dl-restriction", help: 'The type of restriction created when range=owl:Class: "some", "only", "value", a number n, "min n" or "max n".  Default: some' },
+  { name: "conformance", width: 110, options: ["", ...CONFORMANCES], help: "Seldom given here; the conformance is normally given in the structure.  Default: optional" },
+  { name: "unit", width: 90, list: "dl-terms", help: "A unit symbol (e.g. h, °C) or an IRI of a unit.  1, - or emmo:UnitOne means dimensionless." },
+  { name: "sep", width: 50, help: "If given, the cell is multivalued and is split with this separator." },
+  { name: "maxCount", width: 70, help: "Maximum number of values.  Checked after splitting." },
+  { name: "strip", width: 70, options: ["", "true", "false"], help: "Whether to strip white-spaces from the cell and from each value.  Default: true" },
+  { name: "pattern", width: 120, help: "A simple pattern that the value must match." },
+  { name: "regex", width: 120, help: "A regular expression that the value must match (Python re.fullmatch())." },
+  { name: "default", width: 100, help: "A value used when the cell is empty or the column is missing." },
+  { name: "choices", width: 150, help: "Allowed values, separated with |." },
+  { name: "iri", width: 160, help: "IRI template used for R2RML mappings, e.g. https://orcid.org/{}" },
+];
+const KEYWORD_FIELD_NAMES = new Set(KEYWORD_FIELDS.map(f => f.name));
+const DEFAULT_VISIBLE_FIELDS = ["keyword", "description", "mapsTo", "range", "propertyType", "unit", "sep"];
+// Fields whose values are stripped when a profile is parsed
+const STRIPPED_FIELDS = new Set(["keyword", "mapsTo", "range", "propertyType", "restrictionType", "conformance", "unit", "maxCount", "iri"]);
+
+const COMMON_RANGES = [
+  "@en", "rdfs:Literal", "rdfs:Resource", "owl:Class", "xsd:string", "xsd:boolean", "xsd:integer",
+  "xsd:nonNegativeInteger", "xsd:double", "xsd:decimal", "xsd:date", "xsd:dateTime", "xsd:anyURI",
+];
+
+const LABEL_RE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+const CURIE_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\/\/)\S*$/;
+const PREFIX_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*$/;
+const LANGUAGE_RE = /^@[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*$/;
+const RESTRICTION_TYPE_RE = /^(some|only|value|\d+|(min|max) +\d+)$/;
+const VERSION_RE = /^\d+(\.\d+)+([.+-][0-9A-Za-z.+-]*)?$/;
+
+// Colours, see the colour codes in the profile reference
+const COLOURS = {
+  cls: { fill: "#E6B800", stroke: "#997a00" },
+  indv: { fill: "#9467bd", stroke: "#6f3e6b", color: "#ffffff" },
+  bnode: { fill: "#f8f8f8", stroke: "#c0c0c0" },
+  sharedIndv: { fill: "#E4D4F2", stroke: "#9467bd" },
+};
+const OBJECT_PROPERTY_COLOUR = "#1F77B4";
+const ERROR_COLOUR = "#cc0000";
+
+const MERMAID_CONFIG = `---
+config:
+  theme: base
+  themeCSS: ".indv .nodeLabel, .indv .nodeLabel p {color: #ffffff !important;}"
+  themeVariables:
+    edgeLabelBackground: white
+  darkMode: false
+---`;
+
+// The measurement example from the profile documentation
+const EXAMPLE_PROFILE = {
+  profile_metadata: {
+    title: "Measurement profile",
+    iri: "https://w3id.org/emmo/domain/test/measurement",
+    emmoVersion: "1.0.0",
+  },
+  prefixes: {
+    emmo: "https://w3id.org/emmo#",
+    chameo: "https://w3id.org/emmo/domain/characterisation-methodology/chameo#",
+    dcat: "http://www.w3.org/ns/dcat#",
+    dcterms: "http://purl.org/dc/terms/",
+    kb: "http://example.com/kb/",
+  },
+  keywords: [
+    { keyword: "date", mapsTo: "dcterms:date", range: "xsd:date" },
+    { keyword: "title", mapsTo: "dcterms:title", range: "@en" },
+    { keyword: "releaseDate", mapsTo: "dcterms:issued", range: "xsd:date" },
+    { keyword: "elucidation", mapsTo: "emmo:EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9", propertyType: "annotation" },
+    { keyword: "hasInput", mapsTo: "emmo:EMMO_36e69413_8c59_4799_946c_10b05d266e22", propertyType: "object", sep: ";" },
+    { keyword: "hasOutput", mapsTo: "emmo:EMMO_c4bace1d_4db0_4cd3_87e9_18122bae2840", propertyType: "object", sep: ";" },
+    { keyword: "technique", mapsTo: "emmo:EMMO_2a0c5ef5_8ec4_4a1c_8e4d_5f23f3c5b7c8", range: "chameo:CharacterisationTechnique" },
+    { keyword: "distribution", mapsTo: "dcat:distribution", range: "dcat:Distribution" },
+    { keyword: "downloadURL", mapsTo: "dcat:downloadURL", range: "rdfs:Resource" },
+    { keyword: "accessURL", mapsTo: "dcat:accessURL", range: "rdfs:Resource" },
+    { keyword: "mediaType", mapsTo: "dcat:mediaType", range: "xsd:string" },
+  ],
+  structure: [
+    { subject: "measurements", predicate: "a", object: "emmo:Measurement" },
+    { subject: "measurements", predicate: "date" },
+    { subject: "measurements", predicate: "hasInput", object: "substances" },
+    { subject: "measurements", predicate: "hasOutput", object: "datasets" },
+    { subject: "measurements", predicate: "technique", object: "_:technique", conformance: "recommended" },
+    { subject: "substances", predicate: "a", object: "emmo:Substance", shared: true },
+    { subject: "substances", predicate: "title" },
+    { subject: "datasets", predicate: "a", object: "emmo:Dataset" },
+    { subject: "datasets", predicate: "title" },
+    { subject: "datasets", predicate: "releaseDate" },
+    { subject: "datasets", predicate: "distribution", object: "_:distribution" },
+    { subject: "Techniques", predicate: "subClassOf", object: "chameo:CharacterisationTechnique" },
+    { subject: "Techniques", predicate: "elucidation" },
+    { subject: "_:distribution", predicate: "a", object: "dcat:Distribution" },
+    { subject: "_:distribution", predicate: "downloadURL" },
+    { subject: "_:distribution", predicate: "accessURL", conformance: "recommended" },
+    { subject: "_:distribution", predicate: "mediaType" },
+    { subject: "_:technique", predicate: "a", object: "Techniques" },
+  ],
+};
+
+// =====================================================================
+// State.  The structure lives in the Cytoscape graph (`cy`).
+// =====================================================================
+const state = {
+  metadata: [],   // [{key, value}]
+  prefixes: [],   // [{prefix, namespace, options, comment}]
+  keywords: [],   // [{keyword, description, ...}], all values are strings
+  visibleFields: new Set(DEFAULT_VISIBLE_FIELDS),
+  problems: [],
+  // Vocabulary for completion: maps the text to insert (a CURIE) to
+  // {label, kind}.  `label` is the CURIE written with the label, if it
+  // differs.
+  vocab: new Map(),
+};
+let activeTab = "keywords";
+
+// =====================================================================
+// Values, prefixes and keywords
+// =====================================================================
+// Convert a value from JSON or a spreadsheet cell to a string
+function str(v) {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (Array.isArray(v)) return v.map(str).join("|");
+  if (v instanceof Date) {
+    const iso = new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString();
+    return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso.slice(0, 19);
+  }
+  return String(v);
+}
+
+function isBlankRow(row) { return Object.values(row).every(v => !str(v).trim()); }
+function has(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
+// All known prefixes, mapped to their namespaces
+function prefixMap() {
+  const pm = Object.assign(Object.create(null), BUILTIN_PREFIXES);
+  for (const r of state.prefixes) {
+    const p = str(r.prefix).trim();
+    if (p) pm[p] = str(r.namespace).trim();
+  }
+  return pm;
+}
+
+function isCurie(v) { return v.length >= 3 && CURIE_RE.test(v); }
+function isFullIri(v) { return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/\S+$/.test(v) || /^urn:\S+$/i.test(v); }
+
+// The prefix of `value` if it is a CURIE with an unknown prefix
+function unknownPrefix(value, pm) {
+  value = str(value).trim();
+  if (!isCurie(value)) return null;
+  const prefix = value.split(":", 1)[0];
+  return prefix in pm || URI_SCHEMES.has(prefix) ? null : prefix;
+}
+
+function expand(value, pm) {
+  value = str(value).trim();
+  if (isCurie(value)) {
+    const i = value.indexOf(":");
+    const prefix = value.slice(0, i);
+    if (prefix in pm) return pm[prefix] + value.slice(i + 1);
+  }
+  return value;
+}
+
+function field(kw, name) { return str(kw[name]).trim(); }
+
+// Whether `range` is a language tag, rdfs:Literal or a recognised datatype
+function hasDatatypeRange(kw, pm) {
+  const range = field(kw, "range");
+  if (!range) return false;
+  if (range.startsWith("@")) return true;
+  const iri = expand(range, pm);
+  return iri === NS.rdfs + "Literal" || iri.startsWith(NS.xsd) || DATATYPES.has(iri);
+}
+
+// The property type of a keyword, see Keyword.get_property_type()
+function propertyType(kw, pm) {
+  const ptype = field(kw, "propertyType");
+  if (ptype) return ptype;
+  if (field(kw, "unit") || field(kw, "iri") || field(kw, "inverse").toLowerCase() === "true") return "object";
+  if (!field(kw, "range")) return "annotation";
+  return hasDatatypeRange(kw, pm) ? "data" : "object";
+}
+
+// Maps keyword names to {kw, index} for the first row with that name
+function keywordIndex() {
+  const m = new Map();
+  state.keywords.forEach((kw, index) => {
+    const name = field(kw, "keyword");
+    if (name && !m.has(name)) m.set(name, { kw, index });
+  });
+  return m;
+}
+
+// The keyword a predicate in the structure refers to, or null.  See
+// Profile.lookup().
+function lookupPredicate(name, kwmap, pm) {
+  if (kwmap.has(name)) return kwmap.get(name).kw;
+  if (PREDEFINED_KEYWORDS.includes(name)) return { keyword: name };
+  if (isFullIri(name) || (isCurie(name) && name.split(":", 1)[0] in pm)) {
+    return { keyword: name, mapsTo: name, propertyType: "data" };
+  }
+  return null;
+}
+
+// Parse options written as `key=value&key=value`
+function parseOptionString(text) {
+  const opts = {}, errors = [];
+  for (const item of str(text).split("&")) {
+    if (!item.trim()) continue;
+    const i = item.indexOf("=");
+    if (i < 0 || !item.slice(0, i).trim()) {
+      errors.push(`invalid option '${item}'.  Should be written as key=value`);
+      continue;
+    }
+    opts[item.slice(0, i).trim()] = item.slice(i + 1).trim();
+  }
+  return { opts, errors };
+}
+
+// =====================================================================
+// Conversion between the editor state and the profile formats
+// =====================================================================
+// A statement: {subject, predicate, object, conformance, shared}, where
+// `object` is "" for data and annotation properties.
+function statementFromDict(d) {
+  const { subject, predicate, object, options, ...rest } = d || {};
+  const opts = {};
+  for (const [k, v] of Object.entries(rest)) opts[k] = str(v);
+  Object.assign(opts, parseOptionString(options).opts);
+  return {
+    subject: str(subject).trim(), predicate: str(predicate).trim(), object: str(object).trim(),
+    conformance: (opts.conformance || "mandatory").trim(),
+    shared: str(opts.shared).trim().toLowerCase() === "true",
+    class: str(opts.class).trim().toLowerCase() === "true",  // older versions of the structure editor
+  };
+}
+
+function statementToDict(st) {
+  const d = { subject: st.subject, predicate: st.predicate };
+  if (st.object) d.object = st.object;
+  if (st.conformance && st.conformance !== "mandatory") d.conformance = st.conformance;
+  if (st.shared) d.shared = true;
+  return d;
+}
+
+function statementOptions(st) {
+  const opts = [];
+  if (st.conformance && st.conformance !== "mandatory") opts.push(`conformance=${st.conformance}`);
+  if (st.shared) opts.push("shared=true");
+  return opts.join("&");
+}
+
+// Create the parts of the state from a profile dict (JSON representation)
+function stateFromDict(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("expected a profile");
+  const ignored = Object.keys(d).filter(k => k !== "@context" && !PROFILE_SHEETS.includes(k));
+  const metadata = Object.entries(d.profile_metadata || {}).map(([key, value]) => ({ key, value: str(value) }));
+  const prefixes = Object.entries(d.prefixes || {}).map(([prefix, v]) => {
+    if (v && typeof v === "object") {
+      const { namespace, iri, options, ...rest } = v;
+      const parts = Object.entries(rest).map(([k, x]) => `${k}=${str(x)}`);
+      if (options) parts.unshift(str(options));
+      return { prefix, namespace: str(namespace ?? iri), options: parts.join("&"), comment: "" };
+    }
+    return { prefix, namespace: str(v), options: "", comment: "" };
+  });
+  if (d.keywords && !Array.isArray(d.keywords)) throw new Error("`keywords` must be a list");
+  const keywords = (d.keywords || []).map(k => Object.fromEntries(Object.entries(k).map(([f, v]) => [f, str(v)])));
+  if (d.structure && !Array.isArray(d.structure)) throw new Error("`structure` must be a list");
+  const structure = (d.structure || []).map(statementFromDict);
+  return { metadata, prefixes, keywords, structure, ignored };
+}
+
+// Typed namespace options for JSON, e.g. {label_annotations: true}
+function typedNamespaceOptions(opts) {
+  const out = {};
+  for (const [k, v] of Object.entries(opts)) {
+    const lv = v.toLowerCase();
+    if (["check", "reload", "label_annotations"].includes(k) && (lv === "true" || lv === "false")) out[k] = lv === "true";
+    else if (k === "label_annotations") out[k] = v.split("|").map(s => s.trim());
+    else out[k] = v;
+  }
+  return out;
+}
+
+function keywordToDict(kw) {
+  const d = {};
+  const names = [...KEYWORD_FIELDS.map(f => f.name), ...Object.keys(kw).filter(f => !KEYWORD_FIELD_NAMES.has(f))];
+  for (const name of names) {
+    let v = str(kw[name]);
+    if (STRIPPED_FIELDS.has(name)) v = v.trim();
+    if (v === "") continue;
+    if (name === "inverse" || name === "strip") {
+      const lv = v.trim().toLowerCase();
+      d[name] = lv === "true" ? true : lv === "false" ? false : v;
+    } else if (name === "maxCount" && /^\d+$/.test(v)) d[name] = Number(v);
+    else if (name === "choices") d[name] = v.split("|").map(s => s.trim());
+    else d[name] = v;
+  }
+  return d;
+}
+
+// The profile as a dict (JSON representation), see Profile.asdict()
+function profileToDict(statements) {
+  const d = { profile_metadata: {}, prefixes: {}, keywords: [] };
+  for (const { key, value } of state.metadata) {
+    const k = str(key).trim();
+    if (k && str(value) !== "") d.profile_metadata[k] = str(value);
+  }
+  for (const r of state.prefixes) {
+    const prefix = str(r.prefix).trim();
+    if (!prefix) continue;
+    const namespace = str(r.namespace).trim();
+    const options = str(r.options).trim();
+    if (!options) { d.prefixes[prefix] = namespace; continue; }
+    const { opts, errors } = parseOptionString(options);
+    d.prefixes[prefix] = errors.length ? { namespace, options } : { namespace, ...typedNamespaceOptions(opts) };
+  }
+  for (const kw of state.keywords) if (!isBlankRow(kw)) d.keywords.push(keywordToDict(kw));
+  if (statements.length) d.structure = statements.map(statementToDict);
+  return d;
+}
+
+// Read a table with the field names in the first non-empty row.  Returns
+// a list of dicts, one for each non-empty row.  Empty cells are left out.
+function rowsToDicts(rows) {
+  rows = rows || [];
+  const start = rows.findIndex(r => r.some(v => str(v).trim()));
+  if (start < 0) return [];
+  const names = rows[start].map(v => str(v).trim());
+  return rows.slice(start + 1).map(r => {
+    const d = {};
+    names.forEach((n, j) => { if (n && str(r[j]) !== "") d[n] = str(r[j]); });
+    return d;
+  }).filter(d => Object.keys(d).length);
+}
+
+// Create the parts of the state from tables (Excel sheets or CSV files)
+function stateFromTables(tables) {
+  const metadata = (tables.profile_metadata || [])
+    .filter(r => r.some(v => str(v).trim()))
+    .map(r => ({ key: str(r[0]).trim(), value: str(r[1]) }));
+  const prefixes = rowsToDicts(tables.prefixes).map(r => ({
+    prefix: str(r.prefix).trim(), namespace: str(r.namespace).trim(),
+    options: str(r.options).trim(), comment: str(r.comment),
+  }));
+  const keywords = rowsToDicts(tables.keywords);
+  const structure = rowsToDicts(tables.structure).map(statementFromDict);
+  return { metadata, prefixes, keywords, structure, ignored: [] };
+}
+
+// The profile as tables, see Profile.tables()
+function profileToTables(statements) {
+  const tables = {};
+  tables.profile_metadata = state.metadata
+    .filter(r => str(r.key).trim() && str(r.value) !== "")
+    .map(r => [str(r.key).trim(), str(r.value)]);
+  const prefixes = state.prefixes.filter(r => str(r.prefix).trim());
+  const prefixCols = ["prefix", "namespace"];
+  if (prefixes.some(r => str(r.options).trim())) prefixCols.push("options");
+  if (prefixes.some(r => str(r.comment).trim())) prefixCols.push("comment");
+  tables.prefixes = [prefixCols, ...prefixes.map(r => prefixCols.map(c => c === "comment" ? str(r[c]) : str(r[c]).trim()))];
+  const keywords = state.keywords.filter(kw => !isBlankRow(kw));
+  const used = name => keywords.some(kw => str(kw[name]) !== "");
+  const cols = [
+    ...KEYWORD_FIELDS.map(f => f.name).filter(n => n === "keyword" || used(n)),
+    ...extraKeywordFields().filter(used),
+  ];
+  tables.keywords = [cols, ...keywords.map(kw => cols.map(c => {
+    const v = str(kw[c]);
+    return STRIPPED_FIELDS.has(c) ? v.trim() : v;
+  }))];
+  if (statements.length) {
+    tables.structure = [
+      ["subject", "predicate", "object", "options"],
+      ...statements.map(st => [st.subject, st.predicate, st.object || "", statementOptions(st)]),
+    ];
+  }
+  return tables;
+}
+
+// Keyword fields that are not fields of a Keyword (errors in a profile)
+function extraKeywordFields() {
+  const extra = new Set();
+  for (const kw of state.keywords) for (const f of Object.keys(kw)) if (!KEYWORD_FIELD_NAMES.has(f)) extra.add(f);
+  return [...extra];
+}
+
+// CSV, as written by Python's csv module
+function toCSV(rows) {
+  const quote = v => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  return rows.map(r => r.map(v => quote(str(v))).join(",")).join("\n") + "\n";
+}
+
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const firstLine = text.split(/\r?\n/, 1)[0];
+  const sep = firstLine.includes(",") || !firstLine.includes(";") ? "," : ";";
+  const rows = [];
+  let row = [], value = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { value += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else value += c;
+    } else if (c === '"') quoted = true;
+    else if (c === sep) { row.push(value); value = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(value); rows.push(row); row = []; value = "";
+    } else value += c;
+  }
+  if (value || row.length) { row.push(value); rows.push(row); }
+  return rows;
+}
+
+// =====================================================================
+// Checks.  A JavaScript port of the checks in Profile.validate() and
+// Structure.check() that need no ontologies.
+// =====================================================================
+// A problem: {severity, tab, where, message} and a location: `index` and
+// `field` for table rows, or `node` and `ref` for the structure.
+function runChecks() {
+  const problems = [];
+  const add = (severity, tab, where, message, loc = {}) => problems.push({ severity, tab, where, message, ...loc });
+  const pm = prefixMap();
+  const kwmap = keywordIndex();
+  checkMetadata(add, pm);
+  checkPrefixes(add);
+  checkKeywords(add, pm);
+  checkStructure(add, graphStatements(), pm, kwmap);
+  state.problems = problems;
+  return problems;
+}
+
+function checkMetadata(add, pm) {
+  const seen = new Map();
+  state.metadata.forEach((r, index) => {
+    const key = str(r.key).trim(), value = str(r.value).trim();
+    const where = `profile_metadata row ${index + 1}`;
+    const err = (message, f, severity = "error") => add(severity, "metadata", where, message, { index, field: f });
+    if (!key && !value) return;
+    if (!key) { err("missing key", "key"); return; }
+    if (seen.has(key)) err(`'${key}' is also given in row ${seen.get(key) + 1}.  The last value is used`, "key", "warning");
+    else seen.set(key, index);
+    if (!value) return;
+    if (key === "iri" || key === "versionIri") {
+      const prefix = unknownPrefix(value, pm);
+      if (prefix) err(`unknown prefix '${prefix}' in \`${key}\``, "value");
+    } else if (key === "emmoVersion") {
+      if (!["registry", "triplestore"].includes(value) && !VERSION_RE.test(value)) {
+        err(`invalid emmoVersion '${value}'.  Should be one of: registry, triplestore or a version number`, "value");
+      }
+    } else if (key === "lookup") {
+      if (!/^(true|false)$/i.test(value)) err(`\`lookup\`: expected 'true' or 'false', got '${value}'`, "value");
+      else if (value.toLowerCase() === "true") err("lookup of vocabularies and ontologies is not implemented yet and is ignored", "value", "warning");
+    } else if (key === "dialect") {
+      err("dialects are not implemented yet", "value", "warning");
+    }
+  });
+}
+
+function checkPrefixes(add) {
+  const seen = new Map();
+  state.prefixes.forEach((r, index) => {
+    if (isBlankRow(r)) return;
+    const prefix = str(r.prefix).trim(), namespace = str(r.namespace).trim();
+    const where = `prefixes row ${index + 2}` + (prefix ? ` ('${prefix}')` : "");
+    const err = (message, f, severity = "error") => add(severity, "prefixes", where, message, { index, field: f });
+    if (!prefix) err("missing prefix", "prefix");
+    if (!namespace) err("missing namespace", "namespace");
+    if (prefix) {
+      if (seen.has(prefix)) err(`prefix '${prefix}' is also defined in row ${seen.get(prefix) + 2}`, "prefix");
+      else seen.set(prefix, index);
+      if (!PREFIX_RE.test(prefix)) {
+        err("CURIEs with this prefix are not recognised.  A prefix should start with a letter, followed by letters, digits, '+', '.' or '-'", "prefix", "warning");
+      }
+      if (has(BUILTIN_PREFIXES, prefix) && namespace && namespace !== BUILTIN_PREFIXES[prefix]) {
+        err(`overrides the builtin prefix ${prefix}: ${BUILTIN_PREFIXES[prefix]}`, "namespace", "warning");
+      }
+    }
+    if (namespace && !isFullIri(namespace)) err("the namespace should be a full IRI, like https://example.com/ns#", "namespace", "warning");
+    else if (namespace && !/[#/]$/.test(namespace)) err("namespaces normally end with '#' or '/'", "namespace", "warning");
+    const { opts, errors } = parseOptionString(r.options);
+    for (const e of errors) err(e, "options");
+    for (const [k, v] of Object.entries(opts)) {
+      if (!NAMESPACE_OPTIONS.includes(k)) err(`unknown option '${k}'.  Should be one of: ${NAMESPACE_OPTIONS.join(", ")}`, "options");
+      else if ((k === "check" || k === "reload") && v && !/^(true|false)$/i.test(v)) err(`option '${k}': expected 'true' or 'false', got '${v}'`, "options");
+    }
+  });
+}
+
+function checkKeywords(add, pm) {
+  const seen = new Map();
+  state.keywords.forEach((kw, index) => {
+    if (isBlankRow(kw)) return;
+    const name = field(kw, "keyword");
+    const where = `keywords row ${index + 2}` + (name ? ` ('${name}')` : "");
+    const err = (message, f, severity = "error") => add(severity, "keywords", where, message, { index, field: f });
+    for (const f of Object.keys(kw)) if (!KEYWORD_FIELD_NAMES.has(f) && str(kw[f]) !== "") err(`unknown field '${f}'`, f);
+    if (!name) { err("missing 'keyword' field", "keyword"); return; }
+    if (seen.has(name)) err(`keyword '${name}' is already described in row ${seen.get(name) + 2}`, "keyword");
+    else seen.set(name, index);
+    if (/[[\]]/.test(name)) err("bracket options are not allowed in `keyword`", "keyword");
+
+    const conformance = field(kw, "conformance");
+    if (conformance && !CONFORMANCES.includes(conformance)) {
+      err(`invalid conformance '${conformance}'.  Should be one of: ${CONFORMANCES.join(", ")}`, "conformance");
+    }
+    const ptype = field(kw, "propertyType");
+    if (ptype && !PROPERTY_TYPES.includes(ptype)) {
+      err(`invalid propertyType '${ptype}'.  Should be one of: ${PROPERTY_TYPES.join(", ")}`, "propertyType");
+    }
+    const rtype = field(kw, "restrictionType");
+    if (rtype && !RESTRICTION_TYPE_RE.test(rtype)) {
+      err(`invalid restrictionType '${rtype}'.  Should be one of: some, only, value, n, 'min n' or 'max n', where n is a non-negative integer`, "restrictionType");
+    }
+    const maxCount = field(kw, "maxCount");
+    if (maxCount && !(/^\d+$/.test(maxCount) && Number(maxCount) > 0)) {
+      err(`field 'maxCount': expected a positive integer, got '${maxCount}'`, "maxCount");
+    }
+    for (const f of ["inverse", "strip"]) {
+      const v = field(kw, f);
+      if (v && !/^(true|false)$/i.test(v)) err(`field '${f}': expected 'true' or 'false', got '${v}'`, f);
+    }
+    for (const f of ["mapsTo", "range", "unit"]) {
+      const v = field(kw, f);
+      if (v && !v.startsWith("@")) {
+        const prefix = unknownPrefix(v, pm);
+        if (prefix) err(`unknown prefix '${prefix}' in \`${f}\``, f);
+      }
+    }
+    const range = field(kw, "range");
+    const isLang = range.startsWith("@");
+    if (isLang && !LANGUAGE_RE.test(range)) err(`invalid language tag '${range}' in \`range\``, "range");
+    const isDatatype = hasDatatypeRange(kw, pm);
+    const unit = field(kw, "unit");
+    if (unit && isDatatype) err(`unit '${unit}' given together with ${isLang ? "language tag" : "datatype"} '${range}' as range`, "unit");
+    if (range && expand(range, pm) === NS.owl + "Class" && ptype === "data") err("range=owl:Class is not allowed for data properties", "range");
+    if (isDatatype && !unit && ptype === "object") {
+      err(`${isLang ? "language tag" : "datatype"} '${range}' as range is not allowed for object properties`, "range");
+    }
+    const regex = str(kw.regex);
+    if (regex) {
+      try { new RegExp(regex.replace(/\(\?P</g, "(?<").replace(/\(\?P=(\w+)\)/g, "\\k<$1>")); }
+      catch (e) { err(`regex may be invalid (checked with JavaScript): ${e.message}`, "regex", "warning"); }
+    }
+    const iri = field(kw, "iri");
+    if (iri && !iri.includes("{}")) err(`iri template '${iri}' has no '{}'`, "iri");
+    if (!PREDEFINED_KEYWORDS.includes(name) && field(kw, "mapsTo") && !ptype && !range && !unit && !iri &&
+        field(kw, "inverse").toLowerCase() !== "true") {
+      err("no `propertyType` or `range`, so it is taken as an annotation property with literal values.  Give `propertyType` or `range` to make the property type explicit", "propertyType", "warning");
+    }
+  });
+}
+
+// The nodes of a structure, see Structure._get_nodes()
+function structureNodes(statements) {
+  const nodes = new Map(), bnodes = new Map();
+  const newNode = (label, kind) => ({ label, kind, type: null, shared: false, properties: [] });
+  for (const st of statements) {
+    for (const label of [st.subject, st.object]) {
+      if (label && label.startsWith("_:") && !bnodes.has(label)) bnodes.set(label, newNode(label, "bnode"));
+    }
+    let node;
+    if (st.subject.startsWith("_:")) node = bnodes.get(st.subject);
+    else {
+      if (!nodes.has(st.subject)) nodes.set(st.subject, newNode(st.subject, "individual"));
+      node = nodes.get(st.subject);
+    }
+    if (st.predicate === TYPE_PREDICATE) {
+      node.type = node.type || st.object || null;
+      node.shared = node.shared || st.shared;
+    } else if (st.predicate === SUBCLASS_PREDICATE) {
+      if (node.kind !== "bnode") node.kind = "class";
+      node.type = node.type || st.object || null;
+    } else node.properties.push(st);
+  }
+  return new Map([...nodes, ...bnodes]);
+}
+
+function isLabel(label) { return LABEL_RE.test(label.startsWith("_:") ? label.slice(2) : label); }
+function isIriLike(value) { return value.includes(":") && !value.startsWith("_:"); }
+
+function checkStructure(add, statements, pm, kwmap) {
+  const nodes = structureNodes(statements);
+  const typed = new Map(), seen = new Set();
+  for (const st of statements) {
+    const where = `structure: ${st.subject} ${st.predicate}` + (st.object ? ` ${st.object}` : "");
+    const err = (message, severity = "error") => add(severity, "structure", where, message, { node: st.subject, ref: st.ref });
+    const isBnode = st.subject.startsWith("_:");
+    if (!isLabel(st.subject)) err(`invalid node label '${st.subject}'`);
+    const key = `${st.subject}\u0000${st.predicate}\u0000${st.object}`;
+    if (seen.has(key)) err("duplicated statement");
+    seen.add(key);
+    if (st.shared && st.predicate !== TYPE_PREDICATE) err("`shared` is only allowed on `a` statements");
+    if (st.shared && isBnode) err("a blank node cannot be shared");
+
+    if (st.predicate === TYPE_PREDICATE || st.predicate === SUBCLASS_PREDICATE) {
+      typed.set(st.subject, (typed.get(st.subject) || 0) + 1);
+      if (st.conformance !== "mandatory") err(`\`conformance\` is not allowed on \`${st.predicate}\` statements`);
+      if (!st.object) { err(`missing object of \`${st.predicate}\``); continue; }
+      if (st.predicate === SUBCLASS_PREDICATE && isBnode) err("a blank node cannot be a class");
+      const obj = nodes.get(st.object);
+      if (obj) {
+        if (obj.kind !== "class") err(`the object of \`${st.predicate}\` must be a class IRI or the label of a class node, not ${obj.kind} node '${st.object}'`);
+      } else if (!isIriLike(st.object)) {
+        err(`'${st.object}' is neither a class IRI nor the label of a class node`);
+      } else {
+        const prefix = unknownPrefix(st.object, pm);
+        if (prefix) err(`unknown prefix '${prefix}' in '${st.object}'`);
+      }
+      continue;
+    }
+    const kw = lookupPredicate(st.predicate, kwmap, pm);
+    if (!kw) err(`unknown keyword '${st.predicate}'`);
+    else if (st.predicate.startsWith("@")) err(`'${st.predicate}' cannot be used as predicate.  Use \`a\` for the class`);
+    if (!st.object) continue;
+    if (kw) {
+      const ptype = propertyType(kw, pm);
+      if (ptype !== "object") err(`'${st.predicate}' is ${ptype === "annotation" ? "an" : "a"} ${ptype} property and cannot have an object`);
+    }
+    if (!isLabel(st.object)) err(`the object '${st.object}' is not a node label or a blank node`);
+    else if (!nodes.has(st.object)) err(`unknown node '${st.object}'`);
+  }
+
+  for (const [label, node] of nodes) {
+    const n = typed.get(label) || 0;
+    const err = message => add("error", "structure", `structure: node '${label}'`, message, { node: label });
+    if (n > 1) err("more than one `a` or `subClassOf` statement");
+    else if (n === 0 && node.kind !== "bnode") {
+      err("no class.  Individuals need a class (`a`) and classes a parent class (`subClassOf`)");
+    }
+  }
+  // Class nodes in a cycle, see Structure.class_iri()
+  for (const [label, node] of nodes) {
+    if (node.kind !== "class") continue;
+    const visited = new Set();
+    let cls = node.type;
+    while (cls && nodes.has(cls) && !visited.has(cls)) { visited.add(cls); cls = nodes.get(cls).type; }
+    if (cls && nodes.has(cls)) add("error", "structure", `structure: node '${label}'`, "part of a cycle of class nodes", { node: label });
+  }
+  // Cycles of blank nodes, see Structure._check_cycles()
+  const reported = new Set();
+  for (const [label, node] of nodes) {
+    if (node.kind !== "bnode") continue;
+    const stack = [[label, [label]]];
+    while (stack.length) {
+      const [lbl, path] = stack.pop();
+      for (const st of nodes.get(lbl).properties) {
+        const obj = nodes.get(st.object || "");
+        if (!obj || obj.kind !== "bnode") continue;
+        if (st.object === label) {
+          const cycle = [...path].sort().join(" ");
+          if (!reported.has(cycle)) {
+            reported.add(cycle);
+            add("error", "structure", `structure: node '${label}'`, "cycle of blank nodes: " + [...path, label].join(" -> "), { node: label });
+          }
+        } else if (!path.includes(st.object)) stack.push([obj.label, [...path, obj.label]]);
+      }
+    }
+  }
+  // Nodes without statements are not saved
+  if (typeof cy !== "undefined") {
+    cy.nodes("[kind]").forEach(n => {
+      if (nodes.has(n.data("name"))) return;
+      const label = n.data("name");
+      if (n.data("kind") === "bnode") {
+        add("warning", "structure", `structure: node '${label}'`, "blank node without class, properties or relations.  It is not saved", { node: label });
+      } else {
+        add("error", "structure", `structure: node '${label}'`, "no class.  It is not saved", { node: label });
+      }
+    });
+  }
+}
+
+// =====================================================================
+// Completion data, from the profile, vocabularies and the graph
+// =====================================================================
+function graphTerms() {
+  const classes = new Set();
+  if (typeof cy !== "undefined") cy.nodes("[kind]").forEach(n => { if (n.data("iri")) classes.add(n.data("iri")); });
+  return classes;
+}
+
+// Keywords by property type
+function keywordsByType() {
+  const pm = prefixMap();
+  const object = [], literal = [];
+  for (const kw of state.keywords) {
+    const name = field(kw, "keyword");
+    if (!name || PREDEFINED_KEYWORDS.includes(name)) continue;
+    (propertyType(kw, pm) === "object" ? object : literal).push(name);
+  }
+  return { object, literal };
+}
+
+// Return completion candidates as [{value, label}] for `text`.  `kind`
+// is "class", "edge" (object properties) or "property" (data and
+// annotation properties).
+function candidates(kind, text) {
+  const out = new Map();
+  const put = (value, label = "") => { if (!out.has(value)) out.set(value, label); };
+  if (kind === "class") {
+    graphTerms().forEach(c => put(c));
+    for (const [value, t] of state.vocab) if (!t.kind || t.kind === "class") put(value, t.label);
+    if (typeof cy !== "undefined") cy.nodes("[kind = 'class']").forEach(n => put(n.data("name")));
+  } else {
+    const { object, literal } = keywordsByType();
+    (kind === "edge" ? object : literal).forEach(k => put(k));
+    if (kind === "edge") put(TYPE_PREDICATE);
+  }
+  if (!text.includes(":")) Object.keys(prefixMap()).forEach(p => put(p + ":"));
+  const lower = text.toLowerCase();
+  return [...out].filter(([value, label]) => value !== text &&
+    (value.startsWith(text) || (label && label.toLowerCase().startsWith(lower))))
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([value, label]) => ({ value, label }));
+}
+
+function commonPrefix(strings) {
+  if (!strings.length) return "";
+  let p = strings[0];
+  for (const s of strings) while (!s.startsWith(p)) p = p.slice(0, -1);
+  return p;
+}
+
+// Update the datalists used for completion in the tables
+function updateDatalists() {
+  const pm = prefixMap();
+  const prefixes = Object.keys(pm).map(p => p + ":");
+  const properties = new Map(), terms = new Map();
+  for (const [value, t] of state.vocab) {
+    terms.set(value, t.label);
+    if (t.kind !== "class") properties.set(value, t.label);
+  }
+  for (const kw of state.keywords) {
+    for (const f of ["mapsTo", "range", "unit"]) {
+      const v = field(kw, f);
+      if (v && isCurie(v) && !terms.has(v)) terms.set(v, "");
+      if (f === "mapsTo" && v && !properties.has(v)) properties.set(v, "");
+    }
+  }
+  graphTerms().forEach(c => { if (!terms.has(c)) terms.set(c, ""); });
+  const ranges = new Map(COMMON_RANGES.map(r => [r, ""]));
+  for (const [value, t] of state.vocab) if (t.kind === "class") ranges.set(value, t.label);
+  setDatalist("dl-terms", [...prefixes.map(p => [p, ""]), ...terms]);
+  setDatalist("dl-properties", [...prefixes.map(p => [p, ""]), ...properties]);
+  setDatalist("dl-range", [...ranges, ...prefixes.map(p => [p, ""])]);
+}
+
+function setDatalist(id, entries) {
+  let dl = document.getElementById(id);
+  if (!dl) {
+    dl = document.createElement("datalist");
+    dl.id = id;
+    document.getElementById("datalists").appendChild(dl);
+  }
+  const html = entries.slice(0, 5000).map(([value, label]) =>
+    `<option value="${escapeHtml(value)}"${label ? ` label="${escapeHtml(label)}"` : ""}></option>`).join("");
+  if (dl.dataset.html !== html) { dl.innerHTML = html; dl.dataset.html = html; }
+}
+
+function escapeHtml(s) {
+  return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+setDatalist("dl-restriction", ["some", "only", "value", "1", "min 1", "max 1"].map(v => [v, ""]));
+setDatalist("dl-known-prefixes", Object.entries(KNOWN_NAMESPACES).map(([p, ns]) => [p, ns]));
+setDatalist("dl-metadata-keys", Object.keys(METADATA_KEYS).map(k => [k, ""]));
+setDatalist("dl-emmo-version", [["registry", ""], ["triplestore", ""]]);
+setDatalist("dl-bool", [["true", ""], ["false", ""]]);
+setDatalist("dl-namespace-options", ["label_annotations=true", "label_annotations=true&check=true", "check=true"].map(v => [v, ""]));
+
+// =====================================================================
+// Dialogs
+// =====================================================================
+const dlg = {
+  backdrop: document.getElementById("dialog-backdrop"),
+  title: document.getElementById("dialog-title"),
+  input: document.getElementById("dialog-input"),
+  text: document.getElementById("dialog-text"),
+  sugg: document.getElementById("dialog-suggestions"),
+  hint: document.getElementById("dialog-hint"),
+  ok: document.getElementById("dialog-ok"),
+  cancel: document.getElementById("dialog-cancel"),
+  resolve: null, kind: null, multiline: false, active: -1,
+};
+
+// Ask for a value.  `kind` is "class", "edge", "property" or null (no
+// completion).  Resolves to the entered string, or null if cancelled.
+function ask(title, initial = "", kind = null, hint = "") {
+  return openDialog(title, initial, kind, hint, false);
+}
+
+// Ask for several lines of text
+function askText(title, initial = "", hint = "") {
+  return openDialog(title, initial, null, hint, true);
+}
+
+function openDialog(title, initial, kind, hint, multiline) {
+  closeMenu();
+  dlg.title.textContent = title;
+  dlg.hint.textContent = hint || (kind ? "Tab completes, ↑/↓ choose, Enter accepts." : "");
+  dlg.kind = kind;
+  dlg.multiline = multiline;
+  dlg.input.hidden = multiline;
+  dlg.text.hidden = !multiline;
+  const input = multiline ? dlg.text : dlg.input;
+  input.value = initial;
+  dlg.backdrop.classList.remove("hidden");
+  input.focus();
+  input.select();
+  updateSuggestions();
+  return new Promise(resolve => { dlg.resolve = resolve; });
+}
+
+function closeDialog(value) {
+  dlg.backdrop.classList.add("hidden");
+  const resolve = dlg.resolve;
+  dlg.resolve = null;
+  if (resolve) resolve(value);
+}
+
+function updateSuggestions() {
+  dlg.sugg.innerHTML = "";
+  dlg.active = -1;
+  if (!dlg.kind) return;
+  candidates(dlg.kind, dlg.input.value).slice(0, 60).forEach(({ value, label }) => {
+    const div = document.createElement("div");
+    div.dataset.value = value;
+    div.textContent = value;
+    if (label) {
+      const span = document.createElement("span");
+      span.className = "label";
+      span.textContent = "  " + label;
+      div.appendChild(span);
+    }
+    div.onmousedown = e => {
+      e.preventDefault();
+      dlg.input.value = value;
+      updateSuggestions();
+      dlg.input.focus();
+    };
+    dlg.sugg.appendChild(div);
+  });
+}
+
+function moveActive(step) {
+  const items = dlg.sugg.children;
+  if (!items.length) return;
+  if (dlg.active >= 0) items[dlg.active].classList.remove("active");
+  dlg.active = (dlg.active + step + items.length) % items.length;
+  items[dlg.active].classList.add("active");
+  items[dlg.active].scrollIntoView({ block: "nearest" });
+}
+
+dlg.input.addEventListener("input", updateSuggestions);
+dlg.input.addEventListener("keydown", e => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    if (!dlg.kind) return;
+    const values = candidates(dlg.kind, dlg.input.value).map(c => c.value);
+    if (dlg.active >= 0) dlg.input.value = dlg.sugg.children[dlg.active].dataset.value;
+    else if (values.length === 1) dlg.input.value = values[0];
+    else if (values.length) {
+      const prefix = commonPrefix(values);
+      if (prefix.length > dlg.input.value.length) dlg.input.value = prefix;
+    }
+    updateSuggestions();
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault(); moveActive(1);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault(); moveActive(-1);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (dlg.active >= 0) {
+      dlg.input.value = dlg.sugg.children[dlg.active].dataset.value;
+      updateSuggestions();
+    } else {
+      closeDialog(dlg.input.value.trim());
+    }
+  } else if (e.key === "Escape") {
+    closeDialog(null);
+  }
+});
+dlg.text.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeDialog(null);
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) closeDialog(dlg.text.value);
+});
+dlg.ok.onclick = () => closeDialog(dlg.multiline ? dlg.text.value : dlg.input.value.trim());
+dlg.cancel.onclick = () => closeDialog(null);
+
+// =====================================================================
+// Context menu
+// =====================================================================
+const menu = document.getElementById("menu");
+
+// `items` is a list of [label, callback, checked] or "-" for a separator
+function openMenu(x, y, items) {
+  menu.innerHTML = "";
+  for (const item of items) {
+    if (item === "-") { menu.appendChild(document.createElement("hr")); continue; }
+    const [label, callback, checked] = item;
+    const div = document.createElement("div");
+    div.textContent = label;
+    if (checked) div.classList.add("checked");
+    div.onclick = () => { closeMenu(); callback(); };
+    menu.appendChild(div);
+  }
+  menu.hidden = false;
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.max(0, Math.min(x, window.innerWidth - r.width - 4)) + "px";
+  menu.style.top = Math.max(0, Math.min(y, window.innerHeight - r.height - 4)) + "px";
+}
+
+function closeMenu() { menu.hidden = true; }
+document.addEventListener("mousedown", e => { if (!menu.contains(e.target)) closeMenu(); });
+
+// =====================================================================
+// Status line
+// =====================================================================
+function status(msg, error = false) {
+  const el = document.getElementById("status");
+  el.textContent = msg;
+  el.classList.toggle("error", error);
+}
+
+// =====================================================================
+// Tables
+// =====================================================================
+// A table is described by a spec:
+//   el: the container element
+//   tab: the tab with the table (for problems)
+//   rows(): the list of row objects
+//   columns(): [{name, label, width, help, options, list, long, computed}]
+//   offset: the row number of the first row in the table file
+//   onCommit(row, field, value, oldValue): called when an edit is done
+const grids = {};
+
+function renderGrid(spec) {
+  const el = spec.el;
+  const scroll = el.parentElement.scrollTop;
+  el.innerHTML = "";
+  const rows = spec.rows();
+  const columns = spec.columns();
+  const table = document.createElement("table");
+  table.className = "grid";
+  const head = table.createTHead().insertRow();
+  const th = (text, title) => {
+    const cell = document.createElement("th");
+    cell.textContent = text;
+    if (title) cell.title = title;
+    head.appendChild(cell);
+    return cell;
+  };
+  th("#", "Row number in the table file");
+  for (const c of columns) {
+    const cell = th(c.label || c.name, c.help);
+    if (c.width) cell.style.minWidth = c.width + "px";
+  }
+  const body = table.createTBody();
+  rows.forEach((row, index) => {
+    const tr = body.insertRow();
+    tr.dataset.index = index;
+    const gutter = tr.insertCell();
+    gutter.className = "gutter";
+    const num = document.createElement("span");
+    num.textContent = index + spec.offset;
+    gutter.appendChild(num);
+    for (const [symbol, title, action] of [
+      ["↑", "Move up", () => moveRow(spec, index, -1)],
+      ["↓", "Move down", () => moveRow(spec, index, 1)],
+      ["✕", "Delete row", () => deleteRow(spec, index)],
+    ]) {
+      const b = document.createElement("button");
+      b.textContent = symbol;
+      b.title = title;
+      b.tabIndex = -1;
+      b.onclick = action;
+      gutter.appendChild(b);
+    }
+    for (const c of columns) {
+      const td = tr.insertCell();
+      td.dataset.field = c.name;
+      if (c.computed) {
+        td.className = "computed" + (c.wrap ? " wrap" : "");
+        c.computed(row, td);
+        continue;
+      }
+      td.appendChild(makeInput(spec, row, c));
+    }
+  });
+  el.appendChild(table);
+  el.parentElement.scrollTop = scroll;
+  if (spec.afterRender) spec.afterRender();
+  markProblems();
+}
+
+function makeInput(spec, row, c) {
+  const value = str(row[c.name]);
+  const options = typeof c.options === "function" ? c.options(row) : c.options;
+  let input;
+  if (options) {
+    input = document.createElement("select");
+    for (const o of options.includes(value) ? options : [...options, value]) input.add(new Option(o, o));
+    input.value = value;
+  } else {
+    input = document.createElement("input");
+    input.value = value;
+    input.spellcheck = false;
+    input.autocomplete = "off";
+    const list = typeof c.list === "function" ? c.list(row) : c.list;
+    if (list) input.setAttribute("list", list);
+  }
+  input.dataset.field = c.name;
+  let before = value;
+  input.addEventListener("focus", () => { before = str(row[c.name]); });
+  input.addEventListener(options ? "change" : "input", () => {
+    row[c.name] = input.value;
+    changed();
+  });
+  input.addEventListener("change", () => {
+    const old = before;
+    before = input.value;
+    if (spec.onCommit && old !== input.value) spec.onCommit(row, c.name, input.value, old, input);
+  });
+  if (c.long) {
+    input.title = "Double-click to edit in a larger box";
+    input.addEventListener("dblclick", async () => {
+      const text = await askText(`${c.name}`, input.value, "Ctrl+Enter accepts.");
+      if (text === null) return;
+      input.value = text;
+      row[c.name] = text;
+      changed();
+    });
+  }
+  return input;
+}
+
+function moveRow(spec, index, step) {
+  const rows = spec.rows();
+  const j = index + step;
+  if (j < 0 || j >= rows.length) return;
+  [rows[index], rows[j]] = [rows[j], rows[index]];
+  renderGrid(spec);
+  changed();
+}
+
+function deleteRow(spec, index) {
+  spec.rows().splice(index, 1);
+  renderGrid(spec);
+  changed();
+}
+
+function addRow(spec, row) {
+  spec.rows().push(row);
+  renderGrid(spec);
+  changed();
+  const tr = spec.el.querySelector(`tr[data-index="${spec.rows().length - 1}"]`);
+  if (tr) {
+    tr.scrollIntoView({ block: "nearest" });
+    const input = tr.querySelector("input, select");
+    if (input) input.focus();
+  }
+}
+
+// Update the computed cells without re-rendering the inputs
+function refreshComputed(spec) {
+  const rows = spec.rows();
+  const columns = spec.columns().filter(c => c.computed);
+  spec.el.querySelectorAll("tbody tr").forEach(tr => {
+    const row = rows[Number(tr.dataset.index)];
+    if (!row) return;
+    for (const c of columns) {
+      const td = tr.querySelector(`td[data-field="${CSS.escape(c.name)}"]`);
+      if (td) c.computed(row, td);
+    }
+  });
+}
+
+// Mark the cells with problems
+function markProblems() {
+  document.querySelectorAll("table.grid td.error, table.grid td.warning").forEach(td => {
+    td.classList.remove("error", "warning");
+    td.removeAttribute("title");
+  });
+  for (const p of state.problems) {
+    const spec = grids[p.tab];
+    if (!spec || p.index === undefined) continue;
+    const tr = spec.el.querySelector(`tr[data-index="${p.index}"]`);
+    if (!tr) continue;
+    const td = (p.field && tr.querySelector(`td[data-field="${CSS.escape(p.field)}"]`)) || tr.querySelector("td.gutter");
+    if (!td.classList.contains("error")) {
+      td.classList.remove("warning");
+      td.classList.add(p.severity);
+    }
+    td.title = (td.title ? td.title + "\n" : "") + p.message;
+  }
+}
+
+function flashRow(spec, index, fieldName) {
+  const tr = spec.el.querySelector(`tr[data-index="${index}"]`);
+  if (!tr) return;
+  tr.style.display = "";
+  tr.scrollIntoView({ block: "center" });
+  tr.classList.remove("flash");
+  void tr.offsetWidth;
+  tr.classList.add("flash");
+  const input = (fieldName && tr.querySelector(`[data-field="${CSS.escape(fieldName)}"]`)) || tr.querySelector("input, select");
+  if (input) input.focus();
+}
+
+// ---------------------------------------------------------------------
+// Metadata
+// ---------------------------------------------------------------------
+grids.metadata = {
+  el: document.getElementById("grid-metadata"),
+  tab: "metadata",
+  offset: 1,  // the profile_metadata table has no header row
+  rows: () => state.metadata,
+  columns: () => [
+    { name: "key", width: 140, list: "dl-metadata-keys", help: "The key" },
+    {
+      name: "value", width: 420, help: "The value",
+      list: row => ({ emmoVersion: "dl-emmo-version", lookup: "dl-bool" })[str(row.key).trim()] || null,
+    },
+    {
+      name: "description", wrap: true, help: "Description of the documented keys",
+      computed: (row, td) => {
+        const key = str(row.key).trim();
+        td.textContent = has(METADATA_KEYS, key) ? METADATA_KEYS[key] : key ? "Not interpreted by tripper." : "";
+      },
+    },
+  ],
+  onCommit: (row, f) => { if (f === "key") renderGrid(grids.metadata); },
+};
+document.getElementById("add-metadata").onclick = () => addRow(grids.metadata, { key: "", value: "" });
+
+// ---------------------------------------------------------------------
+// Prefixes
+// ---------------------------------------------------------------------
+grids.prefixes = {
+  el: document.getElementById("grid-prefixes"),
+  tab: "prefixes",
+  offset: 2,
+  rows: () => state.prefixes,
+  columns: () => [
+    { name: "prefix", width: 100, list: "dl-known-prefixes", help: "The prefix, e.g. emmo" },
+    { name: "namespace", width: 380, help: "The namespace IRI, e.g. https://w3id.org/emmo#" },
+    { name: "options", width: 240, list: "dl-namespace-options", help: "Optional arguments to tripper.Namespace, written as key=value pairs separated by &, e.g. label_annotations=true&check=true" },
+    { name: "comment", width: 240, help: "Optional comment, only for humans.  It is not kept in JSON." },
+  ],
+  onCommit: (row, f, value, old, input) => {
+    const prefix = value.trim();
+    if (f === "prefix" && has(KNOWN_NAMESPACES, prefix) && !str(row.namespace).trim()) {
+      row.namespace = KNOWN_NAMESPACES[prefix];
+      const ns = input.closest("tr").querySelector('[data-field="namespace"]');
+      if (ns) ns.value = row.namespace;
+      changed();
+    }
+  },
+};
+document.getElementById("add-prefix").onclick = () => addRow(grids.prefixes, { prefix: "", namespace: "", options: "", comment: "" });
+
+// Prefixes of CURIEs used in the profile that are not defined
+function usedUnknownPrefixes() {
+  const pm = prefixMap();
+  const found = new Set();
+  const check = v => { const p = unknownPrefix(v, pm); if (p) found.add(p); };
+  for (const r of state.metadata) if (["iri", "versionIri"].includes(str(r.key).trim())) check(r.value);
+  for (const kw of state.keywords) for (const f of ["mapsTo", "range", "unit"]) check(kw[f]);
+  for (const st of graphStatements()) {
+    if (st.predicate === TYPE_PREDICATE || st.predicate === SUBCLASS_PREDICATE) check(st.object);
+  }
+  return [...found];
+}
+
+document.getElementById("add-missing-prefixes").onclick = () => {
+  const missing = usedUnknownPrefixes();
+  const known = missing.filter(p => has(KNOWN_NAMESPACES, p));
+  for (const p of known) state.prefixes.push({ prefix: p, namespace: KNOWN_NAMESPACES[p], options: "", comment: "" });
+  if (known.length) { renderGrid(grids.prefixes); changed(); }
+  const unknown = missing.filter(p => !has(KNOWN_NAMESPACES, p));
+  status((known.length ? `Added ${known.join(", ")}.` : "No well-known prefixes are missing.") +
+    (unknown.length ? `  Not well-known, please add them: ${unknown.join(", ")}` : ""), unknown.length > 0);
+};
+
+// ---------------------------------------------------------------------
+// Keywords
+// ---------------------------------------------------------------------
+// Maps keyword names to the labels of the nodes using them
+function keywordUsage() {
+  const used = new Map();
+  for (const st of graphStatements()) {
+    if (st.predicate === TYPE_PREDICATE || st.predicate === SUBCLASS_PREDICATE) continue;
+    if (!used.has(st.predicate)) used.set(st.predicate, new Set());
+    used.get(st.predicate).add(st.subject);
+  }
+  return used;
+}
+let usageCache = null;
+
+grids.keywords = {
+  el: document.getElementById("grid-keywords"),
+  tab: "keywords",
+  offset: 2,
+  rows: () => state.keywords,
+  columns: () => {
+    const shown = KEYWORD_FIELDS.filter(f => f.name === "keyword" || state.visibleFields.has(f.name));
+    const extra = extraKeywordFields().map(name => ({ name, width: 100, help: "Not a field of a keyword" }));
+    return [
+      ...shown.slice(0, 1),
+      {
+        name: "type", help: "The property type.  A dashed border means a default, decided from the other fields.",
+        computed: (row, td) => {
+          const pm = prefixMap();
+          const ptype = propertyType(row, pm);
+          const valid = PROPERTY_TYPES.includes(ptype);
+          td.innerHTML = `<span class="chip ${valid ? ptype : "invalid"}${field(row, "propertyType") ? "" : " default"}">${escapeHtml(ptype)}</span>`;
+        },
+      },
+      ...shown.slice(1),
+      ...extra,
+      {
+        name: "used by", help: "The structure nodes that use the keyword",
+        computed: (row, td) => {
+          const nodes = (usageCache || keywordUsage()).get(field(row, "keyword"));
+          td.innerHTML = nodes ? `<span class="used">${[...nodes].map(escapeHtml).join(", ")}</span>` : "";
+        },
+      },
+    ];
+  },
+  onCommit: (row, f, value, old) => {
+    if (f === "keyword" && old.trim() && value.trim() && old.trim() !== value.trim()) {
+      const others = state.keywords.filter(k => k !== row && field(k, "keyword") === old.trim());
+      if (!others.length) {
+        const n = renameKeywordInStructure(old.trim(), value.trim());
+        if (n) status(`Renamed '${old.trim()}' to '${value.trim()}' in ${n} place${n > 1 ? "s" : ""} in the structure.`);
+      }
+    }
+    if (f === "mapsTo") suggestPropertyType(row);
+    if (f === "keyword") applyKeywordFilter();
+  },
+  afterRender: () => applyKeywordFilter(),
+};
+
+// Set an empty propertyType from the kind of the `mapsTo` term in a
+// loaded vocabulary
+function suggestPropertyType(row) {
+  if (field(row, "propertyType") || field(row, "range")) return;
+  const term = state.vocab.get(field(row, "mapsTo"));
+  const ptype = term && { objectProperty: "object", dataProperty: "data", annotationProperty: "annotation" }[term.kind];
+  if (!ptype) return;
+  row.propertyType = ptype;
+  renderGrid(grids.keywords);
+  changed();
+  status(`Set propertyType of '${field(row, "keyword")}' to ${ptype}, from the vocabulary.`);
+}
+
+function applyKeywordFilter() {
+  const text = document.getElementById("keyword-filter").value.trim().toLowerCase();
+  let shown = 0;
+  grids.keywords.el.querySelectorAll("tbody tr").forEach(tr => {
+    const row = state.keywords[Number(tr.dataset.index)];
+    const match = !text || Object.values(row).some(v => str(v).toLowerCase().includes(text));
+    tr.style.display = match ? "" : "none";
+    if (match) shown++;
+  });
+  const total = state.keywords.length;
+  document.getElementById("keyword-count").textContent = text ? `${shown} of ${total} keywords` : `${total} keywords`;
+}
+document.getElementById("keyword-filter").addEventListener("input", applyKeywordFilter);
+document.getElementById("add-keyword").onclick = () => {
+  document.getElementById("keyword-filter").value = "";
+  addRow(grids.keywords, { keyword: "" });
+};
+document.getElementById("btn-columns").onclick = e => {
+  const r = e.target.getBoundingClientRect();
+  const items = KEYWORD_FIELDS.filter(f => f.name !== "keyword").map(f => [f.name, () => {
+    if (state.visibleFields.has(f.name)) state.visibleFields.delete(f.name);
+    else state.visibleFields.add(f.name);
+    renderGrid(grids.keywords);
+    persist();
+  }, state.visibleFields.has(f.name)]);
+  items.push("-", ["Show used fields", () => { showUsedFields(); renderGrid(grids.keywords); persist(); }]);
+  items.push(["Show all fields", () => { KEYWORD_FIELDS.forEach(f => state.visibleFields.add(f.name)); renderGrid(grids.keywords); persist(); }]);
+  openMenu(r.left, r.bottom, items);
+};
+
+function showUsedFields() {
+  for (const f of KEYWORD_FIELDS) if (state.keywords.some(kw => str(kw[f.name]) !== "")) state.visibleFields.add(f.name);
+}
+
+function goToKeyword(name) {
+  const entry = keywordIndex().get(name);
+  if (!entry) {
+    addKeywordIfMissing(name, null, true);
+    return;
+  }
+  showTab("keywords");
+  document.getElementById("keyword-filter").value = "";
+  applyKeywordFilter();
+  flashRow(grids.keywords, entry.index, "keyword");
+}
+
+// Offer to add `name` to the keywords.  `ptype` is the property type of
+// the new keyword, or null.
+function addKeywordIfMissing(name, ptype, show = false) {
+  if (!name || name === TYPE_PREDICATE || name === SUBCLASS_PREDICATE) return;
+  const pm = prefixMap();
+  if (lookupPredicate(name, keywordIndex(), pm)) return;
+  if (!confirm(`'${name}' is not a keyword in the profile.  Add it to the keywords?`)) return;
+  const kw = { keyword: name };
+  if (ptype) kw.propertyType = ptype;
+  state.keywords.push(kw);
+  renderGrid(grids.keywords);
+  changed();
+  status(`Added the keyword '${name}'.  Remember to give its mapsTo and range.`);
+  if (show) goToKeyword(name);
+}
+
+function renameKeywordInStructure(oldName, newName) {
+  let n = 0;
+  cy.nodes("[kind]").forEach(node => {
+    const props = node.data("properties");
+    if (!props.some(p => p.predicate === oldName)) return;
+    node.data("properties", props.map(p => (p.predicate === oldName ? { ...p, predicate: newName } : p)));
+    refresh(node);
+    n++;
+  });
+  cy.edges().forEach(e => {
+    if (e.data("predicate") !== oldName) return;
+    e.data("predicate", newName);
+    refreshEdge(e);
+    n++;
+  });
+  if (n) changed();
+  return n;
+}
+
+// =====================================================================
+// Structure: node labels
+// =====================================================================
+// A node label is the name of the documentation table for the resources
+// of the node, and the id of the node in Mermaid.  Blank nodes are named
+// `_:name`.
+function isValidLabel(label, kind) {
+  return (kind === "bnode") === label.startsWith("_:") && isLabel(label);
+}
+
+function labelExists(label, except = null) {
+  return cy.nodes("[kind]").some(n => n.data("name") === label && n !== except);
+}
+
+// Return a unique node label for a node of kind `kind` with class `iri`,
+// e.g. "measurements" for an individual of emmo:Measurement
+function defaultLabel(kind, iri, except = null) {
+  const term = state.vocab.get(iri);
+  const name = term && term.label ? term.label : iri;
+  const local = (String(name || "").split(/[:#/]/).pop() || "").replace(/\W/g, "");
+  let base;
+  if (kind === "bnode") base = "_:" + (local ? local[0].toLowerCase() + local.slice(1) : "b");
+  else if (!local) base = kind === "class" ? "Classes" : "resources";
+  else if (kind === "class") base = local[0].toUpperCase() + local.slice(1) + "s";
+  else base = local[0].toLowerCase() + local.slice(1) + "s";
+  if (!/^(_:)?[A-Za-z]/.test(base)) base = (kind === "bnode" ? "_:b" : "n") + base.replace(/^_:/, "");
+  let label = base, i = 1;
+  while (labelExists(label, except)) label = base + (++i);
+  return label;
+}
+
+// =====================================================================
+// Structure: graph
+// =====================================================================
+cytoscape.use(cytoscapeElk);
+cytoscape.use(cytoscapeEdgehandles);
+
+const FONT = "12px system-ui, sans-serif";
+const measureCtx = document.createElement("canvas").getContext("2d");
+measureCtx.font = FONT;
+
+// The lines shown in a node: the node label, a rule, the class IRI and
+// the data and annotation properties.  Properties with problems are
+// marked with ⚠.
+function labelLines(node) {
+  const kind = node.data("kind");
+  if (!kind) return [];  // the temporary nodes of edgehandles
+  const bad = node.data("badProperties") || [];
+  const body = [];
+  if (node.data("iri")) body.push(node.data("iri"));
+  else if (kind !== "bnode") body.push("?");
+  for (const p of node.data("properties") || []) {
+    body.push("- " + p.predicate + SUFFIX[p.conformance] + (bad.includes(p.predicate) ? " ⚠" : ""));
+  }
+  const lines = [node.data("name") || "?"];
+  if (body.length) {
+    const width = Math.max(...[...lines, ...body].map(l => measureCtx.measureText(l).width));
+    lines.push("─".repeat(Math.ceil(width / measureCtx.measureText("─").width)), ...body);
+  }
+  return lines;
+}
+
+function nodeWidth(node) {
+  const lines = labelLines(node);
+  if (!lines.length) return 22;
+  return Math.max(...lines.map(l => measureCtx.measureText(l).width)) + 20;
+}
+
+function nodeHeight(node) {
+  const lines = labelLines(node);
+  return lines.length ? lines.length * 15 + 12 : 22;
+}
+
+const cy = cytoscape({
+  container: document.getElementById("cy"),
+  boxSelectionEnabled: false,
+  wheelSensitivity: 0.3,
+  style: [
+    { selector: "node", style: {
+      "label": "data(text)", "font": FONT, "font-family": "system-ui, sans-serif", "font-size": 12,
+      "text-wrap": "wrap", "text-valign": "center", "text-halign": "center",
+      "text-justification": "left", "shape": "rectangle",
+      "width": nodeWidth, "height": nodeHeight,
+      "border-width": 1.5,
+    }},
+    { selector: "node[kind = 'individual']", style: {
+      "background-color": COLOURS.indv.fill, "border-color": COLOURS.indv.stroke,
+      "color": COLOURS.indv.color }},
+    { selector: "node[kind = 'individual'][?shared]", style: {
+      "background-color": COLOURS.sharedIndv.fill, "border-color": COLOURS.sharedIndv.stroke,
+      "color": "#000" }},
+    { selector: "node[kind = 'class']", style: {
+      "shape": "round-rectangle", "corner-radius": 18,
+      "background-color": COLOURS.cls.fill, "border-color": COLOURS.cls.stroke }},
+    { selector: "node[kind = 'bnode']", style: {
+      "background-color": COLOURS.bnode.fill, "border-color": COLOURS.bnode.stroke }},
+    { selector: "node[?bad]", style: { "border-color": ERROR_COLOUR, "border-width": 3, "border-style": "dashed" }},
+    { selector: "node:selected", style: { "border-width": 3, "border-color": "#ff8800", "border-style": "solid" }},
+    { selector: "edge", style: {
+      "label": "data(text)", "font-size": 11, "curve-style": "bezier",
+      "target-arrow-shape": "triangle", "width": 1.5,
+      "line-color": OBJECT_PROPERTY_COLOUR, "target-arrow-color": OBJECT_PROPERTY_COLOUR, "color": "#145078",
+      "text-background-color": "#fff", "text-background-opacity": 1,
+      "text-background-padding": 2,
+    }},
+    { selector: "edge[predicate = 'a'], edge[predicate = 'subClassOf']", style: {
+      "line-color": "#555", "target-arrow-color": "#555", "color": "#333" }},
+    { selector: "edge[conformance = 'recommended']", style: { "line-style": "dotted" }},
+    { selector: "edge[conformance = 'optional']", style: {
+      "line-style": "dotted", "line-color": "#999", "target-arrow-color": "#999", "color": "#777" }},
+    { selector: "edge[?bad]", style: { "line-color": ERROR_COLOUR, "target-arrow-color": ERROR_COLOUR, "color": ERROR_COLOUR }},
+    { selector: "edge:selected", style: {
+      "line-color": "#ff8800", "target-arrow-color": "#ff8800", "width": 3 }},
+    // edgehandles
+    { selector: ".eh-ghost-edge, edge.eh-preview", style: {
+      "line-color": "#ff8800", "target-arrow-color": "#ff8800", "line-style": "solid", "label": "" }},
+    { selector: ".eh-ghost-node", style: { "opacity": 0, "label": "" }},
+    { selector: ".eh-hover, .eh-source", style: { "border-width": 3, "border-color": "#ff8800" }},
+  ],
+});
+
+let nodeCounter = 0;
+function newId() {
+  let id;
+  do { id = "n" + (++nodeCounter); } while (cy.getElementById(id).nonempty());
+  return id;
+}
+
+function refresh(node) {
+  node.data("text", labelLines(node).join("\n"));
+  node.style({ width: nodeWidth(node), height: nodeHeight(node) });
+}
+
+function refreshEdge(edge) {
+  edge.data("text", edge.data("predicate") + (edge.data("conformance") === "optional" ? "?" : ""));
+}
+
+function addNode({ kind = "individual", name = "", iri = "", shared = false, properties = [], position, id }) {
+  if (kind !== "individual") shared = false;
+  const node = cy.add({
+    group: "nodes",
+    data: { id: id || newId(), kind, name: "", iri, shared, properties, text: "" },
+    position: position || { x: 0, y: 0 },
+  });
+  node.data("name", name && isValidLabel(name, kind) && !labelExists(name, node)
+    ? name : defaultLabel(kind, iri, node));
+  refresh(node);
+  return node;
+}
+
+function addEdge(source, target, predicate, conformance = "mandatory") {
+  const edge = cy.add({ group: "edges", data: { source, target, predicate, conformance } });
+  refreshEdge(edge);
+  return edge;
+}
+
+// Parse a property written as e.g. "title*" into {predicate, conformance}
+function parseProperty(text) {
+  text = text.trim().replace(/^-\s*/, "");
+  let conformance = "mandatory";
+  if (text.endsWith("*")) { conformance = "recommended"; text = text.slice(0, -1); }
+  else if (text.endsWith("?")) { conformance = "optional"; text = text.slice(0, -1); }
+  return { predicate: text.trim(), conformance };
+}
+
+// ---------------------------------------------------------------------
+// Drawing edges
+// ---------------------------------------------------------------------
+const eh = cy.edgehandles({
+  snap: false,
+  hoverDelay: 0,
+  canConnect: (source, target) => !source.same(target),
+  edgeParams: () => ({ data: { predicate: "", conformance: "mandatory", text: "" } }),
+});
+eh.enableDrawMode();
+
+cy.on("ehcomplete", async (event, source, target, added) => {
+  const isClass = target.data("kind") === "class";
+  const predicate = await ask(
+    `Object property from ${source.data("name")} to ${target.data("name")}`,
+    isClass ? (source.data("kind") === "class" ? SUBCLASS_PREDICATE : TYPE_PREDICATE) : "", "edge");
+  if (!predicate) { added.remove(); return; }
+  added.data("predicate", predicate);
+  refreshEdge(added);
+  changed();
+  addKeywordIfMissing(predicate, "object");
+});
+
+// Hold Shift to move nodes instead of drawing edges
+document.addEventListener("keydown", e => { if (e.key === "Shift") eh.disableDrawMode(); });
+document.addEventListener("keyup", e => { if (e.key === "Shift") eh.enableDrawMode(); });
+window.addEventListener("blur", () => eh.enableDrawMode());
+
+// ---------------------------------------------------------------------
+// Editing
+// ---------------------------------------------------------------------
+async function editIri(node) {
+  const title = node.data("kind") === "class" ? "Parent class (CURIE or IRI)" : "Class (CURIE or IRI)";
+  const iri = await ask(title, node.data("iri"), "class",
+    node.data("kind") === "bnode" ? "May be empty for a blank node." : "");
+  if (iri === null || (!iri && node.data("kind") !== "bnode")) return;
+  node.data("iri", iri); refresh(node); changed();
+}
+
+async function rename(node) {
+  const kind = node.data("kind");
+  const label = await ask("Node label (name of the documentation table)", node.data("name"), null,
+    kind === "bnode" ? "Blank nodes are named _:name." : "A letter or _, followed by letters, digits, _ or -.");
+  if (!label || label === node.data("name")) return;
+  if (!isValidLabel(label, kind)) { status(`Invalid node label: ${label}`, true); return; }
+  if (labelExists(label, node)) { status(`The node label ${label} is already used`, true); return; }
+  node.data("name", label); refresh(node); changed();
+}
+
+function setKind(node, kind) {
+  node.data("kind", kind);
+  if (kind !== "individual") node.data("shared", false);
+  if (!isValidLabel(node.data("name"), kind)) {
+    const stripped = node.data("name").replace(/^_:/, "");
+    const label = kind === "bnode" ? "_:" + stripped : stripped;
+    node.data("name", isValidLabel(label, kind) && !labelExists(label, node)
+      ? label : defaultLabel(kind, node.data("iri"), node));
+  }
+  refresh(node); changed();
+}
+
+async function addProperty(node) {
+  const text = await ask(
+    "Data or annotation property", "", "property",
+    "Append * for recommended or ? for optional.  Tab completes.");
+  if (!text) return;
+  const property = parseProperty(text);
+  node.data("properties", [...node.data("properties"), property]);
+  refresh(node); changed();
+  addKeywordIfMissing(property.predicate, null);
+}
+
+async function editProperties(node) {
+  const text = await askText(
+    "Data and annotation properties, one per line",
+    node.data("properties").map(p => p.predicate + SUFFIX[p.conformance]).join("\n"),
+    "Append * for recommended or ? for optional.  Ctrl+Enter accepts.");
+  if (text === null) return;
+  node.data("properties", text.split("\n").filter(l => l.trim()).map(parseProperty));
+  refresh(node); changed();
+}
+
+async function editPredicate(edge) {
+  const predicate = await ask("Object property", edge.data("predicate"), "edge");
+  if (!predicate) return;
+  edge.data("predicate", predicate); refreshEdge(edge); changed();
+  addKeywordIfMissing(predicate, "object");
+}
+
+async function newNode(kind, position) {
+  let iri = "";
+  if (kind !== "bnode") {
+    iri = await ask(kind === "class" ? "Parent class (CURIE or IRI)" : "Class of the individuals (CURIE or IRI)", "", "class");
+    if (!iri) return;
+  }
+  addNode({ kind, iri, position });
+  changed();
+}
+
+cy.on("cxttap", event => {
+  const { clientX: x, clientY: y } = event.originalEvent;
+  const t = event.target;
+  if (t === cy) {
+    openMenu(x, y, [
+      ["Add individual…", () => newNode("individual", event.position)],
+      ["Add class…", () => newNode("class", event.position)],
+      ["Add blank node", () => newNode("bnode", event.position)],
+      "-",
+      ["Layout", layout],
+    ]);
+  } else if (t.isNode()) {
+    const kind = t.data("kind");
+    const items = [
+      ["Rename…", () => rename(t)],
+      [kind === "class" ? "Edit parent class…" : "Edit class…", () => editIri(t)],
+      ["Add property…", () => addProperty(t)],
+      ["Edit properties…", () => editProperties(t)],
+    ];
+    if (kind === "individual") {
+      items.push("-", ["Shared resource", () => { t.data("shared", !t.data("shared")); changed(); }, t.data("shared")]);
+    }
+    items.push("-");
+    for (const k of ["individual", "class", "bnode"]) items.push([KIND_NAMES[k], () => setKind(t, k), kind === k]);
+    const properties = t.data("properties");
+    if (properties.length) {
+      items.push("-");
+      for (const p of properties) items.push([`Go to keyword ${p.predicate}`, () => goToKeyword(p.predicate)]);
+    }
+    items.push("-", ["Delete", () => { t.remove(); changed(); }]);
+    openMenu(x, y, items);
+  } else {
+    const items = [["Edit property…", () => editPredicate(t)]];
+    const p = t.data("predicate");
+    if (p !== TYPE_PREDICATE && p !== SUBCLASS_PREDICATE) items.push([`Go to keyword ${p}`, () => goToKeyword(p)]);
+    items.push("-");
+    for (const c of CONFORMANCES) {
+      items.push([c[0].toUpperCase() + c.slice(1),
+        () => { t.data("conformance", c); refreshEdge(t); changed(); }, t.data("conformance") === c]);
+    }
+    items.push("-", ["Delete", () => { t.remove(); changed(); }]);
+    openMenu(x, y, items);
+  }
+});
+// Block the browser's context menu over the canvas and the app menu.  On
+// Windows, the browser's `contextmenu` event comes when the right button is
+// released, after the app menu has opened under the pointer, so the event
+// lands on the app menu.  The browser menu stays available elsewhere.
+document.addEventListener("contextmenu", e => {
+  if (cy.container().contains(e.target) || menu.contains(e.target)) e.preventDefault();
+});
+
+cy.on("dbltap", "node", e => editIri(e.target));
+cy.on("dbltap", "edge", e => editPredicate(e.target));
+
+// Show the problems of a node or an edge in the status line
+cy.on("mouseover", "node[kind], edge", e => {
+  const messages = e.target.data("problems");
+  if (messages && messages.length) status(messages.join("  •  "), true);
+});
+
+document.addEventListener("keydown", e => {
+  if (activeTab !== "structure" || !dlg.backdrop.classList.contains("hidden")) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+  if (e.key === "Delete" || e.key === "Backspace") {
+    cy.$(":selected").remove(); changed();
+  }
+});
+
+// ---------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------
+let needsFit = false;
+
+// Zoom to fit, but do not enlarge small graphs
+function fit() {
+  if (activeTab !== "structure") { needsFit = true; return; }
+  needsFit = false;
+  cy.resize();
+  cy.fit(undefined, 30);
+  if (cy.zoom() > 1) { cy.zoom(1); cy.center(); }
+}
+
+function layout() {
+  cy.layout({
+    name: "elk",
+    nodeDimensionsIncludeLabels: false,
+    fit: false,
+    elk: {
+      "algorithm": "layered",
+      "elk.direction": "RIGHT",
+      "elk.spacing.nodeNode": 40,
+      "elk.layered.spacing.nodeNodeBetweenLayers": 90,
+      "elk.edgeLabels.inline": true,
+    },
+    stop: () => { fit(); persist(); },
+  }).run();
+}
+
+document.getElementById("btn-layout").onclick = layout;
+document.getElementById("btn-fit").onclick = fit;
+
+// ---------------------------------------------------------------------
+// Statements
+// ---------------------------------------------------------------------
+// Nodes ordered as in the documentation: blank nodes last, sorted by label
+function orderedNodes() {
+  const nodes = cy.nodes("[kind]");
+  const bnodes = nodes.filter(n => n.data("kind") === "bnode").sort((a, b) => a.data("name").localeCompare(b.data("name")));
+  return [...nodes.filter(n => n.data("kind") !== "bnode"), ...bnodes];
+}
+
+// The statements of the structure.  `ref` tells where in the graph a
+// statement comes from.
+function graphStatements() {
+  const out = [];
+  for (const n of orderedNodes()) {
+    const subject = n.data("name");
+    const kind = n.data("kind");
+    const shared = kind === "individual" && !!n.data("shared");
+    if (n.data("iri")) {
+      out.push({
+        subject, predicate: kind === "class" ? SUBCLASS_PREDICATE : TYPE_PREDICATE, object: n.data("iri"),
+        conformance: "mandatory", shared, ref: { node: n.id(), type: true },
+      });
+    }
+    for (const p of n.data("properties")) {
+      out.push({ subject, predicate: p.predicate, object: "", conformance: p.conformance, shared: false, ref: { node: n.id(), property: p.predicate } });
+    }
+    for (const e of n.outgoers("edge")) {
+      const predicate = e.data("predicate");
+      out.push({
+        subject, predicate, object: e.target().data("name"), conformance: e.data("conformance"),
+        shared: shared && predicate === TYPE_PREDICATE && !n.data("iri"), ref: { edge: e.id() },
+      });
+    }
+  }
+  return out;
+}
+
+// Create the graph from statements.  `layout` maps node labels to
+// positions.
+function graphFromStatements(statements, positions = null) {
+  statements = statements.filter(st => st.subject);
+  const subjects = new Set(statements.map(st => st.subject));
+  // An object is a node label if it is a subject, a blank node or has no
+  // colon (and hence is not a CURIE or an IRI)
+  const isNodeLabel = o => subjects.has(o) || o.startsWith("_:") || !o.includes(":");
+  const nodes = new Map(), edges = [];
+  const ensure = label => {
+    if (!nodes.has(label)) {
+      nodes.set(label, { id: "s" + nodes.size, label, kind: label.startsWith("_:") ? "bnode" : "individual",
+        iri: "", shared: false, properties: [] });
+    }
+    return nodes.get(label);
+  };
+  for (const st of statements) {
+    const node = ensure(st.subject);
+    if (st.shared) node.shared = true;
+    if (st.class) node.kind = "class";
+    const p = st.predicate, o = st.object;
+    if (!p) continue;
+    if (p === TYPE_PREDICATE || p === SUBCLASS_PREDICATE || p === "rdf:type" || p === "rdfs:subClassOf") {
+      const isSub = p === SUBCLASS_PREDICATE || p === "rdfs:subClassOf";
+      if (isSub && node.kind !== "bnode") node.kind = "class";
+      if (o && isNodeLabel(o)) edges.push({ source: node.id, target: ensure(o).id, predicate: isSub ? SUBCLASS_PREDICATE : TYPE_PREDICATE, conformance: st.conformance });
+      else if (o && !node.iri) node.iri = o;
+      else if (o) edges.push({ source: node.id, target: ensure(o).id, predicate: isSub ? SUBCLASS_PREDICATE : TYPE_PREDICATE, conformance: st.conformance });
+    } else if (o) {
+      edges.push({ source: node.id, target: ensure(o).id, predicate: p, conformance: st.conformance });
+    } else {
+      node.properties.push({ predicate: p, conformance: st.conformance });
+    }
+  }
+  cy.elements().remove();
+  nodeCounter = 0;
+  for (const n of nodes.values()) {
+    addNode({ ...n, name: n.label, position: positions && positions[n.label] });
+  }
+  for (const e of edges) addEdge(e.source, e.target, e.predicate, e.conformance || "mandatory");
+  const hasPositions = positions && [...nodes.keys()].every(l => positions[l]);
+  if (hasPositions) fit(); else layout();
+}
+
+function nodePositions() {
+  const positions = {};
+  cy.nodes("[kind]").forEach(n => { positions[n.data("name")] = { ...n.position() }; });
+  return positions;
+}
+
+cy.on("position", "node", () => persist());
+
+// Mark nodes and edges with problems
+function markGraph() {
+  cy.batch(() => {
+    cy.elements().forEach(el => { el.data("bad", false); el.data("problems", []); });
+    cy.nodes("[kind]").forEach(n => n.data("badProperties", []));
+    const byLabel = new Map(cy.nodes("[kind]").map(n => [n.data("name"), n]));
+    for (const p of state.problems) {
+      if (p.tab !== "structure") continue;
+      let el = null;
+      if (p.ref && p.ref.edge) el = cy.getElementById(p.ref.edge);
+      else if (p.ref && p.ref.node) el = cy.getElementById(p.ref.node);
+      else if (p.node) el = byLabel.get(p.node);
+      if (!el || el.empty()) continue;
+      el.data("problems", [...el.data("problems"), p.message]);
+      if (p.ref && p.ref.property) el.data("badProperties", [...el.data("badProperties"), p.ref.property]);
+      else if (p.severity === "error") el.data("bad", true);
+    }
+    cy.nodes("[kind]").forEach(refresh);
+  });
+}
+
+// ---------------------------------------------------------------------
+// Mermaid
+// ---------------------------------------------------------------------
+function toMermaid() {
+  const lines = [MERMAID_CONFIG, "flowchart LR"];
+  const classes = { cls: [], indv: [], bnode: [], sharedIndv: [] };
+  const quote = text => (/[[\](){}<>|"]/.test(text.replace(/<br>/g, "")) ? `"${text.replace(/"/g, "#quot;")}"` : text);
+  for (const n of orderedNodes()) {
+    const id = n.data("name");
+    const kind = n.data("kind");
+    const text = quote([n.data("iri"), ...n.data("properties").map(p => "- " + p.predicate + SUFFIX[p.conformance])]
+      .filter(Boolean).join("<br>") || " ");
+    if (kind === "class") { lines.push(`  ${id}([${text}])`); classes.cls.push(id); }
+    else if (kind === "bnode") { lines.push(`  ${id}[${text}]`); classes.bnode.push(id); }
+    else {
+      lines.push(`  ${id}[${text}]`);
+      classes[n.data("shared") ? "sharedIndv" : "indv"].push(id);
+    }
+  }
+  lines.push("");
+  cy.edges().forEach(e => {
+    const s = e.source().data("name");
+    const t = e.target().data("name");
+    const p = e.data("predicate");
+    const c = e.data("conformance");
+    if (c === "mandatory") lines.push(`  ${s} --${p}--> ${t}`);
+    else lines.push(`  ${s} -.${p}${c === "optional" ? "?" : ""}.-> ${t}`);
+  });
+  lines.push("");
+  for (const [cls, colour] of Object.entries(COLOURS)) {
+    lines.push(`classDef ${cls} fill:${colour.fill},stroke:${colour.stroke}` + (colour.color ? `,color:${colour.color}` : ""));
+  }
+  lines.push("");
+  for (const [cls, members] of Object.entries(classes)) {
+    if (members.length) lines.push(`class ${members.join(",")} ${cls}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+// Parse a Mermaid flowchart into statements
+function statementsFromMermaid(text) {
+  // Remove the frontmatter with the configuration
+  text = text.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\s*\r?\n/, "");
+  const nodes = new Map();  // node label -> {label, kind, iri, shared, properties}
+  const edges = [];
+  const normalise = id => id.replace(/^_(?!:)/, "_:");
+  const ensure = id => {
+    id = normalise(id);
+    if (!nodes.has(id)) {
+      nodes.set(id, { label: id, kind: id.startsWith("_:") ? "bnode" : "individual", iri: "", shared: false, properties: [] });
+    }
+    return nodes.get(id);
+  };
+  const define = (id, open, label) => {
+    const n = ensure(id);
+    if (open === undefined) return;
+    const parts = label.trim().replace(/^"(.*)"$/s, "$1").replace(/#quot;/g, '"').split(/\\n|<br\s*\/?>/).map(s => s.trim());
+    if (open.startsWith("(")) n.kind = "class";
+    if (parts[0] && !parts[0].startsWith("-")) n.iri = parts.shift();
+    n.properties = parts.filter(Boolean).map(parseProperty);
+  };
+  const NODE = '((?:_:)?[A-Za-z_][\\w-]*)\\s*(?:(\\(\\[|\\[\\[|\\(\\(|\\[|\\()("[^"]*"|.*?)(\\]\\)|\\]\\]|\\)\\)|\\]|\\)))?';
+  const startRe = new RegExp(`^${NODE}`);
+  const linkRe = new RegExp(`^\\s*(--|-\\.)(.*?)(-->|\\.->)\\s*${NODE}`);
+  for (let line of text.split(/\r?\n/)) {
+    line = line.replace(/%%.*$/, "").trim();
+    if (!line || /^(flowchart|graph)\b/.test(line) || /^(classDef|style|linkStyle|subgraph|end)\b/.test(line)) continue;
+    let m;
+    if ((m = line.match(/^class\s+([\w:,\s-]+?)\s+(\w+)$/))) {
+      for (const id of m[1].split(",").map(s => s.trim())) {
+        const n = ensure(id);
+        const cls = m[2];
+        if (cls.startsWith("cls")) n.kind = "class";
+        else if (cls === "bnode") n.kind = "bnode";
+        else if (/indv/i.test(cls)) n.kind = "individual";
+        if (/shared/i.test(cls)) n.shared = true;
+      }
+      continue;
+    }
+    line = line.replace(/-->\s*\|([^|]*)\|/g, "--$1-->").replace(/-\.->\s*\|([^|]*)\|/g, "-.$1.->");
+    if (!(m = line.match(startRe))) continue;
+    let source = m[1];
+    define(source, m[2], m[3]);
+    let rest = line.slice(m[0].length);
+    while ((m = rest.match(linkRe))) {
+      const target = m[4];
+      define(target, m[5], m[6]);
+      let predicate = m[2].trim();
+      let conformance = m[1] === "--" ? "mandatory" : "recommended";
+      if (predicate.endsWith("?")) { conformance = "optional"; predicate = predicate.slice(0, -1); }
+      edges.push({ source: normalise(source), target: normalise(target), predicate, conformance });
+      source = target;
+      rest = rest.slice(m[0].length);
+    }
+  }
+  const statements = [];
+  for (const n of nodes.values()) {
+    const base = { subject: n.label, object: "", conformance: "mandatory", shared: false };
+    if (n.iri) statements.push({ ...base, predicate: n.kind === "class" ? SUBCLASS_PREDICATE : TYPE_PREDICATE, object: n.iri, shared: n.shared });
+    else if (n.kind === "class") statements.push({ ...base, predicate: "", class: true });
+    for (const p of n.properties) statements.push({ ...base, predicate: p.predicate, conformance: p.conformance });
+    for (const e of edges.filter(e => e.source === n.label)) {
+      const predicate = e.predicate === TYPE_PREDICATE && n.kind === "class" ? SUBCLASS_PREDICATE : e.predicate;
+      statements.push({ ...base, predicate, object: e.target, conformance: e.conformance, shared: n.shared && predicate === TYPE_PREDICATE });
+    }
+    if (!n.iri && !n.properties.length && !edges.some(e => e.source === n.label) && n.kind !== "bnode") {
+      statements.push({ ...base, predicate: "", shared: n.shared });
+    }
+  }
+  return statements;
+}
+
+// =====================================================================
+// Tabs
+// =====================================================================
+function showTab(name) {
+  activeTab = name;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+  document.querySelectorAll(".help-tab").forEach(v => v.classList.toggle("active", v.dataset.tab === name));
+  if (name === "structure") {
+    cy.resize();
+    if (needsFit) fit();
+  }
+  if (name === "problems") renderProblems();
+  try { localStorage.setItem(STORAGE_KEY + "-tab", name); } catch (e) { /* ignore */ }
+}
+document.querySelectorAll("#tabs button").forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
+document.getElementById("btn-help").onclick = () => {
+  document.getElementById("help").classList.toggle("hidden");
+  cy.resize();
+};
+
+// =====================================================================
+// Problems
+// =====================================================================
+const TAB_TITLES = { metadata: "Metadata", prefixes: "Prefixes", keywords: "Keywords", structure: "Structure" };
+
+function updateBadge() {
+  const badge = document.getElementById("badge");
+  const errors = state.problems.filter(p => p.severity === "error").length;
+  const warnings = state.problems.length - errors;
+  badge.className = "badge" + (errors ? "" : warnings ? " warning" : " ok");
+  badge.textContent = errors || warnings || "✓";
+  badge.title = `${errors} errors and ${warnings} warnings`;
+}
+
+function renderProblems() {
+  const el = document.getElementById("problems");
+  el.innerHTML = "";
+  const errors = state.problems.filter(p => p.severity === "error").length;
+  const summary = document.createElement("p");
+  summary.className = "intro";
+  summary.textContent = state.problems.length
+    ? `${errors} errors and ${state.problems.length - errors} warnings.  Click on a problem to go to it.`
+    : "No problems found.";
+  el.appendChild(summary);
+  const note = document.createElement("p");
+  note.className = "intro";
+  note.innerHTML = "The editor only makes the checks that need no ontologies.  Run <code>datadoc profile validate PROFILE</code> for the full validation, including units and labels.";
+  el.appendChild(note);
+  for (const tab of Object.keys(TAB_TITLES)) {
+    const problems = state.problems.filter(p => p.tab === tab);
+    if (!problems.length) continue;
+    const h = document.createElement("h3");
+    h.textContent = TAB_TITLES[tab];
+    el.appendChild(h);
+    const ul = document.createElement("ul");
+    for (const p of problems) {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="sev ${p.severity}">${p.severity.toUpperCase()}</span><span class="where">${escapeHtml(p.where)}:</span>${escapeHtml(p.message)}`;
+      li.onclick = () => goToProblem(p);
+      ul.appendChild(li);
+    }
+    el.appendChild(ul);
+  }
+}
+
+function goToProblem(p) {
+  showTab(p.tab);
+  if (p.tab === "structure") {
+    let el = null;
+    if (p.ref && p.ref.edge) el = cy.getElementById(p.ref.edge);
+    else if (p.ref && p.ref.node) el = cy.getElementById(p.ref.node);
+    else el = cy.nodes("[kind]").filter(n => n.data("name") === p.node);
+    if (el && el.nonempty()) {
+      cy.$(":selected").unselect();
+      el.select();
+      cy.animate({ center: { eles: el } }, { duration: 300 });
+    }
+    status(p.message, p.severity === "error");
+    return;
+  }
+  if (p.tab === "keywords") {
+    document.getElementById("keyword-filter").value = "";
+    applyKeywordFilter();
+    if (p.field && !state.visibleFields.has(p.field) && KEYWORD_FIELD_NAMES.has(p.field)) {
+      state.visibleFields.add(p.field);
+      renderGrid(grids.keywords);
+    }
+  }
+  flashRow(grids[p.tab], p.index, p.field);
+  status(p.message, p.severity === "error");
+}
+
+// =====================================================================
+// Changes and persistence
+// =====================================================================
+const update = _.debounce(() => {
+  usageCache = keywordUsage();
+  runChecks();
+  markProblems();
+  markGraph();
+  updateBadge();
+  if (activeTab === "problems") renderProblems();
+  for (const spec of Object.values(grids)) refreshComputed(spec);
+  usageCache = null;
+  updateDatalists();
+  persist();
+}, 250);
+
+function changed() { update(); }
+
+function projectData() {
+  return {
+    format: PROJECT_FORMAT,
+    version: 1,
+    metadata: state.metadata,
+    prefixes: state.prefixes,
+    keywords: state.keywords,
+    structure: graphStatements().map(statementToDict),
+    layout: nodePositions(),
+    visibleFields: [...state.visibleFields],
+  };
+}
+
+const persist = _.debounce(() => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(projectData())); } catch (e) { /* ignore */ }
+}, 300);
+
+// Replace the profile with `parts` ({metadata, prefixes, keywords,
+// structure}).  `positions` maps node labels to node positions.
+function loadState(parts, positions = null, visibleFields = null) {
+  state.metadata = parts.metadata || [];
+  state.prefixes = parts.prefixes || [];
+  state.keywords = parts.keywords || [];
+  state.visibleFields = new Set(visibleFields || DEFAULT_VISIBLE_FIELDS);
+  if (!visibleFields) showUsedFields();
+  document.getElementById("keyword-filter").value = "";
+  graphFromStatements(parts.structure || [], positions);
+  for (const spec of Object.values(grids)) renderGrid(spec);
+  changed();
+}
+
+function loadProject(data) {
+  loadState({
+    metadata: data.metadata, prefixes: data.prefixes, keywords: data.keywords,
+    structure: (data.structure || []).map(statementFromDict),
+  }, data.layout, data.visibleFields);
+}
+
+function emptyProfile() {
+  return {
+    metadata: NEW_METADATA_KEYS.map(key => ({ key, value: "" })),
+    prefixes: [], keywords: [], structure: [],
+  };
+}
+
+// =====================================================================
+// Open and save
+// =====================================================================
+function download(filename, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// File name from the title of the profile
+function baseName() {
+  const title = str((state.metadata.find(r => str(r.key).trim() === "title") || {}).value);
+  return title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "profile";
+}
+
+async function saveCSV(tables) {
+  if (window.showDirectoryPicker) {
+    let dir;
+    try { dir = await window.showDirectoryPicker({ mode: "readwrite" }); }
+    catch (e) { if (e.name === "AbortError") return null; throw e; }
+    for (const [name, rows] of Object.entries(tables)) {
+      const handle = await dir.getFileHandle(`${name}.csv`, { create: true });
+      const writable = await handle.createWritable();
+      await writable.write(toCSV(rows));
+      await writable.close();
+    }
+    if (!tables.structure) {
+      try { await dir.removeEntry("structure.csv"); } catch (e) { /* not there */ }
+    }
+    return `Saved ${Object.keys(tables).length} CSV files to the folder ${dir.name}.`;
+  }
+  for (const [name, rows] of Object.entries(tables)) {
+    download(`${name}.csv`, toCSV(rows), "text/csv");
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+  return `Downloaded ${Object.keys(tables).length} CSV files.  Put them in a folder, which is the CSV profile.`;
+}
+
+document.getElementById("sel-save").onchange = async e => {
+  const fmt = e.target.value;
+  e.target.value = "";
+  if (!fmt) return;
+  update.flush();
+  const statements = graphStatements();
+  const base = baseName();
+  try {
+    let msg = `Saved as ${fmt}.`;
+    if (fmt === "json") {
+      download(`${base}.json`, JSON.stringify(profileToDict(statements), null, 2) + "\n", "application/json");
+    } else if (fmt === "xlsx") {
+      const wb = XLSX.utils.book_new();
+      for (const [name, rows] of Object.entries(profileToTables(statements))) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+      }
+      XLSX.writeFile(wb, `${base}.xlsx`);
+    } else if (fmt === "csv") {
+      msg = await saveCSV(profileToTables(statements));
+      if (msg === null) return;
+    } else if (fmt === "project") {
+      download(`${base}.editor.json`, JSON.stringify(projectData(), null, 2) + "\n", "application/json");
+    } else if (fmt === "mmd") {
+      download(`${base}.mmd`, toMermaid(), "text/plain");
+    }
+    const errors = state.problems.filter(p => p.severity === "error").length;
+    status(msg + (errors ? `  The profile has ${errors} errors, see Problems.` : ""), errors > 0);
+  } catch (err) { status("Cannot save: " + err.message, true); }
+};
+
+// Read the sheets of an Excel file as lists of rows
+function readWorkbook(data) {
+  const wb = XLSX.read(data, { cellDates: true });
+  const tables = {};
+  for (const name of wb.SheetNames) {
+    tables[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+  }
+  return tables;
+}
+
+// Whether `rows` is a structure table (subject, predicate and object columns)
+function isStructureTable(rows) {
+  const header = (rows.find(r => r.some(v => str(v).trim())) || []).map(v => str(v).trim().toLowerCase());
+  return ["subject", "predicate", "object"].every(c => header.includes(c));
+}
+
+async function openFiles(files) {
+  files = [...files];
+  const names = files.map(f => f.name);
+  const lower = f => f.name.toLowerCase();
+  let parts = null, structureOnly = null, project = null;
+
+  if (files.every(f => lower(f).endsWith(".csv"))) {
+    const tables = {};
+    for (const f of files) {
+      const stem = f.name.replace(/\.csv$/i, "");
+      tables[PROFILE_SHEETS.includes(stem) ? stem : f.name] = parseCSV(await f.text());
+    }
+    const known = Object.keys(tables).filter(n => PROFILE_SHEETS.includes(n));
+    if (known.length && known.some(n => n !== "structure")) parts = stateFromTables(tables);
+    else if (files.length === 1 && isStructureTable(Object.values(tables)[0])) {
+      structureOnly = rowsToDicts(Object.values(tables)[0]).map(statementFromDict);
+    } else {
+      throw new Error("expected the CSV files of a profile (profile_metadata.csv, prefixes.csv, keywords.csv and structure.csv) or a structure table");
+    }
+  } else if (files.length > 1) {
+    throw new Error("select either one file or the CSV files of a CSV profile");
+  } else {
+    const file = files[0];
+    const name = lower(file);
+    if (name.endsWith(".xlsx") || name.endsWith(".xlsm")) {
+      const tables = readWorkbook(await file.arrayBuffer());
+      if (tables.keywords || tables.prefixes || tables.profile_metadata) parts = stateFromTables(tables);
+      else {
+        const rows = tables.structure || Object.values(tables)[0] || [];
+        if (!isStructureTable(rows)) throw new Error("expected a profile with a 'keywords' sheet or a structure table");
+        structureOnly = rowsToDicts(rows).map(statementFromDict);
+      }
+    } else if (name.endsWith(".json")) {
+      const data = JSON.parse(await file.text());
+      if (data && data.format === PROJECT_FORMAT) project = data;
+      else if (data && data.format === "tripper-structure-editor") {
+        structureOnly = structureEditorStatements(data);
+      } else if (Array.isArray(data)) structureOnly = data.map(statementFromDict);
+      else parts = stateFromDict(data);
+    } else {
+      structureOnly = statementsFromMermaid(await file.text());
+    }
+  }
+
+  if (project) {
+    loadProject(project);
+    status(`Opened the editor project ${names[0]}.`);
+  } else if (parts) {
+    loadState(parts);
+    const ignored = parts.ignored && parts.ignored.length ? `  Ignored the unknown keys: ${parts.ignored.join(", ")}.` : "";
+    status(`Opened ${names.join(", ")}: ${state.keywords.length} keywords, ${state.prefixes.length} prefixes and ${cy.nodes().length} structure nodes.` + ignored);
+  } else {
+    graphFromStatements(structureOnly);
+    changed();
+    status(`Opened the structure from ${names[0]}: ${cy.nodes().length} nodes and ${cy.edges().length} edges.  The metadata, prefixes and keywords are kept.`);
+  }
+}
+
+// Statements from the editor JSON of the structure editor
+function structureEditorStatements(data) {
+  const labels = new Map(data.nodes.map(n => [n.id, n.label]));
+  const statements = [];
+  for (const n of data.nodes) {
+    const base = { subject: n.label, object: "", conformance: "mandatory", shared: false };
+    if (n.iri) statements.push({ ...base, predicate: n.kind === "class" ? SUBCLASS_PREDICATE : TYPE_PREDICATE, object: n.iri, shared: !!n.shared });
+    for (const p of n.properties || []) statements.push({ ...base, predicate: p.predicate, conformance: p.conformance || "mandatory" });
+    for (const e of data.edges.filter(e => e.source === n.id)) {
+      statements.push({ ...base, predicate: e.predicate, object: labels.get(e.target), conformance: e.conformance || "mandatory" });
+    }
+  }
+  return statements;
+}
+
+const fileOpen = document.getElementById("file-open");
+document.getElementById("btn-open").onclick = () => fileOpen.click();
+fileOpen.onchange = async () => {
+  const files = fileOpen.files;
+  try { if (files.length) await openFiles(files); }
+  catch (err) { status(`Cannot open ${[...files].map(f => f.name).join(", ")}: ${err.message}`, true); }
+  fileOpen.value = "";
+};
+
+document.getElementById("btn-new").onclick = () => {
+  if (!confirm("Remove the current profile?")) return;
+  loadState(emptyProfile());
+  status("New profile.");
+};
+document.getElementById("btn-example").onclick = () => {
+  if (!confirm("Replace the current profile with the example?")) return;
+  loadState(stateFromDict(EXAMPLE_PROFILE));
+  status("Loaded the measurement example from the profile documentation.");
+};
+
+// =====================================================================
+// Vocabularies (for completion)
+// =====================================================================
+// A vocabulary is one of
+//   - a list of CURIEs,
+//   - a dict mapping prefixes to lists of local names, e.g.
+//     {"emmo": ["Measurement", "Substance"]},
+//   - a dict with `prefix`, `namespace` and `terms`, where each term has a
+//     `label`, an `iri` (full, CURIE or local name) and optionally a
+//     `kind` ("class", "objectProperty", "dataProperty" or
+//     "annotationProperty"), or a list of such dicts.
+// Returns the number of terms added.
+function addVocabulary(data) {
+  let n = 0;
+  const put = (curie, label = "", kind = "") => {
+    if (!curie) return;
+    state.vocab.set(curie, { label: label && label !== curie ? label : "", kind });
+    n++;
+  };
+  const addRich = v => {
+    const prefix = v.prefix || "";
+    const namespace = v.namespace || "";
+    if (prefix && namespace && !state.prefixes.some(r => str(r.prefix).trim() === prefix) && !has(BUILTIN_PREFIXES, prefix)) {
+      state.prefixes.push({ prefix, namespace, options: "", comment: "" });
+      renderGrid(grids.prefixes);
+    }
+    for (const t of v.terms || []) {
+      let iri = str(t.iri);
+      if (namespace && iri.startsWith(namespace) && prefix) iri = `${prefix}:${iri.slice(namespace.length)}`;
+      else if (prefix && !iri.includes(":")) iri = `${prefix}:${iri}`;
+      put(iri, t.label && prefix ? `${prefix}:${t.label}` : str(t.label), t.kind || "");
+    }
+  };
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      if (typeof item === "string") put(item);
+      else if (item && typeof item === "object") addRich(item);
+    }
+  } else if (data && Array.isArray(data.terms)) addRich(data);
+  else if (data && typeof data === "object") {
+    for (const [prefix, names] of Object.entries(data)) for (const name of names) put(`${prefix}:${name}`);
+  } else throw new Error("unsupported vocabulary format");
+  return n;
+}
+
+const fileVocab = document.getElementById("file-vocab");
+document.getElementById("btn-vocab").onclick = () => fileVocab.click();
+fileVocab.onchange = async () => {
+  try {
+    let n = 0;
+    for (const file of fileVocab.files) n += addVocabulary(JSON.parse(await file.text()));
+    changed();
+    status(`Added ${n} terms for completion.`);
+  } catch (err) { status("Cannot load vocabulary: " + err.message, true); }
+  fileVocab.value = "";
+};
+
+// =====================================================================
+// Start
+// =====================================================================
+(function start() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { /* ignore */ }
+  let tab = "keywords";
+  try { tab = localStorage.getItem(STORAGE_KEY + "-tab") || tab; } catch (e) { /* ignore */ }
+  showTab(TAB_TITLES[tab] || tab === "problems" ? tab : "keywords");
+  if (data && data.format === PROJECT_FORMAT) {
+    loadProject(data);
+    status("Restored the profile from the last session.");
+  } else {
+    loadState(stateFromDict(EXAMPLE_PROFILE));
+    status("Loaded the measurement example from the profile documentation.");
+  }
+})();
+</script>
+</body>
+</html>
