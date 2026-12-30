@@ -2330,6 +2330,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api_reference/datadoc/tabledoc/" class="md-nav__link">
         
   
@@ -2394,10 +2422,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" >
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2415,8 +2443,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2441,6 +2469,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -3443,10 +3499,6 @@ Since a missing <code>range</code> is easily overlooked, a <code>ProfileWarning<
 For an object property, give the class of the referenced resources as <code>range</code> (e.g. <code>emmo:Participant</code> for <code>hasParticipant</code>), or <code>propertyType=object</code>.</p>
 <p>It is an error to give a <code>unit</code> together with a datatype or language tag as range, or to combine <code>range=owl:Class</code> with <code>propertyType=data</code>.</p>
 <h2 id="structure">Structure<a class="headerlink" href="#structure" title="Permanent link">&para;</a></h2>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The structure is not implemented yet (see <a href="https://github.com/EMMC-ASBL/tripper/issues/621">issue #621</a>).</p>
-</div>
 <p>The structure and its graphical representation are explained in <a href="../profiles/#structure">Profiles</a>.</p>
 <h3 id="table-representation">Table representation<a class="headerlink" href="#table-representation" title="Permanent link">&para;</a></h3>
 <p>The <em>structure</em> may be represented as an N-Triples-like table with four columns:</p>
@@ -3630,19 +3682,26 @@ Hence, a column with the template <code>https://orcid.org/{}</code> may contain 
 <h2 id="generated-artifacts">Generated artifacts<a class="headerlink" href="#generated-artifacts" title="Permanent link">&para;</a></h2>
 <p>The following artifacts can be generated from a profile (see <a href="../profiles/#generating-artifacts">Generating artifacts</a>).</p>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
-<p>The Markdown documentation starts with the <em>profile_metadata</em> and the prefixes, followed by an overview table with the most important fields (<code>keyword</code>, <code>description</code>, <code>mapsTo</code>, <code>range</code>, <code>conformance</code> and <code>unit</code>) and one section per keyword with all its fields.
+<p>The Markdown documentation starts with the <em>profile_metadata</em>, the prefixes and the structure (as a Mermaid diagram and a table), followed by an overview table with the most important fields (<code>keyword</code>, <code>description</code>, <code>mapsTo</code>, <code>range</code>, <code>conformance</code> and <code>unit</code>) and one section per keyword with all its fields.
 An inferred <code>propertyType</code> is marked as "(inferred)".
 Table cells are written with inline HTML, so the documentation renders the same on GitHub and with MkDocs.</p>
 <p>The HTML page shows all fields of all keywords in one wide table, which is convenient for reviewing a profile.
+It has no external dependencies, so the structure is shown as a table only.
 The Markdown documentation links to it, if it is generated at the same time.</p>
 <h3 id="documentation-templates">Documentation templates<a class="headerlink" href="#documentation-templates" title="Permanent link">&para;</a></h3>
-<p>The templates are empty documentation tables with one column per keyword.</p>
+<p>The templates are empty documentation tables with one column per keyword, either as an Excel workbook (<a href="../../api_reference/datadoc/generate/excel/#tripper.datadoc.generate.excel.generate_template">generate_template()</a>) or as CSV files (<a href="../../api_reference/datadoc/generate/csv/#tripper.datadoc.generate.csv.generate_csv_template">generate_csv_template()</a>, <code>--csv</code>).
+If the profile has a <a href="#structure">structure</a>, there is one table per node label (blank nodes and shared resources excluded), with the properties of the node as columns.
+Properties of blank nodes are included as nested headers, e.g. <code>distribution.downloadURL</code>.
+The nodes may be selected with the <code>nodes</code> argument (<code>--node</code>).</p>
+<p>For CSV, there is one file per node, <code>&lt;node label&gt;.csv</code>, with a header row only.
+The file stem tells <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a> and <code>datadoc profile validate</code> which node a filled-in table documents.
+Without a structure, the file is <code>data.csv</code>.</p>
 <p>For Excel, mandatory columns are highlighted in bold with a red background and recommended columns with a yellow background.
 Columns with <code>choices</code> get a dropdown.
 For multivalued keywords (with <code>sep</code>) other values are also accepted, since a cell may combine several choices.
 Each column header has a comment with the <code>usageNote</code> of its keyword.</p>
 <p>Use the <code>fields</code> argument (<code>--field</code> on the command line) to show other fields, and <code>headers</code> (<code>--header</code>) to select the columns.</p>
-<p>With <code>include_profile=True</code> (<code>--include-profile</code>), the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code> are added, such that the filled-in template can be read with <code>TableDoc.parse_excel()</code> without giving the profile.</p>
+<p>With <code>include_profile=True</code> (<code>--include-profile</code>), the sheets <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code> are added, such that the filled-in template can be read with <code>TableDoc.parse_excel()</code> without giving the profile.</p>
 <h3 id="shacl">SHACL<a class="headerlink" href="#shacl" title="Permanent link">&para;</a></h3>
 <p>The shapes validate the RDF produced from documentation tables.
 The documented resources are targeted with <code>sh:targetClass</code>.
@@ -3691,6 +3750,25 @@ The fields are mapped as follows:</p>
 </tbody>
 </table>
 <p>Keywords with <code>range=owl:Class</code> are left out, since their values are written as OWL restrictions.</p>
+<p>If the profile has a <a href="#structure">structure</a> and no target classes are given, one node shape <code>&lt;iri&gt;#&lt;label&gt;Shape</code> is created per node label, where <code>&lt;iri&gt;</code> is the <code>iri</code> of the profile.
+The conformance is taken from the structure, and each relation to another node gets <code>sh:class</code> with the class of that node.
+Relations to shared resources only get <code>sh:nodeKind sh:IRI</code>, since shared resources are documented elsewhere and their types may not be in the validated data.
+Use <code>shared_classes=True</code> (<code>--shared-classes</code>) to require the class of the shared node as well.
+Blank nodes with properties get a node shape that is referred to with <code>sh:node</code>.
+A node shape targets the class of its node with <code>sh:targetClass</code>, unless several node labels have the same class.
+It is then targeted via the relations to it, with <code>sh:targetObjectsOf</code> (or <code>sh:targetSubjectsOf</code> for keywords with <code>inverse</code>).
+Shared resources get no node shapes, since they are documented elsewhere.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code>sh:targetObjectsOf</code> targets all objects of a relation.
+If the same keyword relates a node to several node labels (e.g. <code>hasInput</code> to both <em>samples</em> and <em>instruments</em>), the node shapes of all of them apply to all the related resources.
+This would need SPARQL-based targets, which are not supported by SHACL Core.
+Please <a href="https://github.com/EMMC-ASBL/tripper/issues">create an issue</a> or contact the maintainers if this becomes a problem.</p>
+</div>
+<p>The documented resources of a class node are classes.
+Since relations from classes with object and data properties are written as OWL restrictions, only the annotation properties of class nodes are checked.
+Their node shape targets all subjects of <code>rdfs:subClassOf</code>, but only applies to subclasses (directly or indirectly) of the parent class of the node.
+Missing recommended annotation properties are reported by a separate node shape <code>&lt;iri&gt;#&lt;label&gt;RecommendedShape</code> with <code>sh:severity sh:Warning</code>.</p>
 <h3 id="json-ld-context">JSON-LD context<a class="headerlink" href="#json-ld-context" title="Permanent link">&para;</a></h3>
 <p>The context is the one used for generating RDF (see <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.get_context">Profile.get_context()</a>).
 It is generated from the profile when needed and should not be published alongside the profile, since the profile is the single source of truth.</p>

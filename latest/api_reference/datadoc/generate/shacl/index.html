@@ -2089,6 +2089,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tabledoc/" class="md-nav__link">
         
   
@@ -2155,10 +2183,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" checked>
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2176,8 +2204,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2202,6 +2230,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -2841,6 +2897,17 @@ fields of the headers are mapped as follows:</p>
 </table>
 <p>Headers with <code>range=owl:Class</code> are not included, since their values are
 written as OWL restrictions and not as plain triples.</p>
+<p>If the profile has a structure, each node label gives a node shape, and
+each relation a property shape with <code>sh:class</code> (and <code>sh:node</code> for blank
+nodes).  The conformance is taken from the structure.  A node shape
+targets the class of the node (<code>sh:targetClass</code>), unless several node
+labels have the same class.  It then targets the objects of the
+relations to the node (<code>sh:targetObjectsOf</code>).  Relations to shared
+resources are only required to be IRIs, unless <code>shared_classes</code> is
+true.  Note that if the same
+keyword relates a node to several node labels, the node shapes of all
+of them apply to all the related resources.  Class nodes get node
+shapes for their annotation properties.</p>
 
 
 
@@ -2859,7 +2926,7 @@ written as OWL restrictions and not as plain triples.</p>
 
 
 <h2 id="tripper.datadoc.generate.shacl.generate_shacl" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">generate_shacl</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">target_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">generate_shacl</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">target_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shared_classes</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
 
 
 <a href="#tripper.datadoc.generate.shacl.generate_shacl" class="headerlink" title="Permanent link">&para;</a></h2>
@@ -2872,6 +2939,9 @@ the documentation tables), with one or more property shapes for each
 header that is not nested.  Path-qualified headers (like
 <code>creator.name</code>) give property shapes in a node shape for the nested
 resource.</p>
+<p>If the profile has a structure and neither <code>target_classes</code> nor
+<code>shape</code> is given, one node shape is created per node label instead
+(see <code>structure_shapes()</code>).</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -2915,6 +2985,17 @@ profile (<code>iri</code> in <em>profile_metadata</em>) followed by <code>#shape
 or a blank node if the profile has no IRI.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>shared_classes</code></td>
+        <td><code>bool</code></td>
+        <td><p>Whether relations to shared resources in the
+structure must have the class of the shared node
+(<code>sh:class</code>).  By default, they are only required to be
+IRIs (<code>sh:nodeKind sh:IRI</code>), since shared resources are
+documented elsewhere and their types may not be in the
+validated data.</p></td>
+        <td><code>False</code></td>
+      </tr>
   </tbody>
 </table>
 <p><strong>Returns:</strong></p>
@@ -2939,6 +3020,7 @@ or a blank node if the profile has no IRI.</p></td>
     <span class="n">ts</span><span class="p">:</span> <span class="s2">"Optional[Triplestore]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">target_classes</span><span class="p">:</span> <span class="s2">"Optional[Sequence[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">shape</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">shared_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Triplestore"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Generate SHACL shapes for the RDF generated with `profile`.</span>
 
@@ -2947,6 +3029,10 @@ or a blank node if the profile has no IRI.</p></td>
 <span class="sd">    header that is not nested.  Path-qualified headers (like</span>
 <span class="sd">    `creator.name`) give property shapes in a node shape for the nested</span>
 <span class="sd">    resource.</span>
+
+<span class="sd">    If the profile has a structure and neither `target_classes` nor</span>
+<span class="sd">    `shape` is given, one node shape is created per node label instead</span>
+<span class="sd">    (see `structure_shapes()`).</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        profile: The profile.</span>
@@ -2960,6 +3046,12 @@ or a blank node if the profile has no IRI.</p></td>
 <span class="sd">        shape: IRI of the node shape.  The default is the IRI of the</span>
 <span class="sd">            profile (`iri` in *profile_metadata*) followed by `#shape`,</span>
 <span class="sd">            or a blank node if the profile has no IRI.</span>
+<span class="sd">        shared_classes: Whether relations to shared resources in the</span>
+<span class="sd">            structure must have the class of the shared node</span>
+<span class="sd">            (`sh:class`).  By default, they are only required to be</span>
+<span class="sd">            IRIs (`sh:nodeKind sh:IRI`), since shared resources are</span>
+<span class="sd">            documented elsewhere and their types may not be in the</span>
+<span class="sd">            validated data.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The triplestore with the shapes.</span>
@@ -2968,7 +3060,13 @@ or a blank node if the profile has no IRI.</p></td>
 
     <span class="k">if</span> <span class="n">ts</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">ts</span> <span class="o">=</span> <span class="n">Triplestore</span><span class="p">(</span><span class="s2">"rdflib"</span><span class="p">)</span>
-    <span class="n">gen</span> <span class="o">=</span> <span class="n">_ShaclGenerator</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
+    <span class="n">gen</span> <span class="o">=</span> <span class="n">_ShaclGenerator</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">shared_classes</span><span class="o">=</span><span class="n">shared_classes</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">profile</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">target_classes</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">shape</span><span class="p">:</span>
+        <span class="n">gen</span><span class="o">.</span><span class="n">structure_shapes</span><span class="p">()</span>
+        <span class="n">_bind</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">profile</span><span class="p">)</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">add_triples</span><span class="p">(</span><span class="n">gen</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">triples</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ts</span>
 
     <span class="k">if</span> <span class="n">target_classes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">typehdr</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@type"</span><span class="p">)</span>
@@ -3000,9 +3098,7 @@ or a blank node if the profile has no IRI.</p></td>
             <span class="n">root</span><span class="p">,</span> <span class="n">RDFS</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">Literal</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">profile_metadata</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]))</span>
         <span class="p">)</span>
 
-    <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">ts</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">prefix</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">ns</span><span class="p">))</span>
-    <span class="n">ts</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"sh"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">SH</span><span class="p">))</span>
+    <span class="n">_bind</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">profile</span><span class="p">)</span>
     <span class="n">ts</span><span class="o">.</span><span class="n">add_triples</span><span class="p">(</span><span class="n">gen</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">triples</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ts</span>
 </code></pre></div>

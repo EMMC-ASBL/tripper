@@ -16,7 +16,7 @@
         <link rel="prev" href="../prefixes/">
       
       
-        <link rel="next" href="../tabledoc/">
+        <link rel="next" href="../structure/">
       
       
         
@@ -2376,6 +2376,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tripper.datadoc.profile.Profile.check_relations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_relations()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tripper.datadoc.profile.Profile.expand" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2743,6 +2754,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tabledoc/" class="md-nav__link">
         
   
@@ -2807,10 +2846,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" >
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2828,8 +2867,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2854,6 +2893,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../generate/csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -3586,6 +3653,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tripper.datadoc.profile.Profile.check_relations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        check_relations()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tripper.datadoc.profile.Profile.expand" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3969,10 +4047,12 @@
 <li><em>prefixes</em>: a dict mapping prefixes to namespaces</li>
 <li><em>keywords</em>: a description of each keyword used to document the
   resources.  The headers of documentation tables refer to keywords.</li>
+<li><em>structure</em>: the types of documented resources and how they relate
+  to each other (optional, see <code>tripper.datadoc.structure</code>).</li>
 </ul>
 <p>A profile can be stored as JSON, as an Excel workbook with the sheets
-<code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code> or as a directory with
-CSV files with the same names.</p>
+<code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code> or as a
+directory with CSV files with the same names.</p>
 <p>See https://github.com/EMMC-ASBL/tripper/issues/606 for the specification.</p>
 
 
@@ -5338,6 +5418,14 @@ an alias for "namespace".</p></td>
         <td><code>None</code></td>
       </tr>
       <tr>
+        <td><code>structure</code></td>
+        <td><code>Optional[Union[Structure, Sequence[dict]]]</code></td>
+        <td><p>The structure of the profile.  Either a <code>Structure</code>
+object or a sequence of dicts (the JSON representation, see
+<code>Structure</code>).</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
         <td><code>units</code></td>
         <td><code>Any</code></td>
         <td><p>Object used for resolving unit symbols, normally a
@@ -5385,6 +5473,9 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
 <span class="sd">            column of the prefixes table.  The key "iri" is accepted as</span>
 <span class="sd">            an alias for "namespace".</span>
 <span class="sd">        profile_metadata: Dict with metadata for the profile.</span>
+<span class="sd">        structure: The structure of the profile.  Either a `Structure`</span>
+<span class="sd">            object or a sequence of dicts (the JSON representation, see</span>
+<span class="sd">            `Structure`).</span>
 <span class="sd">        units: Object used for resolving unit symbols, normally a</span>
 <span class="sd">            `tripper.units.units.Units` instance.  If None, a `Units`</span>
 <span class="sd">            instance is created when first needed.  If False, unit</span>
@@ -5400,6 +5491,7 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
         <span class="n">keywords</span><span class="p">:</span> <span class="s2">"Optional[Sequence[Union[Keyword, dict]]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">profile_metadata</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">structure</span><span class="p">:</span> <span class="s2">"Optional[Union[Structure, Sequence[dict]]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">units</span><span class="p">:</span> <span class="s2">"Any"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">profile_metadata</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">(</span>
@@ -5435,6 +5527,16 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
                 <span class="k">continue</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">keywords</span><span class="p">[</span><span class="n">hdr</span><span class="o">.</span><span class="n">keyword</span><span class="p">]</span> <span class="o">=</span> <span class="n">hdr</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">[</span><span class="n">hdr</span><span class="o">.</span><span class="n">keyword</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
+
+        <span class="c1">#: The structure, or None if the profile has no structure.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Structure</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">Structure</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="o">=</span> <span class="n">structure</span>
+        <span class="k">elif</span> <span class="n">structure</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)):</span>
+                <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"structure: expected a list of statements"</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="o">=</span> <span class="n">Structure</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="n">errors</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_parse_errors</span> <span class="o">=</span> <span class="n">errors</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">check_units</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lookup_enabled</span><span class="p">:</span>
@@ -5596,6 +5698,8 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
                 <span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check_labels</span><span class="p">(</span><span class="n">hdr</span><span class="p">)</span>
                 <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">errors</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProfileError</span><span class="p">(</span>
                 <span class="s2">"Invalid profile:</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  - </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">errors</span><span class="p">)</span>
@@ -6310,6 +6414,7 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
         <span class="n">ts</span><span class="p">:</span> <span class="s2">"Optional[Triplestore]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">report</span><span class="p">:</span> <span class="s2">"Optional[ValidationReport]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">first_row</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"list[dict]"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Convert a documentation table to a list of JSON-LD dicts.</span>
 
@@ -6335,9 +6440,21 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
 <span class="sd">                `ValidationWarning` after processing the whole table.</span>
 <span class="sd">            first_row: Row number of the first row.  Only used in</span>
 <span class="sd">                messages.</span>
+<span class="sd">            node: Label of the node in the structure that the table</span>
+<span class="sd">                documents.  The table is then checked against the node:</span>
+<span class="sd">                the conformance of the properties of the node overrides</span>
+<span class="sd">                the `conformance` field of the keywords (but not bracket</span>
+<span class="sd">                options), and keywords that the node doesn't list are</span>
+<span class="sd">                optional (except `@id`).  The class of the node is</span>
+<span class="sd">                added to `@type` of the documented resources and nested</span>
+<span class="sd">                blank nodes.  For class nodes, `owl:Class` is added to</span>
+<span class="sd">                `@type` and the parent class as `rdfs:subClassOf`.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            A list of JSON-LD dicts, one for each non-empty row.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If `node` is not a node in the structure.</span>
 <span class="sd">        """</span>
         <span class="n">own_report</span> <span class="o">=</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span>
         <span class="n">rep</span> <span class="o">=</span> <span class="n">ValidationReport</span><span class="p">()</span> <span class="k">if</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">report</span>
@@ -6349,14 +6466,36 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
             <span class="k">if</span> <span class="n">column</span><span class="p">:</span>
                 <span class="n">columns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">column</span><span class="p">)</span>
 
+        <span class="c1"># Expected properties when checking against a structure node</span>
+        <span class="n">snode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_structure_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+        <span class="n">expected</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">nested_types</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># noqa: S101</span>
+            <span class="n">expected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">expected</span><span class="p">(</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+            <span class="n">nested_types</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">k</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_iri</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">v</span><span class="p">))</span>
+                <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">nested_classes</span><span class="p">(</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">}</span>
+            <span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">_structure_column</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">expected</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">]</span>
+        <span class="n">col_paths</span> <span class="o">=</span> <span class="p">{</span><span class="n">_column_path</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">}</span>
+
         <span class="c1"># Headers in the profile that are missing in the table.  Their</span>
         <span class="c1"># default and conformance apply to the documented resource.</span>
         <span class="n">present</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="o">.</span><span class="n">hdr</span><span class="o">.</span><span class="n">keyword</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">parents</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">hdr</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Also count properties given by nested headers only</span>
+            <span class="n">present</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">parents</span><span class="p">)</span>
         <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">hdr</span>
+            <span class="p">(</span>
+                <span class="n">replace</span><span class="p">(</span><span class="n">hdr</span><span class="p">,</span> <span class="n">conformance</span><span class="o">=</span><span class="n">_node_conformance</span><span class="p">((</span><span class="n">name</span><span class="p">,),</span> <span class="n">expected</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"@id"</span>
+                <span class="k">else</span> <span class="n">hdr</span>
+            <span class="p">)</span>
             <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
             <span class="k">if</span> <span class="s2">"."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">present</span>
         <span class="p">]</span>
+        <span class="n">missing_names</span> <span class="o">=</span> <span class="p">{</span><span class="n">hdr</span><span class="o">.</span><span class="n">keyword</span> <span class="k">for</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">missing</span><span class="p">}</span>
 
         <span class="c1"># Keys of the quantity nodes created by the columns.  Nested</span>
         <span class="c1"># headers of a header with a unit (like `density.std`) are added</span>
@@ -6384,7 +6523,7 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
             <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="n">cell</span><span class="p">,</span> <span class="n">node_key</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">node_keys</span><span class="p">):</span>
                 <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">parents</span> <span class="ow">and</span> <span class="n">column</span><span class="o">.</span><span class="n">parents</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">:</span>
                     <span class="k">continue</span>
-                <span class="n">node</span> <span class="o">=</span> <span class="n">nodes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="p">{})</span>
+                <span class="n">target</span> <span class="o">=</span> <span class="n">nodes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="p">{})</span>
                 <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">hdr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">c</span> <span class="o">=</span> <span class="n">conformance</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span>
                         <span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="n">column</span><span class="o">.</span><span class="n">key</span><span class="p">),</span>
@@ -6424,7 +6563,7 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
                         <span class="p">)</span>
                         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_class_header</span><span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">hdr</span><span class="p">):</span>
                             <span class="n">value</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"@id"</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span> <span class="s2">"@type"</span><span class="p">:</span> <span class="s2">"owl:Class"</span><span class="p">}</span>
-                    <span class="n">_add</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">column</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+                    <span class="n">_add</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">column</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
             <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="n">filled</span><span class="p">,</span> <span class="n">header</span> <span class="ow">in</span> <span class="n">conformance</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
                 <span class="k">if</span> <span class="n">filled</span><span class="p">:</span>
@@ -6439,6 +6578,32 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
                     <span class="n">rep</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
                         <span class="s2">"missing value for recommended header"</span><span class="p">,</span>
                         <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span>
+                        <span class="n">row</span><span class="o">=</span><span class="n">rownum</span><span class="p">,</span>
+                    <span class="p">)</span>
+
+            <span class="c1"># Expected properties of the structure node that have no</span>
+            <span class="c1"># column and are not handled as missing keywords below</span>
+            <span class="n">exists</span> <span class="o">=</span> <span class="p">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">}</span>
+            <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">expected</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="p">(</span>
+                    <span class="n">path</span> <span class="ow">in</span> <span class="n">col_paths</span>
+                    <span class="ow">or</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">exists</span>
+                    <span class="ow">or</span> <span class="n">path</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="n">missing_names</span>
+                    <span class="ow">or</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">path</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">exists</span><span class="p">)</span>
+                <span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"mandatory"</span><span class="p">:</span>
+                    <span class="n">rep</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                        <span class="s2">"missing value for mandatory property of node "</span>
+                        <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">'"</span><span class="p">,</span>  <span class="c1"># type: ignore[union-attr]</span>
+                        <span class="n">header</span><span class="o">=</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
+                        <span class="n">row</span><span class="o">=</span><span class="n">rownum</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="k">elif</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"recommended"</span><span class="p">:</span>
+                    <span class="n">rep</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                        <span class="s2">"missing value for recommended property of node "</span>
+                        <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">'"</span><span class="p">,</span>  <span class="c1"># type: ignore[union-attr]</span>
+                        <span class="n">header</span><span class="o">=</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
                         <span class="n">row</span><span class="o">=</span><span class="n">rownum</span><span class="p">,</span>
                     <span class="p">)</span>
 
@@ -6483,12 +6648,17 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
                     <span class="k">continue</span>
                 <span class="n">parent</span> <span class="o">=</span> <span class="n">nodes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="p">{})</span>
                 <span class="n">term</span><span class="p">,</span> <span class="n">nodetype</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nested_term</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
-                <span class="n">node</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-                <span class="k">if</span> <span class="n">nodetype</span> <span class="ow">and</span> <span class="s2">"@type"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">node</span><span class="p">:</span>
-                    <span class="n">node</span><span class="p">[</span><span class="s2">"@type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">nodetype</span>
-                <span class="n">_add</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">term</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
+                <span class="n">nested</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+                <span class="n">nodetype</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">nested_types</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">key</span><span class="p">))</span> <span class="ow">or</span> <span class="n">nodetype</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">nodetype</span> <span class="ow">and</span> <span class="s2">"@type"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nested</span><span class="p">:</span>
+                    <span class="n">nested</span><span class="p">[</span><span class="s2">"@type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">nodetype</span>
+                <span class="n">_add</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">term</span><span class="p">,</span> <span class="n">nested</span><span class="p">)</span>
 
             <span class="n">root</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[()]</span>
+            <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_add_node_type</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
             <span class="k">if</span> <span class="s2">"@id"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">root</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">conformance</span><span class="o">.</span><span class="n">get</span><span class="p">(((),</span> <span class="s2">"@id"</span><span class="p">),</span> <span class="p">[</span><span class="s2">"optional"</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="p">(</span>
                     <span class="s2">"mandatory"</span>
@@ -6580,6 +6750,172 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
             <span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span><span class="p">,</span>
         <span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_relations</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">tables</span><span class="p">:</span> <span class="s2">"Mapping[str, Sequence[dict]]"</span><span class="p">,</span>
+        <span class="n">ts</span><span class="p">:</span> <span class="s2">"Optional[Triplestore]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">report</span><span class="p">:</span> <span class="s2">"Optional[ValidationReport]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Check the relations between documentation tables.</span>
+
+<span class="sd">        For each relation in the structure from a node to another</span>
+<span class="sd">        (non-blank) node, the related resources must be documented in</span>
+<span class="sd">        the table of the related node (i.e. their IRI is the `@id` of a</span>
+<span class="sd">        row) or, if `ts` is given, be of the class of the related node</span>
+<span class="sd">        in `ts`.  If several relations of a node have the same keyword</span>
+<span class="sd">        (e.g. `hasInput` to both substances and instruments), it is</span>
+<span class="sd">        enough that a resource is documented for one of them.</span>
+
+<span class="sd">        Relations to shared resources and class nodes are not checked,</span>
+<span class="sd">        since shared resources are documented elsewhere and the values</span>
+<span class="sd">        of class nodes are classes.  Relations to nodes without a table</span>
+<span class="sd">        in `tables` are only checked if `ts` is given.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            tables: Dict mapping node labels to the JSON-LD dicts of</span>
+<span class="sd">                their documentation tables, as returned by</span>
+<span class="sd">                `table_to_dicts()`.</span>
+<span class="sd">            ts: Triplestore with resources that are documented</span>
+<span class="sd">                elsewhere, e.g. in previously added tables.  The classes</span>
+<span class="sd">                are compared without inference.</span>
+<span class="sd">            report: A report to add issues to.  If not given, errors are</span>
+<span class="sd">                raised as a `ValidationError`.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If the profile has no structure, or `tables`</span>
+<span class="sd">                has a label that is not a node label.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the profile has no structure"</span><span class="p">)</span>
+        <span class="n">structure</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span>
+        <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">tables</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_structure_node</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>  <span class="c1"># check the label</span>
+        <span class="n">own_report</span> <span class="o">=</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="n">rep</span> <span class="o">=</span> <span class="n">ValidationReport</span><span class="p">()</span> <span class="k">if</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">report</span>
+
+        <span class="n">ids</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">label</span><span class="p">:</span> <span class="p">{</span><span class="n">d</span><span class="p">[</span><span class="s2">"@id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dicts</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@id"</span><span class="p">),</span> <span class="nb">str</span><span class="p">)}</span>
+            <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">dicts</span> <span class="ow">in</span> <span class="n">tables</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+        <span class="n">classes</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">label</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_iri</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="bp">cls</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span>
+            <span class="k">if</span> <span class="p">(</span><span class="bp">cls</span> <span class="o">:=</span> <span class="n">structure</span><span class="o">.</span><span class="n">class_iri</span><span class="p">(</span><span class="n">label</span><span class="p">))</span>
+        <span class="p">}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">documented</span><span class="p">(</span><span class="n">iri</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">iri</span> <span class="ow">in</span> <span class="n">ids</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="p">()):</span>
+                <span class="k">return</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span>
+                <span class="n">ts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">classes</span>
+                <span class="ow">and</span> <span class="n">ts</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="n">iri</span><span class="p">,</span> <span class="n">RDF</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">classes</span><span class="p">[</span><span class="n">target</span><span class="p">])</span>
+            <span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">visit</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">targets</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># maps keywords to nodes</span>
+            <span class="k">for</span> <span class="n">st</span> <span class="ow">in</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">label</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">st</span><span class="o">.</span><span class="n">object</span> <span class="ow">and</span> <span class="n">st</span><span class="o">.</span><span class="n">predicate</span> <span class="ow">in</span> <span class="n">d</span><span class="p">:</span>
+                    <span class="n">targets</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">st</span><span class="o">.</span><span class="n">predicate</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">st</span><span class="o">.</span><span class="n">object</span><span class="p">]</span>
+                    <span class="p">)</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">nodes</span> <span class="ow">in</span> <span class="n">targets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]]</span>
+                <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">is_bnode</span><span class="p">:</span>
+                        <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+                            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                                <span class="n">visit</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">table</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+                    <span class="n">node</span><span class="o">.</span><span class="n">shared</span>
+                    <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"class"</span>
+                    <span class="ow">or</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ids</span> <span class="ow">and</span> <span class="n">ts</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">node</span><span class="o">.</span><span class="n">is_bnode</span>
+                <span class="p">):</span>
+                    <span class="k">continue</span>  <span class="c1"># cannot be checked</span>
+                <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">nodes</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">n</span><span class="o">.</span><span class="n">is_bnode</span><span class="p">]</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">labels</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+                    <span class="n">iri</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@id"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">iri</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+                        <span class="n">documented</span><span class="p">(</span><span class="n">iri</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">labels</span>
+                    <span class="p">):</span>
+                        <span class="k">continue</span>
+                    <span class="n">where</span> <span class="o">=</span> <span class="s2">" or "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">'"</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">labels</span><span class="p">)</span>
+                    <span class="n">rep</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"in table '</span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">': the value is not documented "</span>
+                        <span class="sa">f</span><span class="s2">"in the table of node </span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">"</span>
+                        <span class="o">+</span> <span class="p">(</span>
+                            <span class="s2">", and is not of the expected class in the "</span>
+                            <span class="s2">"triplestore"</span>
+                            <span class="k">if</span> <span class="n">ts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                            <span class="k">else</span> <span class="s2">""</span>
+                        <span class="p">),</span>
+                        <span class="n">header</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+                        <span class="n">value</span><span class="o">=</span><span class="n">iri</span><span class="p">,</span>
+                    <span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">dicts</span> <span class="ow">in</span> <span class="n">tables</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dicts</span><span class="p">:</span>
+                <span class="n">visit</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">own_report</span><span class="p">:</span>
+            <span class="n">rep</span><span class="o">.</span><span class="n">emit</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_structure_node</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="s2">"Optional[str]"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Optional[Node]"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the structure node with the given label, or None if</span>
+<span class="sd">        `label` is None.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: If there is no such node, or if it is a blank node.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">label</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"cannot check against node '</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">': the profile has no "</span>
+                <span class="s2">"structure"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"no node '</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">' in the structure.  Nodes: "</span>
+                <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">template_nodes</span><span class="p">())</span>
+            <span class="p">)</span>
+        <span class="n">snode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">label</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">snode</span><span class="o">.</span><span class="n">is_bnode</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"node '</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">' is a blank node and is documented in the "</span>
+                <span class="s2">"tables of the nodes referring to it"</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">snode</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_add_node_type</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Add the class of structure node `label` to resource `d`.</span>
+
+<span class="sd">        For individuals, the class is added to `@type`, unless it is a</span>
+<span class="sd">        class node.  For class nodes, `owl:Class` is added to `@type`</span>
+<span class="sd">        and the parent class (or its closest ancestor that is not a</span>
+<span class="sd">        class node) as `rdfs:subClassOf`.</span>
+<span class="sd">        """</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># noqa: S101</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">label</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"class"</span><span class="p">:</span>
+            <span class="n">_add_type</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">OWL</span><span class="o">.</span><span class="n">Class</span><span class="p">))</span>
+            <span class="n">parent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">class_iri</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">parent</span><span class="p">:</span>
+                <span class="n">key</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">RDFS</span><span class="o">.</span><span class="n">subClassOf</span><span class="p">)</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"@id"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_iri</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">parent</span><span class="p">))}</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="n">values</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">[</span><span class="n">values</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+                    <span class="n">values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+                <span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">values</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">type</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">:</span>
+            <span class="n">_add_type</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_iri</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">type</span><span class="p">)))</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_nested_term</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="s2">"Optional[Context]"</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"tuple[str, Optional[str]]"</span><span class="p">:</span>
@@ -6617,6 +6953,11 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
                 <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
             <span class="p">},</span>
             <span class="s2">"keywords"</span><span class="p">:</span> <span class="p">[</span><span class="n">h</span><span class="o">.</span><span class="n">asdict</span><span class="p">()</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">values</span><span class="p">()],</span>
+            <span class="o">**</span><span class="p">(</span>
+                <span class="p">{</span><span class="s2">"structure"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">asdicts</span><span class="p">()}</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span>
+                <span class="k">else</span> <span class="p">{}</span>
+            <span class="p">),</span>
         <span class="p">}</span>
 
     <span class="nd">@classmethod</span>
@@ -6634,6 +6975,7 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
             <span class="n">keywords</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keywords"</span><span class="p">),</span>
             <span class="n">prefixes</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefixes"</span><span class="p">),</span>
             <span class="n">profile_metadata</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"profile_metadata"</span><span class="p">),</span>
+            <span class="n">structure</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure"</span><span class="p">),</span>
             <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
         <span class="p">)</span>
 
@@ -6652,9 +6994,10 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
 <span class="sd">        Arguments:</span>
 <span class="sd">            source: File path, URL or prefixed IRI of the profile.  A CSV</span>
 <span class="sd">                profile is a directory with the files</span>
-<span class="sd">                `profile_metadata.csv`, `prefixes.csv` and `keywords.csv`</span>
-<span class="sd">                (only `keywords.csv` is required).  It may also be given</span>
-<span class="sd">                as the directory name with a ".csv" extension, e.g.</span>
+<span class="sd">                `profile_metadata.csv`, `prefixes.csv`, `keywords.csv`</span>
+<span class="sd">                and `structure.csv` (only `keywords.csv` is required).</span>
+<span class="sd">                It may also be given as the directory name with a ".csv"</span>
+<span class="sd">                extension, e.g.</span>
 <span class="sd">                "density.csv" for the directory "density".</span>
 <span class="sd">            format: Either "json", "excel" or "csv".  The default is to</span>
 <span class="sd">                infer the format from the file extension of `source`.  Local</span>
@@ -6709,8 +7052,9 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            path: File to save to.  A CSV profile is saved as a directory</span>
-<span class="sd">                with the files `profile_metadata.csv`, `prefixes.csv` and</span>
-<span class="sd">                `keywords.csv`.  A ".csv" extension is removed from the</span>
+<span class="sd">                with the files `profile_metadata.csv`, `prefixes.csv`,</span>
+<span class="sd">                `keywords.csv` and `structure.csv` (if the profile has a</span>
+<span class="sd">                structure).  A ".csv" extension is removed from the</span>
 <span class="sd">                directory name.</span>
 <span class="sd">            format: Either "json", "excel" or "csv".  The default is to</span>
 <span class="sd">                infer the format from the file extension of `path`.</span>
@@ -6737,7 +7081,8 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
 <span class="w">        </span><span class="sd">"""Create a profile from an Excel workbook.</span>
 
 <span class="sd">        The workbook must have a `keywords` sheet and may have</span>
-<span class="sd">        `profile_metadata` and `prefixes` sheets.  Other sheets are ignored.</span>
+<span class="sd">        `profile_metadata`, `prefixes` and `structure` sheets.  Other</span>
+<span class="sd">        sheets are ignored.</span>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            source: Path to the Excel file, its content or a binary</span>
@@ -6817,10 +7162,11 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            tables: Dict mapping the table names "profile_metadata",</span>
-<span class="sd">                "prefixes" and "keywords" to lists of rows, as read from</span>
-<span class="sd">                a worksheet or a CSV file.  The *profile_metadata* table</span>
-<span class="sd">                has no header row.  Its rows are key-value pairs.  The</span>
-<span class="sd">                other tables have the column names in the first row.</span>
+<span class="sd">                "prefixes", "keywords" and "structure" to lists of rows,</span>
+<span class="sd">                as read from a worksheet or a CSV file.  The</span>
+<span class="sd">                *profile_metadata* table has no header row.  Its rows are</span>
+<span class="sd">                key-value pairs.  The other tables have the column names</span>
+<span class="sd">                in the first row.</span>
 <span class="sd">            units: See the `units` argument of `Profile`.</span>
 <span class="sd">        """</span>
         <span class="n">profile_metadata</span> <span class="o">=</span> <span class="p">{}</span>
@@ -6854,6 +7200,7 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
             <span class="n">keywords</span><span class="o">=</span><span class="n">_read_rows</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keywords"</span><span class="p">,</span> <span class="p">())),</span>
             <span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">,</span>
             <span class="n">profile_metadata</span><span class="o">=</span><span class="n">profile_metadata</span><span class="p">,</span>
+            <span class="n">structure</span><span class="o">=</span><span class="n">_read_rows</span><span class="p">(</span><span class="n">tables</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure"</span><span class="p">,</span> <span class="p">())),</span>
             <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
         <span class="p">)</span>
 
@@ -6884,8 +7231,9 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
 <span class="w">        </span><span class="sd">"""Return the profile as tables.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            Dict mapping the table names "profile_metadata", "prefixes"</span>
-<span class="sd">            and "keywords" to lists of rows.  The *profile_metadata*</span>
+<span class="sd">            Dict mapping the table names "profile_metadata", "prefixes",</span>
+<span class="sd">            "keywords" and "structure" (if the profile has a structure)</span>
+<span class="sd">            to lists of rows.  The *profile_metadata*</span>
 <span class="sd">            table has no header row.  Its rows are key-value pairs.  For</span>
 <span class="sd">            the other tables the first row holds the column names.</span>
 <span class="sd">        """</span>
@@ -6895,7 +7243,7 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
         <span class="p">]</span>
         <span class="k">if</span> <span class="s2">"keyword"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
             <span class="n">names</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"keyword"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">{</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"profile_metadata"</span><span class="p">:</span> <span class="p">[</span>
                 <span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile_metadata</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
             <span class="p">],</span>
@@ -6905,6 +7253,9 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
                 <span class="o">*</span><span class="p">([</span><span class="n">_excel_value</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">n</span><span class="p">))</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">),</span>
             <span class="p">],</span>
         <span class="p">}</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"structure"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">table</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">result</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_prefixes_table</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"list[list]"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the prefixes table as a list of rows."""</span>
@@ -6926,8 +7277,8 @@ Units are not checked here.  Call <code>validate()</code> for that.</p></td>
         <span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">write_sheets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wb</span><span class="p">:</span> <span class="s2">"Any"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Add the sheets `profile_metadata`, `prefixes` and `keywords` to</span>
-<span class="sd">        `wb`.</span>
+<span class="w">        </span><span class="sd">"""Add the sheets `profile_metadata`, `prefixes`, `keywords` and</span>
+<span class="sd">        `structure` (if the profile has a structure) to `wb`.</span>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            wb: An openpyxl workbook.</span>
@@ -7031,7 +7382,212 @@ with <code>lookup</code> in <em>profile_metadata</em>.</p>
             <span class="k">for</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">ns</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">prefixes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
         <span class="p">},</span>
         <span class="s2">"keywords"</span><span class="p">:</span> <span class="p">[</span><span class="n">h</span><span class="o">.</span><span class="n">asdict</span><span class="p">()</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">values</span><span class="p">()],</span>
+        <span class="o">**</span><span class="p">(</span>
+            <span class="p">{</span><span class="s2">"structure"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">asdicts</span><span class="p">()}</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span>
+            <span class="k">else</span> <span class="p">{}</span>
+        <span class="p">),</span>
     <span class="p">}</span>
+</code></pre></div>
+        </details>
+    </div>
+
+  </div>
+
+
+
+  <div class="doc doc-object doc-method">
+
+
+
+<h3 id="tripper.datadoc.profile.Profile.check_relations" class="doc doc-heading">
+<code class="highlight language-python"><span class="n">check_relations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+
+<a href="#tripper.datadoc.profile.Profile.check_relations" class="headerlink" title="Permanent link">&para;</a></h3>
+
+    <div class="doc doc-contents ">
+
+      <p>Check the relations between documentation tables.</p>
+<p>For each relation in the structure from a node to another
+(non-blank) node, the related resources must be documented in
+the table of the related node (i.e. their IRI is the <code>@id</code> of a
+row) or, if <code>ts</code> is given, be of the class of the related node
+in <code>ts</code>.  If several relations of a node have the same keyword
+(e.g. <code>hasInput</code> to both substances and instruments), it is
+enough that a resource is documented for one of them.</p>
+<p>Relations to shared resources and class nodes are not checked,
+since shared resources are documented elsewhere and the values
+of class nodes are classes.  Relations to nodes without a table
+in <code>tables</code> are only checked if <code>ts</code> is given.</p>
+
+<p><strong>Parameters:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>tables</code></td>
+        <td><code>Mapping[str, Sequence[dict]]</code></td>
+        <td><p>Dict mapping node labels to the JSON-LD dicts of
+their documentation tables, as returned by
+<code>table_to_dicts()</code>.</p></td>
+        <td><em>required</em></td>
+      </tr>
+      <tr>
+        <td><code>ts</code></td>
+        <td><code>Optional[Triplestore]</code></td>
+        <td><p>Triplestore with resources that are documented
+elsewhere, e.g. in previously added tables.  The classes
+are compared without inference.</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
+        <td><code>report</code></td>
+        <td><code>Optional[ValidationReport]</code></td>
+        <td><p>A report to add issues to.  If not given, errors are
+raised as a <code>ValidationError</code>.</p></td>
+        <td><code>None</code></td>
+      </tr>
+  </tbody>
+</table>
+<p><strong>Exceptions:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>ValueError</code></td>
+        <td><p>If the profile has no structure, or <code>tables</code>
+has a label that is not a node label.</p></td>
+      </tr>
+  </tbody>
+</table>
+        <details class="quote">
+          <summary>Source code in <code>tripper/datadoc/profile.py</code></summary>
+          <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_relations</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="s2">"Mapping[str, Sequence[dict]]"</span><span class="p">,</span>
+    <span class="n">ts</span><span class="p">:</span> <span class="s2">"Optional[Triplestore]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">report</span><span class="p">:</span> <span class="s2">"Optional[ValidationReport]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check the relations between documentation tables.</span>
+
+<span class="sd">    For each relation in the structure from a node to another</span>
+<span class="sd">    (non-blank) node, the related resources must be documented in</span>
+<span class="sd">    the table of the related node (i.e. their IRI is the `@id` of a</span>
+<span class="sd">    row) or, if `ts` is given, be of the class of the related node</span>
+<span class="sd">    in `ts`.  If several relations of a node have the same keyword</span>
+<span class="sd">    (e.g. `hasInput` to both substances and instruments), it is</span>
+<span class="sd">    enough that a resource is documented for one of them.</span>
+
+<span class="sd">    Relations to shared resources and class nodes are not checked,</span>
+<span class="sd">    since shared resources are documented elsewhere and the values</span>
+<span class="sd">    of class nodes are classes.  Relations to nodes without a table</span>
+<span class="sd">    in `tables` are only checked if `ts` is given.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        tables: Dict mapping node labels to the JSON-LD dicts of</span>
+<span class="sd">            their documentation tables, as returned by</span>
+<span class="sd">            `table_to_dicts()`.</span>
+<span class="sd">        ts: Triplestore with resources that are documented</span>
+<span class="sd">            elsewhere, e.g. in previously added tables.  The classes</span>
+<span class="sd">            are compared without inference.</span>
+<span class="sd">        report: A report to add issues to.  If not given, errors are</span>
+<span class="sd">            raised as a `ValidationError`.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If the profile has no structure, or `tables`</span>
+<span class="sd">            has a label that is not a node label.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"the profile has no structure"</span><span class="p">)</span>
+    <span class="n">structure</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span>
+    <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">tables</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_structure_node</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>  <span class="c1"># check the label</span>
+    <span class="n">own_report</span> <span class="o">=</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span>
+    <span class="n">rep</span> <span class="o">=</span> <span class="n">ValidationReport</span><span class="p">()</span> <span class="k">if</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">report</span>
+
+    <span class="n">ids</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">label</span><span class="p">:</span> <span class="p">{</span><span class="n">d</span><span class="p">[</span><span class="s2">"@id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dicts</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@id"</span><span class="p">),</span> <span class="nb">str</span><span class="p">)}</span>
+        <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">dicts</span> <span class="ow">in</span> <span class="n">tables</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+    <span class="n">classes</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">label</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_iri</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="bp">cls</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span>
+        <span class="k">if</span> <span class="p">(</span><span class="bp">cls</span> <span class="o">:=</span> <span class="n">structure</span><span class="o">.</span><span class="n">class_iri</span><span class="p">(</span><span class="n">label</span><span class="p">))</span>
+    <span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">documented</span><span class="p">(</span><span class="n">iri</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">target</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">iri</span> <span class="ow">in</span> <span class="n">ids</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="p">()):</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span>
+            <span class="n">ts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">classes</span>
+            <span class="ow">and</span> <span class="n">ts</span><span class="o">.</span><span class="n">has</span><span class="p">(</span><span class="n">iri</span><span class="p">,</span> <span class="n">RDF</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">classes</span><span class="p">[</span><span class="n">target</span><span class="p">])</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">visit</span><span class="p">(</span><span class="n">d</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">targets</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># maps keywords to nodes</span>
+        <span class="k">for</span> <span class="n">st</span> <span class="ow">in</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">label</span><span class="p">]</span><span class="o">.</span><span class="n">properties</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">st</span><span class="o">.</span><span class="n">object</span> <span class="ow">and</span> <span class="n">st</span><span class="o">.</span><span class="n">predicate</span> <span class="ow">in</span> <span class="n">d</span><span class="p">:</span>
+                <span class="n">targets</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">st</span><span class="o">.</span><span class="n">predicate</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">st</span><span class="o">.</span><span class="n">object</span><span class="p">]</span>
+                <span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">nodes</span> <span class="ow">in</span> <span class="n">targets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="n">key</span><span class="p">]]</span>
+            <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">is_bnode</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                            <span class="n">visit</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">table</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">node</span><span class="o">.</span><span class="n">shared</span>
+                <span class="ow">or</span> <span class="n">node</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"class"</span>
+                <span class="ow">or</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ids</span> <span class="ow">and</span> <span class="n">ts</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">nodes</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">node</span><span class="o">.</span><span class="n">is_bnode</span>
+            <span class="p">):</span>
+                <span class="k">continue</span>  <span class="c1"># cannot be checked</span>
+            <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">nodes</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">n</span><span class="o">.</span><span class="n">is_bnode</span><span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">labels</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+                <span class="n">iri</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"@id"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">iri</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+                    <span class="n">documented</span><span class="p">(</span><span class="n">iri</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">labels</span>
+                <span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="n">where</span> <span class="o">=</span> <span class="s2">" or "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">'"</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">labels</span><span class="p">)</span>
+                <span class="n">rep</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"in table '</span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">': the value is not documented "</span>
+                    <span class="sa">f</span><span class="s2">"in the table of node </span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="o">+</span> <span class="p">(</span>
+                        <span class="s2">", and is not of the expected class in the "</span>
+                        <span class="s2">"triplestore"</span>
+                        <span class="k">if</span> <span class="n">ts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                        <span class="k">else</span> <span class="s2">""</span>
+                    <span class="p">),</span>
+                    <span class="n">header</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+                    <span class="n">value</span><span class="o">=</span><span class="n">iri</span><span class="p">,</span>
+                <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">dicts</span> <span class="ow">in</span> <span class="n">tables</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dicts</span><span class="p">:</span>
+            <span class="n">visit</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">own_report</span><span class="p">:</span>
+        <span class="n">rep</span><span class="o">.</span><span class="n">emit</span><span class="p">()</span>
 </code></pre></div>
         </details>
     </div>
@@ -7106,6 +7662,7 @@ with <code>lookup</code> in <em>profile_metadata</em>.</p>
         <span class="n">keywords</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keywords"</span><span class="p">),</span>
         <span class="n">prefixes</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prefixes"</span><span class="p">),</span>
         <span class="n">profile_metadata</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"profile_metadata"</span><span class="p">),</span>
+        <span class="n">structure</span><span class="o">=</span><span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structure"</span><span class="p">),</span>
         <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div>
@@ -7133,7 +7690,8 @@ with <code>lookup</code> in <em>profile_metadata</em>.</p>
 
       <p>Create a profile from an Excel workbook.</p>
 <p>The workbook must have a <code>keywords</code> sheet and may have
-<code>profile_metadata</code> and <code>prefixes</code> sheets.  Other sheets are ignored.</p>
+<code>profile_metadata</code>, <code>prefixes</code> and <code>structure</code> sheets.  Other
+sheets are ignored.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -7172,7 +7730,8 @@ stream.</p></td>
 <span class="w">    </span><span class="sd">"""Create a profile from an Excel workbook.</span>
 
 <span class="sd">    The workbook must have a `keywords` sheet and may have</span>
-<span class="sd">    `profile_metadata` and `prefixes` sheets.  Other sheets are ignored.</span>
+<span class="sd">    `profile_metadata`, `prefixes` and `structure` sheets.  Other</span>
+<span class="sd">    sheets are ignored.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        source: Path to the Excel file, its content or a binary</span>
@@ -7408,9 +7967,10 @@ with the key "*" meaning any subject:</p>
         <td><code>Union[str, Path]</code></td>
         <td><p>File path, URL or prefixed IRI of the profile.  A CSV
 profile is a directory with the files
-<code>profile_metadata.csv</code>, <code>prefixes.csv</code> and <code>keywords.csv</code>
-(only <code>keywords.csv</code> is required).  It may also be given
-as the directory name with a ".csv" extension, e.g.
+<code>profile_metadata.csv</code>, <code>prefixes.csv</code>, <code>keywords.csv</code>
+and <code>structure.csv</code> (only <code>keywords.csv</code> is required).
+It may also be given as the directory name with a ".csv"
+extension, e.g.
 "density.csv" for the directory "density".</p></td>
         <td><em>required</em></td>
       </tr>
@@ -7483,9 +8043,10 @@ copy is used if the URL cannot be accessed.</p></td>
 <span class="sd">    Arguments:</span>
 <span class="sd">        source: File path, URL or prefixed IRI of the profile.  A CSV</span>
 <span class="sd">            profile is a directory with the files</span>
-<span class="sd">            `profile_metadata.csv`, `prefixes.csv` and `keywords.csv`</span>
-<span class="sd">            (only `keywords.csv` is required).  It may also be given</span>
-<span class="sd">            as the directory name with a ".csv" extension, e.g.</span>
+<span class="sd">            `profile_metadata.csv`, `prefixes.csv`, `keywords.csv`</span>
+<span class="sd">            and `structure.csv` (only `keywords.csv` is required).</span>
+<span class="sd">            It may also be given as the directory name with a ".csv"</span>
+<span class="sd">            extension, e.g.</span>
 <span class="sd">            "density.csv" for the directory "density".</span>
 <span class="sd">        format: Either "json", "excel" or "csv".  The default is to</span>
 <span class="sd">            infer the format from the file extension of `source`.  Local</span>
@@ -8304,8 +8865,9 @@ is returned unchanged.</p></td>
         <td><code>path</code></td>
         <td><code>Union[str, Path]</code></td>
         <td><p>File to save to.  A CSV profile is saved as a directory
-with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code> and
-<code>keywords.csv</code>.  A ".csv" extension is removed from the
+with the files <code>profile_metadata.csv</code>, <code>prefixes.csv</code>,
+<code>keywords.csv</code> and <code>structure.csv</code> (if the profile has a
+structure).  A ".csv" extension is removed from the
 directory name.</p></td>
         <td><em>required</em></td>
       </tr>
@@ -8328,8 +8890,9 @@ Existing directories are CSV.</p></td>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        path: File to save to.  A CSV profile is saved as a directory</span>
-<span class="sd">            with the files `profile_metadata.csv`, `prefixes.csv` and</span>
-<span class="sd">            `keywords.csv`.  A ".csv" extension is removed from the</span>
+<span class="sd">            with the files `profile_metadata.csv`, `prefixes.csv`,</span>
+<span class="sd">            `keywords.csv` and `structure.csv` (if the profile has a</span>
+<span class="sd">            structure).  A ".csv" extension is removed from the</span>
 <span class="sd">            directory name.</span>
 <span class="sd">        format: Either "json", "excel" or "csv".  The default is to</span>
 <span class="sd">            infer the format from the file extension of `path`.</span>
@@ -8359,7 +8922,7 @@ Existing directories are CSV.</p></td>
 
 
 <h3 id="tripper.datadoc.profile.Profile.table_to_dicts" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">table_to_dicts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">first_row</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">table_to_dicts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">first_row</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 
 <a href="#tripper.datadoc.profile.Profile.table_to_dicts" class="headerlink" title="Permanent link">&para;</a></h3>
@@ -8429,6 +8992,20 @@ raised as a <code>ValidationError</code> and warnings are emitted as
 messages.</p></td>
         <td><code>2</code></td>
       </tr>
+      <tr>
+        <td><code>node</code></td>
+        <td><code>Optional[str]</code></td>
+        <td><p>Label of the node in the structure that the table
+documents.  The table is then checked against the node:
+the conformance of the properties of the node overrides
+the <code>conformance</code> field of the keywords (but not bracket
+options), and keywords that the node doesn't list are
+optional (except <code>@id</code>).  The class of the node is
+added to <code>@type</code> of the documented resources and nested
+blank nodes.  For class nodes, <code>owl:Class</code> is added to
+<code>@type</code> and the parent class as <code>rdfs:subClassOf</code>.</p></td>
+        <td><code>None</code></td>
+      </tr>
   </tbody>
 </table>
 <p><strong>Returns:</strong></p>
@@ -8446,6 +9023,21 @@ messages.</p></td>
     </tr>
   </tbody>
 </table>
+<p><strong>Exceptions:</strong></p>
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+      <tr>
+        <td><code>ValueError</code></td>
+        <td><p>If <code>node</code> is not a node in the structure.</p></td>
+      </tr>
+  </tbody>
+</table>
         <details class="quote">
           <summary>Source code in <code>tripper/datadoc/profile.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">table_to_dicts</span><span class="p">(</span>
@@ -8456,6 +9048,7 @@ messages.</p></td>
     <span class="n">ts</span><span class="p">:</span> <span class="s2">"Optional[Triplestore]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">report</span><span class="p">:</span> <span class="s2">"Optional[ValidationReport]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">first_row</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span>
+    <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"list[dict]"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Convert a documentation table to a list of JSON-LD dicts.</span>
 
@@ -8481,9 +9074,21 @@ messages.</p></td>
 <span class="sd">            `ValidationWarning` after processing the whole table.</span>
 <span class="sd">        first_row: Row number of the first row.  Only used in</span>
 <span class="sd">            messages.</span>
+<span class="sd">        node: Label of the node in the structure that the table</span>
+<span class="sd">            documents.  The table is then checked against the node:</span>
+<span class="sd">            the conformance of the properties of the node overrides</span>
+<span class="sd">            the `conformance` field of the keywords (but not bracket</span>
+<span class="sd">            options), and keywords that the node doesn't list are</span>
+<span class="sd">            optional (except `@id`).  The class of the node is</span>
+<span class="sd">            added to `@type` of the documented resources and nested</span>
+<span class="sd">            blank nodes.  For class nodes, `owl:Class` is added to</span>
+<span class="sd">            `@type` and the parent class as `rdfs:subClassOf`.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        A list of JSON-LD dicts, one for each non-empty row.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: If `node` is not a node in the structure.</span>
 <span class="sd">    """</span>
     <span class="n">own_report</span> <span class="o">=</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span>
     <span class="n">rep</span> <span class="o">=</span> <span class="n">ValidationReport</span><span class="p">()</span> <span class="k">if</span> <span class="n">report</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">report</span>
@@ -8495,14 +9100,36 @@ messages.</p></td>
         <span class="k">if</span> <span class="n">column</span><span class="p">:</span>
             <span class="n">columns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">column</span><span class="p">)</span>
 
+    <span class="c1"># Expected properties when checking against a structure node</span>
+    <span class="n">snode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_structure_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+    <span class="n">expected</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">nested_types</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># noqa: S101</span>
+        <span class="n">expected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">expected</span><span class="p">(</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+        <span class="n">nested_types</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">k</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_iri</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">v</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">nested_classes</span><span class="p">(</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+        <span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">_structure_column</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">expected</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">]</span>
+    <span class="n">col_paths</span> <span class="o">=</span> <span class="p">{</span><span class="n">_column_path</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span><span class="p">}</span>
+
     <span class="c1"># Headers in the profile that are missing in the table.  Their</span>
     <span class="c1"># default and conformance apply to the documented resource.</span>
     <span class="n">present</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="o">.</span><span class="n">hdr</span><span class="o">.</span><span class="n">keyword</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">c</span><span class="o">.</span><span class="n">parents</span> <span class="ow">and</span> <span class="n">c</span><span class="o">.</span><span class="n">hdr</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Also count properties given by nested headers only</span>
+        <span class="n">present</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">columns</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">parents</span><span class="p">)</span>
     <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">hdr</span>
+        <span class="p">(</span>
+            <span class="n">replace</span><span class="p">(</span><span class="n">hdr</span><span class="p">,</span> <span class="n">conformance</span><span class="o">=</span><span class="n">_node_conformance</span><span class="p">((</span><span class="n">name</span><span class="p">,),</span> <span class="n">expected</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"@id"</span>
+            <span class="k">else</span> <span class="n">hdr</span>
+        <span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">keywords</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
         <span class="k">if</span> <span class="s2">"."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">present</span>
     <span class="p">]</span>
+    <span class="n">missing_names</span> <span class="o">=</span> <span class="p">{</span><span class="n">hdr</span><span class="o">.</span><span class="n">keyword</span> <span class="k">for</span> <span class="n">hdr</span> <span class="ow">in</span> <span class="n">missing</span><span class="p">}</span>
 
     <span class="c1"># Keys of the quantity nodes created by the columns.  Nested</span>
     <span class="c1"># headers of a header with a unit (like `density.std`) are added</span>
@@ -8530,7 +9157,7 @@ messages.</p></td>
         <span class="k">for</span> <span class="n">column</span><span class="p">,</span> <span class="n">cell</span><span class="p">,</span> <span class="n">node_key</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">node_keys</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">parents</span> <span class="ow">and</span> <span class="n">column</span><span class="o">.</span><span class="n">parents</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">:</span>
                 <span class="k">continue</span>
-            <span class="n">node</span> <span class="o">=</span> <span class="n">nodes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="p">{})</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="n">nodes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="p">{})</span>
             <span class="k">if</span> <span class="n">column</span><span class="o">.</span><span class="n">hdr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">c</span> <span class="o">=</span> <span class="n">conformance</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span>
                     <span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="n">column</span><span class="o">.</span><span class="n">key</span><span class="p">),</span>
@@ -8570,7 +9197,7 @@ messages.</p></td>
                     <span class="p">)</span>
                     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_class_header</span><span class="p">(</span><span class="n">column</span><span class="o">.</span><span class="n">hdr</span><span class="p">):</span>
                         <span class="n">value</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"@id"</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span> <span class="s2">"@type"</span><span class="p">:</span> <span class="s2">"owl:Class"</span><span class="p">}</span>
-                <span class="n">_add</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">column</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+                <span class="n">_add</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">column</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
         <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="n">filled</span><span class="p">,</span> <span class="n">header</span> <span class="ow">in</span> <span class="n">conformance</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">filled</span><span class="p">:</span>
@@ -8585,6 +9212,32 @@ messages.</p></td>
                 <span class="n">rep</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
                     <span class="s2">"missing value for recommended header"</span><span class="p">,</span>
                     <span class="n">header</span><span class="o">=</span><span class="n">header</span><span class="p">,</span>
+                    <span class="n">row</span><span class="o">=</span><span class="n">rownum</span><span class="p">,</span>
+                <span class="p">)</span>
+
+        <span class="c1"># Expected properties of the structure node that have no</span>
+        <span class="c1"># column and are not handled as missing keywords below</span>
+        <span class="n">exists</span> <span class="o">=</span> <span class="p">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">}</span>
+        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">expected</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">path</span> <span class="ow">in</span> <span class="n">col_paths</span>
+                <span class="ow">or</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">exists</span>
+                <span class="ow">or</span> <span class="n">path</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="n">missing_names</span>
+                <span class="ow">or</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">path</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">exists</span><span class="p">)</span>
+            <span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"mandatory"</span><span class="p">:</span>
+                <span class="n">rep</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="s2">"missing value for mandatory property of node "</span>
+                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">'"</span><span class="p">,</span>  <span class="c1"># type: ignore[union-attr]</span>
+                    <span class="n">header</span><span class="o">=</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
+                    <span class="n">row</span><span class="o">=</span><span class="n">rownum</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">level</span> <span class="o">==</span> <span class="s2">"recommended"</span><span class="p">:</span>
+                <span class="n">rep</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="s2">"missing value for recommended property of node "</span>
+                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">'"</span><span class="p">,</span>  <span class="c1"># type: ignore[union-attr]</span>
+                    <span class="n">header</span><span class="o">=</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="p">),</span>
                     <span class="n">row</span><span class="o">=</span><span class="n">rownum</span><span class="p">,</span>
                 <span class="p">)</span>
 
@@ -8629,12 +9282,17 @@ messages.</p></td>
                 <span class="k">continue</span>
             <span class="n">parent</span> <span class="o">=</span> <span class="n">nodes</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="p">{})</span>
             <span class="n">term</span><span class="p">,</span> <span class="n">nodetype</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_nested_term</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
-            <span class="n">node</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">nodetype</span> <span class="ow">and</span> <span class="s2">"@type"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">node</span><span class="p">:</span>
-                <span class="n">node</span><span class="p">[</span><span class="s2">"@type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">nodetype</span>
-            <span class="n">_add</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">term</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
+            <span class="n">nested</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+            <span class="n">nodetype</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">nested_types</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">key</span><span class="p">))</span> <span class="ow">or</span> <span class="n">nodetype</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">nodetype</span> <span class="ow">and</span> <span class="s2">"@type"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">nested</span><span class="p">:</span>
+                <span class="n">nested</span><span class="p">[</span><span class="s2">"@type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">nodetype</span>
+            <span class="n">_add</span><span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">term</span><span class="p">,</span> <span class="n">nested</span><span class="p">)</span>
 
         <span class="n">root</span> <span class="o">=</span> <span class="n">nodes</span><span class="p">[()]</span>
+        <span class="k">if</span> <span class="n">snode</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_add_node_type</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">snode</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
         <span class="k">if</span> <span class="s2">"@id"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">root</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">conformance</span><span class="o">.</span><span class="n">get</span><span class="p">(((),</span> <span class="s2">"@id"</span><span class="p">),</span> <span class="p">[</span><span class="s2">"optional"</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="p">(</span>
                 <span class="s2">"mandatory"</span>
@@ -8682,8 +9340,9 @@ messages.</p></td>
   <tbody>
     <tr>
       <td><code>dict[str, list[list]]</code></td>
-      <td><p>Dict mapping the table names "profile_metadata", "prefixes"
-and "keywords" to lists of rows.  The <em>profile_metadata</em>
+      <td><p>Dict mapping the table names "profile_metadata", "prefixes",
+"keywords" and "structure" (if the profile has a structure)
+to lists of rows.  The <em>profile_metadata</em>
 table has no header row.  Its rows are key-value pairs.  For
 the other tables the first row holds the column names.</p></td>
     </tr>
@@ -8695,8 +9354,9 @@ the other tables the first row holds the column names.</p></td>
 <span class="w">    </span><span class="sd">"""Return the profile as tables.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        Dict mapping the table names "profile_metadata", "prefixes"</span>
-<span class="sd">        and "keywords" to lists of rows.  The *profile_metadata*</span>
+<span class="sd">        Dict mapping the table names "profile_metadata", "prefixes",</span>
+<span class="sd">        "keywords" and "structure" (if the profile has a structure)</span>
+<span class="sd">        to lists of rows.  The *profile_metadata*</span>
 <span class="sd">        table has no header row.  Its rows are key-value pairs.  For</span>
 <span class="sd">        the other tables the first row holds the column names.</span>
 <span class="sd">    """</span>
@@ -8706,7 +9366,7 @@ the other tables the first row holds the column names.</p></td>
     <span class="p">]</span>
     <span class="k">if</span> <span class="s2">"keyword"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
         <span class="n">names</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"keyword"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"profile_metadata"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile_metadata</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
         <span class="p">],</span>
@@ -8716,6 +9376,9 @@ the other tables the first row holds the column names.</p></td>
             <span class="o">*</span><span class="p">([</span><span class="n">_excel_value</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">n</span><span class="p">))</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">),</span>
         <span class="p">],</span>
     <span class="p">}</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="p">:</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"structure"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">table</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">result</span>
 </code></pre></div>
         </details>
     </div>
@@ -8807,6 +9470,8 @@ ontologies of prefixes with label lookup.</p></td>
             <span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check_labels</span><span class="p">(</span><span class="n">hdr</span><span class="p">)</span>
             <span class="p">)</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">errors</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">errors</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">ProfileError</span><span class="p">(</span>
             <span class="s2">"Invalid profile:</span><span class="se">\n</span><span class="s2">"</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  - </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">errors</span><span class="p">)</span>
@@ -8831,8 +9496,8 @@ ontologies of prefixes with label lookup.</p></td>
 
     <div class="doc doc-contents ">
 
-      <p>Add the sheets <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code> to
-<code>wb</code>.</p>
+      <p>Add the sheets <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and
+<code>structure</code> (if the profile has a structure) to <code>wb</code>.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -8856,8 +9521,8 @@ ontologies of prefixes with label lookup.</p></td>
         <details class="quote">
           <summary>Source code in <code>tripper/datadoc/profile.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">write_sheets</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">wb</span><span class="p">:</span> <span class="s2">"Any"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Add the sheets `profile_metadata`, `prefixes` and `keywords` to</span>
-<span class="sd">    `wb`.</span>
+<span class="w">    </span><span class="sd">"""Add the sheets `profile_metadata`, `prefixes`, `keywords` and</span>
+<span class="sd">    `structure` (if the profile has a structure) to `wb`.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        wb: An openpyxl workbook.</span>

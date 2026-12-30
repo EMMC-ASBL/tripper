@@ -2089,6 +2089,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tabledoc/" class="md-nav__link">
         
   
@@ -2155,10 +2183,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" checked>
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2176,8 +2204,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2202,6 +2230,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -2799,6 +2855,7 @@
 <ul>
 <li>the title and the <em>profile_metadata</em> of the profile</li>
 <li>the prefixes</li>
+<li>the structure (if any) as a Mermaid diagram and a table</li>
 <li>an overview table with the most important fields of each keyword</li>
 <li>one section per keyword with all its fields</li>
 </ul>
@@ -2918,6 +2975,32 @@ If given, the documentation refers to it.</p></td>
 
     <span class="n">seen</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">anchors</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">anchor</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="p">}</span>
+
+    <span class="k">if</span> <span class="n">profile</span><span class="o">.</span><span class="n">structure</span><span class="p">:</span>
+        <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"## Structure"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
+        <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span>
+            <span class="s2">"```mermaid"</span><span class="p">,</span>
+            <span class="n">profile</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">mermaid</span><span class="p">()</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(),</span>
+            <span class="s2">"```"</span><span class="p">,</span>
+            <span class="s2">""</span><span class="p">,</span>
+        <span class="p">]</span>
+        <span class="n">lines</span> <span class="o">+=</span> <span class="n">_table</span><span class="p">(</span>
+            <span class="p">[</span><span class="s2">"subject"</span><span class="p">,</span> <span class="s2">"predicate"</span><span class="p">,</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">],</span>
+            <span class="p">[</span>
+                <span class="p">[</span>
+                    <span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">subject</span><span class="p">),</span>
+                    <span class="p">(</span>
+                        <span class="sa">f</span><span class="s1">'&lt;a href="#</span><span class="si">{</span><span class="n">anchors</span><span class="p">[</span><span class="n">st</span><span class="o">.</span><span class="n">predicate</span><span class="p">]</span><span class="si">}</span><span class="s1">"&gt;'</span>
+                        <span class="sa">f</span><span class="s2">"&lt;code&gt;</span><span class="si">{</span><span class="n">st</span><span class="o">.</span><span class="n">predicate</span><span class="si">}</span><span class="s2">&lt;/code&gt;&lt;/a&gt;"</span>
+                        <span class="k">if</span> <span class="n">st</span><span class="o">.</span><span class="n">predicate</span> <span class="ow">in</span> <span class="n">anchors</span>
+                        <span class="k">else</span> <span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">predicate</span><span class="p">)</span>
+                    <span class="p">),</span>
+                    <span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">object</span><span class="p">),</span>
+                    <span class="n">html_cell</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">options</span><span class="p">),</span>
+                <span class="p">]</span>
+                <span class="k">for</span> <span class="n">st</span> <span class="ow">in</span> <span class="n">profile</span><span class="o">.</span><span class="n">structure</span><span class="o">.</span><span class="n">statements</span>
+            <span class="p">],</span>
+        <span class="p">)</span>
 
     <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"## Keywords"</span><span class="p">,</span> <span class="s2">""</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">html_link</span><span class="p">:</span>

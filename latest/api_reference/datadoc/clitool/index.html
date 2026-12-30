@@ -2290,6 +2290,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tabledoc/" class="md-nav__link">
         
   
@@ -2354,10 +2382,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" >
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2375,8 +2403,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2401,6 +2429,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../generate/csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -3154,9 +3210,23 @@
             <span class="s2">"Path, URL or CURIE of a profile describing the headers of a "</span>
             <span class="s2">"CSV or Excel documentation table.  A CURIE is expanded with "</span>
             <span class="s2">"the prefixes given with --prefix.  For Excel input, a profile "</span>
-            <span class="s2">"in the `profile_metadata`, `prefixes` and `keywords` sheets "</span>
-            <span class="s2">"of the workbook is used automatically."</span>
+            <span class="s2">"in the `profile_metadata`, `prefixes`, `keywords` and "</span>
+            <span class="s2">"`structure` sheets of the workbook is used automatically."</span>
         <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">group</span> <span class="o">=</span> <span class="n">parser_add</span><span class="o">.</span><span class="n">add_mutually_exclusive_group</span><span class="p">()</span>
+    <span class="n">group</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--node"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Label of the node in the structure of the profile that the "</span>
+            <span class="s2">"table documents.  Defaults to the file stem (CSV) or sheet "</span>
+            <span class="s2">"name (Excel), if it is a node label."</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">group</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--no-node"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">"Don't check the table against a node in the structure."</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">parser_add</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--csv-option"</span><span class="p">,</span>
@@ -3242,11 +3312,26 @@
     <span class="p">)</span>
     <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--sheet"</span><span class="p">,</span>
-        <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
         <span class="n">help</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">"Name or index of the sheet with the documentation table in "</span>
-            <span class="s2">"Excel files."</span>
+            <span class="s2">"Excel files.  The default is all sheets named after a node "</span>
+            <span class="s2">"in the structure of the profile, or else the first sheet "</span>
+            <span class="s2">"that is not a profile sheet."</span>
         <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">group</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">add_mutually_exclusive_group</span><span class="p">()</span>
+    <span class="n">group</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--node"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Label of the node in the structure of the profile that the "</span>
+            <span class="s2">"tables document.  Defaults to the file stem (CSV) or sheet "</span>
+            <span class="s2">"name (Excel), if it is a node label."</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">group</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--no-node"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">"Don't check the tables against nodes in the structure."</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--no-units"</span><span class="p">,</span>
@@ -3277,7 +3362,11 @@
     <span class="p">)</span>
 
     <span class="n">p</span> <span class="o">=</span> <span class="n">profile_subparsers</span><span class="o">.</span><span class="n">add_parser</span><span class="p">(</span>
-        <span class="s2">"template"</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Generate an Excel template for documentation tables."</span>
+        <span class="s2">"template"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Generate Excel or CSV templates for documentation tables.  "</span>
+            <span class="s2">"With a structure, one sheet or CSV file per node."</span>
+        <span class="p">),</span>
     <span class="p">)</span>
     <span class="n">p</span><span class="o">.</span><span class="n">set_defaults</span><span class="p">(</span><span class="n">func</span><span class="o">=</span><span class="n">subcommand_profile_template</span><span class="p">)</span>
     <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"profile"</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="n">profile_help</span><span class="p">)</span>
@@ -3286,14 +3375,34 @@
         <span class="s2">"-o"</span><span class="p">,</span>
         <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">metavar</span><span class="o">=</span><span class="s2">"FILENAME"</span><span class="p">,</span>
-        <span class="n">help</span><span class="o">=</span><span class="s2">"Output file."</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">"Output file.  With --csv, the output directory."</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--csv"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Generate CSV templates instead of an Excel template.  They "</span>
+            <span class="s2">"are written to the output directory, one file per node "</span>
+            <span class="s2">"(`&lt;node&gt;.csv`), or `data.csv` without a structure."</span>
+        <span class="p">),</span>
     <span class="p">)</span>
     <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--header"</span><span class="p">,</span>
         <span class="n">action</span><span class="o">=</span><span class="s2">"append"</span><span class="p">,</span>
         <span class="n">help</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">"Header to include as a column.  May be given multiple times.  "</span>
-            <span class="s2">"The default is all headers in the profile."</span>
+            <span class="s2">"The default is all headers in the profile, or the properties "</span>
+            <span class="s2">"of the nodes if the profile has a structure."</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--node"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"append"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Label of a structure node to make a template sheet for.  May "</span>
+            <span class="s2">"be given multiple times.  The default is all nodes that are "</span>
+            <span class="s2">"documented in their own tables, if the profile has a "</span>
+            <span class="s2">"structure."</span>
         <span class="p">),</span>
     <span class="p">)</span>
     <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
@@ -3321,6 +3430,15 @@
         <span class="n">help</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">"Class of the documented resources.  May be given multiple "</span>
             <span class="s2">"times.  Defaults to the `default` and `choices` of `@type`."</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--shared-classes"</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Require relations to shared resources in the structure to "</span>
+            <span class="s2">"have the class of the shared node.  By default, they are "</span>
+            <span class="s2">"only required to be IRIs."</span>
         <span class="p">),</span>
     <span class="p">)</span>
 
@@ -3596,6 +3714,7 @@
             <span class="n">redefine</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">redefine</span><span class="p">,</span>
             <span class="n">baseiri</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">base_iri</span><span class="p">,</span>
             <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+            <span class="n">node</span><span class="o">=</span><span class="n">_node_arg</span><span class="p">(</span><span class="n">args</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">fmt</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"csv"</span><span class="p">,):</span>
@@ -3616,6 +3735,7 @@
             <span class="n">redefine</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">redefine</span><span class="p">,</span>
             <span class="n">baseiri</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">base_iri</span><span class="p">,</span>
             <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+            <span class="n">node</span><span class="o">=</span><span class="n">_node_arg</span><span class="p">(</span><span class="n">args</span><span class="p">),</span>
             <span class="o">**</span><span class="n">kw</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">td</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span>
@@ -3934,7 +4054,11 @@
     <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc.generate</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_shacl</span>
 
     <span class="n">profile</span> <span class="o">=</span> <span class="n">_load_profile</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">profile</span><span class="p">)</span>
-    <span class="n">shapes</span> <span class="o">=</span> <span class="n">generate_shacl</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">target_classes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">target_class</span><span class="p">)</span>
+    <span class="n">shapes</span> <span class="o">=</span> <span class="n">generate_shacl</span><span class="p">(</span>
+        <span class="n">profile</span><span class="p">,</span>
+        <span class="n">target_classes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">target_class</span><span class="p">,</span>
+        <span class="n">shared_classes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">shared_classes</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="n">_write</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">output</span><span class="p">,</span> <span class="n">shapes</span><span class="o">.</span><span class="n">serialize</span><span class="p">(</span><span class="nb">format</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">format</span><span class="p">))</span>
 </code></pre></div>
         </details>
@@ -3956,21 +4080,34 @@
 
     <div class="doc doc-contents ">
 
-      <p>Subcommand for generating an Excel template.</p>
+      <p>Subcommand for generating Excel or CSV templates.</p>
 
         <details class="quote">
           <summary>Source code in <code>tripper/datadoc/clitool.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">subcommand_profile_template</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Subcommand for generating an Excel template."""</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc.generate</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_template</span>
+<span class="w">    </span><span class="sd">"""Subcommand for generating Excel or CSV templates."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">tripper.datadoc.generate</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+        <span class="n">generate_csv_template</span><span class="p">,</span>
+        <span class="n">generate_template</span><span class="p">,</span>
+    <span class="p">)</span>
 
     <span class="n">profile</span> <span class="o">=</span> <span class="n">_load_profile</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">profile</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">csv</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">field</span> <span class="ow">or</span> <span class="n">args</span><span class="o">.</span><span class="n">include_profile</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"--field and --include-profile cannot be used with --csv"</span>
+            <span class="p">)</span>
+        <span class="n">generate_csv_template</span><span class="p">(</span>
+            <span class="n">profile</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">output</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">header</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">node</span>
+        <span class="p">)</span>
+        <span class="k">return</span>
     <span class="n">generate_template</span><span class="p">(</span>
         <span class="n">profile</span><span class="p">,</span>
         <span class="n">args</span><span class="o">.</span><span class="n">output</span><span class="p">,</span>
         <span class="n">headers</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">header</span><span class="p">,</span>
         <span class="n">fields</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">field</span> <span class="ow">or</span> <span class="p">(</span><span class="s2">"usageNote"</span><span class="p">,),</span>
         <span class="n">include_profile</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">include_profile</span><span class="p">,</span>
+        <span class="n">nodes</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">node</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div>
         </details>
@@ -3993,35 +4130,54 @@
     <div class="doc doc-contents ">
 
       <p>Subcommand for validating a profile and documentation tables.</p>
+<p>If the profile has a structure, the tables are checked against the
+nodes with the same labels, and the relations between the tables
+are checked.  For Excel files without <code>--sheet</code>, all sheets named
+after a node are validated.</p>
 
         <details class="quote">
           <summary>Source code in <code>tripper/datadoc/clitool.py</code></summary>
           <div class="language-python highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">subcommand_profile_validate</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Subcommand for validating a profile and documentation tables."""</span>
+<span class="w">    </span><span class="sd">"""Subcommand for validating a profile and documentation tables.</span>
+
+<span class="sd">    If the profile has a structure, the tables are checked against the</span>
+<span class="sd">    nodes with the same labels, and the relations between the tables</span>
+<span class="sd">    are checked.  For Excel files without `--sheet`, all sheets named</span>
+<span class="sd">    after a node are validated.</span>
+<span class="sd">    """</span>
     <span class="n">profile</span> <span class="o">=</span> <span class="n">_load_profile</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">profile</span><span class="p">)</span>
     <span class="n">profile</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="n">check_units</span><span class="o">=</span><span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">no_units</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Profile </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">profile</span><span class="si">}</span><span class="s2">: ok"</span><span class="p">)</span>
 
     <span class="n">failed</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="k">for</span> <span class="n">table</span> <span class="ow">in</span> <span class="n">args</span><span class="o">.</span><span class="n">tables</span> <span class="ow">or</span> <span class="p">():</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># maps node labels to JSON-LD dicts</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">td</span> <span class="ow">in</span> <span class="n">_read_tables</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
         <span class="n">report</span> <span class="o">=</span> <span class="n">ValidationReport</span><span class="p">()</span>
-        <span class="n">suffix</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".xlsx"</span><span class="p">,</span> <span class="s2">".xlsm"</span><span class="p">):</span>
-            <span class="n">sheet</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">sheet</span>
-            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sheet</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">sheet</span><span class="o">.</span><span class="n">isdigit</span><span class="p">():</span>
-                <span class="n">sheet</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">sheet</span><span class="p">)</span>
-            <span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_excel</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span> <span class="n">sheet</span><span class="o">=</span><span class="n">sheet</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">suffix</span> <span class="o">==</span> <span class="s2">".csv"</span><span class="p">:</span>
-            <span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="o">.</span><span class="n">parse_csv</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unsupported table format: </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="n">profile</span><span class="o">.</span><span class="n">table_to_dicts</span><span class="p">(</span><span class="n">td</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="n">td</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">ts</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="n">report</span><span class="p">)</span>
+        <span class="n">dicts</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">table_to_dicts</span><span class="p">(</span>
+            <span class="n">td</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="n">td</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">ts</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="n">report</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="n">td</span><span class="o">.</span><span class="n">node</span>
+        <span class="p">)</span>
         <span class="k">for</span> <span class="n">issue</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">issues</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">issue</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">issue</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" (node </span><span class="si">{</span><span class="n">td</span><span class="o">.</span><span class="n">node</span><span class="si">}</span><span class="s2">)"</span> <span class="k">if</span> <span class="n">td</span><span class="o">.</span><span class="n">node</span> <span class="k">else</span> <span class="s2">""</span>
         <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Table </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">: ok"</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Table </span><span class="si">{</span><span class="n">name</span><span class="si">}{</span><span class="n">node</span><span class="si">}</span><span class="s2">: ok"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">td</span><span class="o">.</span><span class="n">node</span><span class="p">:</span>
+            <span class="n">tables</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">td</span><span class="o">.</span><span class="n">node</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">dicts</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">tables</span><span class="p">:</span>
+        <span class="n">report</span> <span class="o">=</span> <span class="n">ValidationReport</span><span class="p">()</span>
+        <span class="c1"># Resources documented in the triplestore are also accepted</span>
+        <span class="n">known</span> <span class="o">=</span> <span class="n">ts</span> <span class="k">if</span> <span class="n">ts</span><span class="o">.</span><span class="n">has</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">profile</span><span class="o">.</span><span class="n">check_relations</span><span class="p">(</span><span class="n">tables</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">known</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="n">report</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">issue</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">issues</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Relations: </span><span class="si">{</span><span class="n">issue</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Relations between the tables: ok"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">failed</span> <span class="o">=</span> <span class="kc">True</span>
+
     <span class="k">if</span> <span class="n">failed</span><span class="p">:</span>
         <span class="k">raise</span> <span class="n">ValidationError</span><span class="p">(</span><span class="s2">"documentation tables have errors"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">profile</span>

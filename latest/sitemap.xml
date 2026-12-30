@@ -133,6 +133,10 @@
          <lastmod>2026-12-30</lastmod>
     </url>
     <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/api_reference/datadoc/structure/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
          <loc>https://EMMC-ASBL.github.io/tripper/latest/api_reference/datadoc/tabledoc/</loc>
          <lastmod>2026-12-30</lastmod>
     </url>
@@ -142,6 +146,10 @@
     </url>
     <url>
          <loc>https://EMMC-ASBL.github.io/tripper/latest/api_reference/datadoc/generate/context/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://EMMC-ASBL.github.io/tripper/latest/api_reference/datadoc/generate/csv/</loc>
          <lastmod>2026-12-30</lastmod>
     </url>
     <url>

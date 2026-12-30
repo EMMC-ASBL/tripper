@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://EMMC-ASBL.github.io/tripper/latest/api_reference/datadoc/generate/excel/">
       
       
-        <link rel="prev" href="../context/">
+        <link rel="prev" href="../csv/">
       
       
         <link rel="next" href="../html/">
@@ -2089,6 +2089,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tabledoc/" class="md-nav__link">
         
   
@@ -2155,10 +2183,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" checked>
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2176,8 +2204,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2202,6 +2230,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -2802,6 +2858,7 @@
 <li>cell comments on the headers, by default from <code>usageNote</code></li>
 <li>highlighted mandatory (and recommended) headers</li>
 </ul>
+<p>If the profile has a structure, there is one sheet per node label.</p>
 
 
 
@@ -2822,7 +2879,7 @@
 
 
 <h2 id="tripper.datadoc.generate.excel.generate_template" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">generate_template</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fields</span><span class="o">=</span><span class="p">(</span><span class="s1">'usageNote'</span><span class="p">,),</span> <span class="n">include_profile</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sheet</span><span class="o">=</span><span class="s1">'data'</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">generate_template</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fields</span><span class="o">=</span><span class="p">(</span><span class="s1">'usageNote'</span><span class="p">,),</span> <span class="n">include_profile</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sheet</span><span class="o">=</span><span class="s1">'data'</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 
 <a href="#tripper.datadoc.generate.excel.generate_template" class="headerlink" title="Permanent link">&para;</a></h2>
@@ -2830,6 +2887,13 @@
     <div class="doc doc-contents ">
 
       <p>Generate an Excel template for documentation tables.</p>
+<p>If the profile has a structure, the template has one sheet per
+node label (blank nodes and shared resources excluded), named by the
+node label and with the properties of the node as headers.  Blank
+nodes are included as nested headers, e.g. <code>distribution.downloadURL</code>.
+The headers are highlighted according to the conformance in the
+structure.  See
+https://emmc-asbl.github.io/tripper/latest/datadoc/profiles/#structure</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -2859,8 +2923,9 @@
         <td><code>Optional[Sequence[str]]</code></td>
         <td><p>The headers to include as columns, in order.  They may
 have bracket options, e.g. <code>keyword[sep=|]</code>.  The default is
-all headers in the profile.  <code>@id</code> is always included as the
-first column.</p></td>
+all headers in the profile, or the properties of the nodes if
+the profile has a structure.  <code>@id</code> is always included as the
+first column.  Cannot be combined with <code>nodes</code>.</p></td>
         <td><code>None</code></td>
       </tr>
       <tr>
@@ -2875,15 +2940,16 @@ each field is written as <code>field: value</code> on its own line.</p></td>
         <td><code>include_profile</code></td>
         <td><code>bool</code></td>
         <td><p>Whether to also add the <code>profile_metadata</code>,
-<code>prefixes</code> and <code>keywords</code> sheets of the profile, such that
-the template can be read with <code>TableDoc.parse_excel()</code>
-without giving the profile.</p></td>
+<code>prefixes</code>, <code>keywords</code> and <code>structure</code> sheets of the
+profile, such that the template can be read with
+<code>TableDoc.parse_excel()</code> without giving the profile.</p></td>
         <td><code>False</code></td>
       </tr>
       <tr>
         <td><code>sheet</code></td>
         <td><code>str</code></td>
-        <td><p>Name of the sheet with the documentation table.</p></td>
+        <td><p>Name of the sheet with the documentation table.  Not
+used for templates of structure nodes.</p></td>
         <td><code>&#39;data&#39;</code></td>
       </tr>
       <tr>
@@ -2891,6 +2957,15 @@ without giving the profile.</p></td>
         <td><code>int</code></td>
         <td><p>Number of rows that the dropdowns apply to.</p></td>
         <td><code>1000</code></td>
+      </tr>
+      <tr>
+        <td><code>nodes</code></td>
+        <td><code>Optional[Sequence[str]]</code></td>
+        <td><p>Labels of the structure nodes to make sheets for.  The
+default is all nodes that are documented in their own
+tables (see <code>Structure.template_nodes()</code>), if the profile
+has a structure and <code>headers</code> is not given.</p></td>
+        <td><code>None</code></td>
       </tr>
   </tbody>
 </table>
@@ -2919,104 +2994,59 @@ without giving the profile.</p></td>
     <span class="n">include_profile</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">sheet</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"data"</span><span class="p">,</span>
     <span class="n">rows</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1000</span><span class="p">,</span>
+    <span class="n">nodes</span><span class="p">:</span> <span class="s2">"Optional[Sequence[str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Any"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Generate an Excel template for documentation tables.</span>
+
+<span class="sd">    If the profile has a structure, the template has one sheet per</span>
+<span class="sd">    node label (blank nodes and shared resources excluded), named by the</span>
+<span class="sd">    node label and with the properties of the node as headers.  Blank</span>
+<span class="sd">    nodes are included as nested headers, e.g. `distribution.downloadURL`.</span>
+<span class="sd">    The headers are highlighted according to the conformance in the</span>
+<span class="sd">    structure.  See</span>
+<span class="sd">    https://emmc-asbl.github.io/tripper/latest/datadoc/profiles/#structure</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        profile: The profile.</span>
 <span class="sd">        path: If given, the template is saved to this file.</span>
 <span class="sd">        headers: The headers to include as columns, in order.  They may</span>
 <span class="sd">            have bracket options, e.g. `keyword[sep=|]`.  The default is</span>
-<span class="sd">            all headers in the profile.  `@id` is always included as the</span>
-<span class="sd">            first column.</span>
+<span class="sd">            all headers in the profile, or the properties of the nodes if</span>
+<span class="sd">            the profile has a structure.  `@id` is always included as the</span>
+<span class="sd">            first column.  Cannot be combined with `nodes`.</span>
 <span class="sd">        fields: The fields shown in the cell comments of the headers.</span>
 <span class="sd">            With a single field, the comment is its value.  Otherwise</span>
 <span class="sd">            each field is written as `field: value` on its own line.</span>
 <span class="sd">        include_profile: Whether to also add the `profile_metadata`,</span>
-<span class="sd">            `prefixes` and `keywords` sheets of the profile, such that</span>
-<span class="sd">            the template can be read with `TableDoc.parse_excel()`</span>
-<span class="sd">            without giving the profile.</span>
-<span class="sd">        sheet: Name of the sheet with the documentation table.</span>
+<span class="sd">            `prefixes`, `keywords` and `structure` sheets of the</span>
+<span class="sd">            profile, such that the template can be read with</span>
+<span class="sd">            `TableDoc.parse_excel()` without giving the profile.</span>
+<span class="sd">        sheet: Name of the sheet with the documentation table.  Not</span>
+<span class="sd">            used for templates of structure nodes.</span>
 <span class="sd">        rows: Number of rows that the dropdowns apply to.</span>
+<span class="sd">        nodes: Labels of the structure nodes to make sheets for.  The</span>
+<span class="sd">            default is all nodes that are documented in their own</span>
+<span class="sd">            tables (see `Structure.template_nodes()`), if the profile</span>
+<span class="sd">            has a structure and `headers` is not given.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The template as an openpyxl workbook.</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl</span><span class="w"> </span><span class="kn">import</span> <span class="n">Workbook</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl.comments</span><span class="w"> </span><span class="kn">import</span> <span class="n">Comment</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl.styles</span><span class="w"> </span><span class="kn">import</span> <span class="n">Font</span><span class="p">,</span> <span class="n">PatternFill</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_column_letter</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">openpyxl.worksheet.datavalidation</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataValidation</span>
 
     <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ALL_FIELDS</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown fields: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-    <span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span> <span class="k">if</span> <span class="n">headers</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">keywords</span><span class="p">)</span>
-    <span class="k">if</span> <span class="s2">"@id"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="n">n</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"["</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]:</span>
-        <span class="n">names</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"@id"</span><span class="p">)</span>
+    <span class="n">sheets</span> <span class="o">=</span> <span class="n">template_tables</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">sheet</span><span class="p">)</span>
 
     <span class="n">wb</span> <span class="o">=</span> <span class="n">Workbook</span><span class="p">()</span>
-    <span class="n">ws</span> <span class="o">=</span> <span class="n">wb</span><span class="o">.</span><span class="n">active</span>
-    <span class="n">ws</span><span class="o">.</span><span class="n">title</span> <span class="o">=</span> <span class="n">sheet</span>
-    <span class="n">ws</span><span class="o">.</span><span class="n">freeze_panes</span> <span class="o">=</span> <span class="s2">"A2"</span>
-    <span class="n">choices_ws</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">wb</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">wb</span><span class="o">.</span><span class="n">active</span><span class="p">)</span>
+    <span class="n">choices</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># maps headers to dropdown formulas</span>
+    <span class="k">for</span> <span class="n">title</span><span class="p">,</span> <span class="n">conformances</span> <span class="ow">in</span> <span class="n">sheets</span><span class="p">:</span>
+        <span class="n">_add_sheet</span><span class="p">(</span><span class="n">wb</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">profile</span><span class="p">,</span> <span class="n">conformances</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">choices</span><span class="p">)</span>
 
-    <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
-        <span class="n">hdr</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">get_keyword</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-        <span class="n">letter</span> <span class="o">=</span> <span class="n">get_column_letter</span><span class="p">(</span><span class="n">col</span><span class="p">)</span>
-        <span class="n">cell</span> <span class="o">=</span> <span class="n">ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="n">col</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
-        <span class="n">ws</span><span class="o">.</span><span class="n">column_dimensions</span><span class="p">[</span><span class="n">letter</span><span class="p">]</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">+</span> <span class="mi">4</span><span class="p">)</span>
-
-        <span class="n">color</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="s2">"mandatory"</span><span class="p">:</span> <span class="n">MANDATORY_COLOR</span><span class="p">,</span>
-            <span class="s2">"recommended"</span><span class="p">:</span> <span class="n">RECOMMENDED_COLOR</span><span class="p">,</span>
-        <span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span><span class="p">)</span>
-        <span class="n">cell</span><span class="o">.</span><span class="n">font</span> <span class="o">=</span> <span class="n">Font</span><span class="p">(</span><span class="n">bold</span><span class="o">=</span><span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span> <span class="o">==</span> <span class="s2">"mandatory"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">color</span><span class="p">:</span>
-            <span class="n">cell</span><span class="o">.</span><span class="n">fill</span> <span class="o">=</span> <span class="n">PatternFill</span><span class="p">(</span><span class="s2">"solid"</span><span class="p">,</span> <span class="n">start_color</span><span class="o">=</span><span class="n">color</span><span class="p">)</span>
-
-        <span class="n">text</span> <span class="o">=</span> <span class="n">_comment</span><span class="p">(</span>
-            <span class="n">hdr</span><span class="o">.</span><span class="n">asdict</span><span class="p">()</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"conformance"</span><span class="p">:</span> <span class="n">hdr</span><span class="o">.</span><span class="n">conformance</span><span class="p">},</span> <span class="n">fields</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="n">text</span><span class="p">:</span>
-            <span class="n">comment</span> <span class="o">=</span> <span class="n">Comment</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="s2">"tripper"</span><span class="p">)</span>
-            <span class="n">comment</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="mi">300</span>
-            <span class="n">comment</span><span class="o">.</span><span class="n">height</span> <span class="o">=</span> <span class="mi">20</span> <span class="o">+</span> <span class="mi">15</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">//</span> <span class="mi">40</span> <span class="o">+</span> <span class="n">text</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">))</span>
-            <span class="n">cell</span><span class="o">.</span><span class="n">comment</span> <span class="o">=</span> <span class="n">comment</span>
-
-        <span class="k">if</span> <span class="n">hdr</span><span class="o">.</span><span class="n">choices</span><span class="p">:</span>
-            <span class="n">choices</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">hdr</span><span class="o">.</span><span class="n">choices</span><span class="p">]</span>
-            <span class="n">inline</span> <span class="o">=</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">choices</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">inline</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">255</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
-                <span class="s2">","</span> <span class="ow">in</span> <span class="n">c</span> <span class="ow">or</span> <span class="s1">'"'</span> <span class="ow">in</span> <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">choices</span>
-            <span class="p">):</span>
-                <span class="n">formula</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'"</span><span class="si">{</span><span class="n">inline</span><span class="si">}</span><span class="s1">"'</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">choices_ws</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="n">choices_ws</span> <span class="o">=</span> <span class="n">wb</span><span class="o">.</span><span class="n">create_sheet</span><span class="p">(</span><span class="n">CHOICES_SHEET</span><span class="p">)</span>
-                    <span class="n">choices_ws</span><span class="o">.</span><span class="n">sheet_state</span> <span class="o">=</span> <span class="s2">"hidden"</span>
-                <span class="n">ccol</span> <span class="o">=</span> <span class="n">choices_ws</span><span class="o">.</span><span class="n">max_column</span> <span class="o">+</span> <span class="p">(</span>
-                    <span class="mi">1</span> <span class="k">if</span> <span class="n">choices_ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span>
-                <span class="p">)</span>
-                <span class="n">cletter</span> <span class="o">=</span> <span class="n">get_column_letter</span><span class="p">(</span><span class="n">ccol</span><span class="p">)</span>
-                <span class="n">choices_ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="n">ccol</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
-                <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">choices</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
-                    <span class="n">choices_ws</span><span class="o">.</span><span class="n">cell</span><span class="p">(</span><span class="n">row</span><span class="o">=</span><span class="n">i</span><span class="p">,</span> <span class="n">column</span><span class="o">=</span><span class="n">ccol</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
-                <span class="n">formula</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">CHOICES_SHEET</span><span class="si">}</span><span class="s2">!$</span><span class="si">{</span><span class="n">cletter</span><span class="si">}</span><span class="s2">$2:"</span>
-                    <span class="sa">f</span><span class="s2">"$</span><span class="si">{</span><span class="n">cletter</span><span class="si">}</span><span class="s2">$</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">choices</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span>
-                <span class="p">)</span>
-            <span class="c1"># Multivalued cells may combine several choices</span>
-            <span class="n">dv</span> <span class="o">=</span> <span class="n">DataValidation</span><span class="p">(</span>
-                <span class="nb">type</span><span class="o">=</span><span class="s2">"list"</span><span class="p">,</span>
-                <span class="n">formula1</span><span class="o">=</span><span class="n">formula</span><span class="p">,</span>
-                <span class="n">allow_blank</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                <span class="n">showErrorMessage</span><span class="o">=</span><span class="ow">not</span> <span class="n">hdr</span><span class="o">.</span><span class="n">sep</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="n">ws</span><span class="o">.</span><span class="n">add_data_validation</span><span class="p">(</span><span class="n">dv</span><span class="p">)</span>
-            <span class="n">dv</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">letter</span><span class="si">}</span><span class="s2">2:</span><span class="si">{</span><span class="n">letter</span><span class="si">}{</span><span class="n">rows</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
+    <span class="n">choices_ws</span> <span class="o">=</span> <span class="n">wb</span><span class="p">[</span><span class="n">CHOICES_SHEET</span><span class="p">]</span> <span class="k">if</span> <span class="n">CHOICES_SHEET</span> <span class="ow">in</span> <span class="n">wb</span><span class="o">.</span><span class="n">sheetnames</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">include_profile</span><span class="p">:</span>
         <span class="n">profile</span><span class="o">.</span><span class="n">write_sheets</span><span class="p">(</span><span class="n">wb</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">choices_ws</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># keep the choices sheet last</span>

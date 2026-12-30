@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://EMMC-ASBL.github.io/tripper/latest/api_reference/datadoc/tabledoc/">
       
       
-        <link rel="prev" href="../profile/">
+        <link rel="prev" href="../structure/">
       
       
         <link rel="next" href="../utils/">
@@ -2086,6 +2086,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -2377,10 +2405,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" >
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2398,8 +2426,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2424,6 +2452,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../generate/csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -3589,6 +3645,16 @@ are not described in the profile.  The profile takes
 precedence over <code>context</code>.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>node</code></td>
+        <td><code>Optional[str]</code></td>
+        <td><p>Label of the node in the structure of the profile that the
+table documents.  The table is then checked against this
+node (see <code>Profile.table_to_dicts()</code>).  When the table is
+read from a file, the default is the file stem (CSV) or the
+sheet name (Excel), if this is a node label.</p></td>
+        <td><code>None</code></td>
+      </tr>
   </tbody>
 </table>
         <details class="quote">
@@ -3633,6 +3699,11 @@ precedence over <code>context</code>.</p></td>
 <span class="sd">            are not loaded and `context` is only used for headers that</span>
 <span class="sd">            are not described in the profile.  The profile takes</span>
 <span class="sd">            precedence over `context`.</span>
+<span class="sd">        node: Label of the node in the structure of the profile that the</span>
+<span class="sd">            table documents.  The table is then checked against this</span>
+<span class="sd">            node (see `Profile.table_to_dicts()`).  When the table is</span>
+<span class="sd">            read from a file, the default is the file stem (CSV) or the</span>
+<span class="sd">            sheet name (Excel), if this is a node label.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -3649,6 +3720,7 @@ precedence over <code>context</code>.</p></td>
         <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Union[Profile, str, Path]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">profile</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">Profile</span><span class="p">):</span>
             <span class="n">profile</span> <span class="o">=</span> <span class="n">Profile</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">profile</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="n">prefixes</span><span class="p">)</span>
@@ -3665,6 +3737,7 @@ precedence over <code>context</code>.</p></td>
         <span class="bp">self</span><span class="o">.</span><span class="n">type</span> <span class="o">=</span> <span class="nb">type</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">theme</span> <span class="o">=</span> <span class="n">theme</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">profile</span> <span class="o">=</span> <span class="n">profile</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">node</span> <span class="o">=</span> <span class="n">node</span>
         <span class="k">if</span> <span class="n">profile</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">keywords</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">theme</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">keywords</span> <span class="o">=</span> <span class="n">Keywords</span><span class="p">(</span><span class="n">theme</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -3759,7 +3832,11 @@ precedence over <code>context</code>.</p></td>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile</span><span class="o">.</span><span class="n">table_to_dicts</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">ts</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+                <span class="n">context</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span>
+                <span class="n">ts</span><span class="o">=</span><span class="n">ts</span><span class="p">,</span>
+                <span class="n">node</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">ld</span> <span class="o">=</span> <span class="n">told</span><span class="p">(</span>
                 <span class="n">results</span><span class="p">,</span>
@@ -3908,6 +3985,7 @@ precedence over <code>context</code>.</p></td>
         <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Union[Profile, str, Path]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[Union[str, bool]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Create new TableDoc instance from a tablestack Table.</span>
 
@@ -3929,6 +4007,10 @@ precedence over <code>context</code>.</p></td>
 <span class="sd">                resolve relative IRIs.</span>
 <span class="sd">            profile: A profile describing the headers.  See the</span>
 <span class="sd">                `profile` argument of TableDoc.</span>
+<span class="sd">            node: Label of the structure node that the table documents.</span>
+<span class="sd">                Defaults to the name of `table`, if it is a node label in</span>
+<span class="sd">                the structure of the profile.  Use False to not check the</span>
+<span class="sd">                table against a node.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            New TableDoc instance.</span>
@@ -3937,7 +4019,7 @@ precedence over <code>context</code>.</p></td>
 <span class="sd">        [tablestack]: https://github.com/MaterialsCommons/tablestack</span>
 <span class="sd">        [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
+        <span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="p">(</span>
             <span class="n">headers</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span>
             <span class="n">data</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span>
             <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
@@ -3949,7 +4031,17 @@ precedence over <code>context</code>.</p></td>
             <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
             <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
             <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+            <span class="n">node</span><span class="o">=</span><span class="n">node</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="n">structure</span> <span class="o">=</span> <span class="n">td</span><span class="o">.</span><span class="n">profile</span><span class="o">.</span><span class="n">structure</span> <span class="k">if</span> <span class="n">td</span><span class="o">.</span><span class="n">profile</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">table</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">table</span><span class="o">.</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">is_bnode</span>
+        <span class="p">):</span>
+            <span class="n">td</span><span class="o">.</span><span class="n">node</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">return</span> <span class="n">td</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">astable</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">prefixes</span><span class="p">:</span> <span class="s2">"Optional[dict]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span>
@@ -3995,6 +4087,7 @@ precedence over <code>context</code>.</p></td>
         <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Union[Profile, str, Path]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[Union[str, bool]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Parse a CSV file.</span>
@@ -4035,6 +4128,10 @@ precedence over <code>context</code>.</p></td>
 <span class="sd">                resolve relative IRIs. (I.e. Not valid URLs).</span>
 <span class="sd">            profile: A profile describing the headers.  See the</span>
 <span class="sd">                `profile` argument of TableDoc.</span>
+<span class="sd">            node: Label of the structure node that the table documents.</span>
+<span class="sd">                Defaults to the file stem, if it is a node label in the</span>
+<span class="sd">                structure of the profile.  Use False to not check the</span>
+<span class="sd">                table against a node.</span>
 <span class="sd">            kwargs: Additional keyword arguments overriding individual</span>
 <span class="sd">                formatting parameters.  For more details, see</span>
 <span class="sd">                [Dialects and Formatting Parameters].</span>
@@ -4074,6 +4171,7 @@ precedence over <code>context</code>.</p></td>
             <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
             <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
             <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+            <span class="n">node</span><span class="o">=</span><span class="n">node</span><span class="p">,</span>
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">write_csv</span><span class="p">(</span>
@@ -4126,13 +4224,14 @@ precedence over <code>context</code>.</p></td>
         <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Union[Profile, str, Path]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[Union[str, bool]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Parse an Excel file.</span>
 
 <span class="sd">        If `profile` is not given and the workbook has a `keywords`</span>
 <span class="sd">        sheet, the profile is read from the `profile_metadata`,</span>
-<span class="sd">        `prefixes` and `keywords` sheets of the workbook.  The default</span>
-<span class="sd">        `sheet` is then the first sheet that is not one of these.</span>
+<span class="sd">        `prefixes`, `keywords` and `structure` sheets of the workbook.</span>
+<span class="sd">        The default `sheet` is then the first sheet that is not one of these.</span>
 
 <span class="sd">        Arguments:</span>
 <span class="sd">            excelfile: Name or URL of Excel file to parse, or a binary</span>
@@ -4166,6 +4265,10 @@ precedence over <code>context</code>.</p></td>
 <span class="sd">                resolve relative IRIs. (I.e. Not valid URLs).</span>
 <span class="sd">            profile: A profile describing the headers.  See the</span>
 <span class="sd">                `profile` argument of TableDoc.</span>
+<span class="sd">            node: Label of the structure node that the table documents.</span>
+<span class="sd">                Defaults to the sheet name, if it is a node label in the</span>
+<span class="sd">                structure of the profile.  Use False to not check the</span>
+<span class="sd">                table against a node.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            New TableDoc instance.</span>
@@ -4217,6 +4320,7 @@ precedence over <code>context</code>.</p></td>
             <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
             <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
             <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+            <span class="n">node</span><span class="o">=</span><span class="n">node</span><span class="p">,</span>
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">unique_headers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -4328,7 +4432,11 @@ validate against it.  All errors are listed.</p></td>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">results</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile</span><span class="o">.</span><span class="n">table_to_dicts</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="n">ts</span><span class="o">=</span><span class="n">ts</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+            <span class="n">context</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span>
+            <span class="n">ts</span><span class="o">=</span><span class="n">ts</span><span class="p">,</span>
+            <span class="n">node</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">node</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">ld</span> <span class="o">=</span> <span class="n">told</span><span class="p">(</span>
             <span class="n">results</span><span class="p">,</span>
@@ -4675,7 +4783,7 @@ from cells.</p></td>
 
 
 <h3 id="tripper.datadoc.tabledoc.TableDoc.fromtable" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">fromtable</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strip</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">fromtable</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strip</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
   <span class="doc doc-properties">
       <small class="doc doc-property doc-property-staticmethod"><code>staticmethod</code></small>
@@ -4765,6 +4873,15 @@ resolve relative IRIs.</p></td>
 <code>profile</code> argument of TableDoc.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>node</code></td>
+        <td><code>Optional[Union[str, bool]]</code></td>
+        <td><p>Label of the structure node that the table documents.
+Defaults to the name of <code>table</code>, if it is a node label in
+the structure of the profile.  Use False to not check the
+table against a node.</p></td>
+        <td><code>None</code></td>
+      </tr>
   </tbody>
 </table>
 <p><strong>Returns:</strong></p>
@@ -4797,6 +4914,7 @@ resolve relative IRIs.</p></td>
     <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
     <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Union[Profile, str, Path]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[Union[str, bool]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Create new TableDoc instance from a tablestack Table.</span>
 
@@ -4818,6 +4936,10 @@ resolve relative IRIs.</p></td>
 <span class="sd">            resolve relative IRIs.</span>
 <span class="sd">        profile: A profile describing the headers.  See the</span>
 <span class="sd">            `profile` argument of TableDoc.</span>
+<span class="sd">        node: Label of the structure node that the table documents.</span>
+<span class="sd">            Defaults to the name of `table`, if it is a node label in</span>
+<span class="sd">            the structure of the profile.  Use False to not check the</span>
+<span class="sd">            table against a node.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        New TableDoc instance.</span>
@@ -4826,7 +4948,7 @@ resolve relative IRIs.</p></td>
 <span class="sd">    [tablestack]: https://github.com/MaterialsCommons/tablestack</span>
 <span class="sd">    [Documenting as table]: https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">TableDoc</span><span class="p">(</span>
+    <span class="n">td</span> <span class="o">=</span> <span class="n">TableDoc</span><span class="p">(</span>
         <span class="n">headers</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span>
         <span class="n">data</span><span class="o">=</span><span class="n">table</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span>
         <span class="nb">type</span><span class="o">=</span><span class="nb">type</span><span class="p">,</span>
@@ -4838,7 +4960,17 @@ resolve relative IRIs.</p></td>
         <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
         <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+        <span class="n">node</span><span class="o">=</span><span class="n">node</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">structure</span> <span class="o">=</span> <span class="n">td</span><span class="o">.</span><span class="n">profile</span><span class="o">.</span><span class="n">structure</span> <span class="k">if</span> <span class="n">td</span><span class="o">.</span><span class="n">profile</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">node</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">structure</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">table</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span>
+        <span class="ow">and</span> <span class="ow">not</span> <span class="n">structure</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">table</span><span class="o">.</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">is_bnode</span>
+    <span class="p">):</span>
+        <span class="n">td</span><span class="o">.</span><span class="n">node</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">name</span>
+    <span class="k">return</span> <span class="n">td</span>
 </code></pre></div>
         </details>
     </div>
@@ -4852,7 +4984,7 @@ resolve relative IRIs.</p></td>
 
 
 <h3 id="tripper.datadoc.tabledoc.TableDoc.parse_csv" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">parse_csv</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">parse_csv</span><span class="p">(</span><span class="n">csvfile</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">,</span> <span class="n">dialect</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
 
   <span class="doc doc-properties">
       <small class="doc doc-property doc-property-staticmethod"><code>staticmethod</code></small>
@@ -4966,6 +5098,15 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
         <td><code>None</code></td>
       </tr>
       <tr>
+        <td><code>node</code></td>
+        <td><code>Optional[Union[str, bool]]</code></td>
+        <td><p>Label of the structure node that the table documents.
+Defaults to the file stem, if it is a node label in the
+structure of the profile.  Use False to not check the
+table against a node.</p></td>
+        <td><code>None</code></td>
+      </tr>
+      <tr>
         <td><code>kwargs</code></td>
         <td></td>
         <td><p>Additional keyword arguments overriding individual
@@ -5012,6 +5153,7 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-t
     <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
     <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Union[Profile, str, Path]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[Union[str, bool]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Parse a CSV file.</span>
@@ -5052,6 +5194,10 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-t
 <span class="sd">            resolve relative IRIs. (I.e. Not valid URLs).</span>
 <span class="sd">        profile: A profile describing the headers.  See the</span>
 <span class="sd">            `profile` argument of TableDoc.</span>
+<span class="sd">        node: Label of the structure node that the table documents.</span>
+<span class="sd">            Defaults to the file stem, if it is a node label in the</span>
+<span class="sd">            structure of the profile.  Use False to not check the</span>
+<span class="sd">            table against a node.</span>
 <span class="sd">        kwargs: Additional keyword arguments overriding individual</span>
 <span class="sd">            formatting parameters.  For more details, see</span>
 <span class="sd">            [Dialects and Formatting Parameters].</span>
@@ -5091,6 +5237,7 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-t
         <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
         <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+        <span class="n">node</span><span class="o">=</span><span class="n">node</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div>
         </details>
@@ -5105,7 +5252,7 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-t
 
 
 <h3 id="tripper.datadoc.tabledoc.TableDoc.parse_excel" class="doc doc-heading">
-<code class="highlight language-python"><span class="n">parse_excel</span><span class="p">(</span><span class="n">excelfile</span><span class="p">,</span> <span class="n">sheet</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">cellrange</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strip</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="highlight language-python"><span class="n">parse_excel</span><span class="p">(</span><span class="n">excelfile</span><span class="p">,</span> <span class="n">sheet</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">cellrange</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prefixes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strip</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">redefine</span><span class="o">=</span><span class="s1">'raise'</span><span class="p">,</span> <span class="n">baseiri</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">profile</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
   <span class="doc doc-properties">
       <small class="doc doc-property doc-property-staticmethod"><code>staticmethod</code></small>
@@ -5118,8 +5265,8 @@ https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-t
       <p>Parse an Excel file.</p>
 <p>If <code>profile</code> is not given and the workbook has a <code>keywords</code>
 sheet, the profile is read from the <code>profile_metadata</code>,
-<code>prefixes</code> and <code>keywords</code> sheets of the workbook.  The default
-<code>sheet</code> is then the first sheet that is not one of these.</p>
+<code>prefixes</code>, <code>keywords</code> and <code>structure</code> sheets of the workbook.
+The default <code>sheet</code> is then the first sheet that is not one of these.</p>
 
 <p><strong>Parameters:</strong></p>
 <table>
@@ -5223,6 +5370,15 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <code>profile</code> argument of TableDoc.</p></td>
         <td><code>None</code></td>
       </tr>
+      <tr>
+        <td><code>node</code></td>
+        <td><code>Optional[Union[str, bool]]</code></td>
+        <td><p>Label of the structure node that the table documents.
+Defaults to the sheet name, if it is a node label in the
+structure of the profile.  Use False to not check the
+table against a node.</p></td>
+        <td><code>None</code></td>
+      </tr>
   </tbody>
 </table>
 <p><strong>Returns:</strong></p>
@@ -5256,13 +5412,14 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
     <span class="n">redefine</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"raise"</span><span class="p">,</span>
     <span class="n">baseiri</span><span class="p">:</span> <span class="s2">"Optional[str]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="s2">"Optional[Union[Profile, str, Path]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">node</span><span class="p">:</span> <span class="s2">"Optional[Union[str, bool]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"TableDoc"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Parse an Excel file.</span>
 
 <span class="sd">    If `profile` is not given and the workbook has a `keywords`</span>
 <span class="sd">    sheet, the profile is read from the `profile_metadata`,</span>
-<span class="sd">    `prefixes` and `keywords` sheets of the workbook.  The default</span>
-<span class="sd">    `sheet` is then the first sheet that is not one of these.</span>
+<span class="sd">    `prefixes`, `keywords` and `structure` sheets of the workbook.</span>
+<span class="sd">    The default `sheet` is then the first sheet that is not one of these.</span>
 
 <span class="sd">    Arguments:</span>
 <span class="sd">        excelfile: Name or URL of Excel file to parse, or a binary</span>
@@ -5296,6 +5453,10 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
 <span class="sd">            resolve relative IRIs. (I.e. Not valid URLs).</span>
 <span class="sd">        profile: A profile describing the headers.  See the</span>
 <span class="sd">            `profile` argument of TableDoc.</span>
+<span class="sd">        node: Label of the structure node that the table documents.</span>
+<span class="sd">            Defaults to the sheet name, if it is a node label in the</span>
+<span class="sd">            structure of the profile.  Use False to not check the</span>
+<span class="sd">            table against a node.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        New TableDoc instance.</span>
@@ -5347,6 +5508,7 @@ resolve relative IRIs. (I.e. Not valid URLs).</p></td>
         <span class="n">redefine</span><span class="o">=</span><span class="n">redefine</span><span class="p">,</span>
         <span class="n">baseiri</span><span class="o">=</span><span class="n">baseiri</span><span class="p">,</span>
         <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
+        <span class="n">node</span><span class="o">=</span><span class="n">node</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div>
         </details>

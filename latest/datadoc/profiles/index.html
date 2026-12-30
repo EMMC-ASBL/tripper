@@ -2235,6 +2235,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    structure
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api_reference/datadoc/tabledoc/" class="md-nav__link">
         
   
@@ -2299,10 +2327,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_12_13" >
         
           
-          <label class="md-nav__link" for="__nav_8_12_12" id="__nav_8_12_12_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_12_13" id="__nav_8_12_13_label" tabindex="0">
             
   
   
@@ -2320,8 +2348,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_12_12">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_12_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_12_13">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2346,6 +2374,34 @@
     
   
     context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api_reference/datadoc/generate/csv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    csv
   
 
     
@@ -2969,17 +3025,17 @@ The <a href="../migration/">migration guide</a> shows how to move to profiles.</
 <li><strong><a href="../profile-reference/#keywords">keywords</a></strong>: The keywords used to document the resources, described in the <a href="../terminology/#keywords-table"><em>keywords table</em></a> with one row per keyword.
   The columns are the <a href="../terminology/#field"><em>fields</em></a> of a keyword, which tell how it maps to RDF and which values it accepts.
   The <a href="../terminology/#header"><em>headers</em></a> of a documentation table refer to the keywords.</li>
-<li><strong><a href="#structure">structure</a></strong>: The types of resources that should be documented and how they relate to each other.</li>
+<li><strong><a href="../../api_reference/datadoc/structure/#tripper.datadoc.structure.Structure">structure</a></strong>: The types of resources that should be documented and how they relate to each other.</li>
 </ul>
 <p>The first three parts are described in detail in the <a href="../profile-reference/">profile reference</a>.</p>
 <h2 id="structure">Structure<a class="headerlink" href="#structure" title="Permanent link">&para;</a></h2>
 <p>The <a href="../terminology/#structure"><em>structure</em></a> defines the different types of resources that should be documented and how they relate to each other.
 It also includes <a href="../terminology/#conformance"><em>conformance</em></a>, i.e. whether the relations (properties) are mandatory, recommended or optional.
 So while <em>keywords</em> tell what a keyword means and which values it accepts, the <em>structure</em> tells which keywords are expected for each type of resource.</p>
+<p>The structure is optional.
+Without a structure, the conformance is given with the <code>conformance</code> field of the keywords, and all keywords may be used in all documentation tables.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The structure is not implemented yet (see <a href="https://github.com/EMMC-ASBL/tripper/issues/621">issue #621</a>).
-Until then, the conformance is given with the <code>conformance</code> field of the keywords.</p>
 <p>A prototype of a graphical <a href="../../structure-editor/">structure editor</a> is available (see <a href="https://github.com/EMMC-ASBL/tripper/issues/622">issue #622</a>).
 It reads and writes structures as Mermaid diagrams, tables and JSON.</p>
 </div>
@@ -3066,11 +3122,14 @@ In the graph representation the <em>conformance</em> is specified as follows:</p
 </table>
 <p><strong>Use of the structure</strong></p>
 <ul>
-<li><strong>Validation</strong>: Each documentation table is checked against the node with the same node label.
-  Its resources must be of the class given by the <code>a</code> row (or a subclass, for class nodes), have the expected properties, and the related resources must be documented in the tables of the related nodes, or be of the expected class.</li>
+<li><strong>Validation</strong>: Each documentation table is checked against the node with the same node label (see <a href="#validation">Validation</a>).
+  Its resources get the class given by the <code>a</code> row and must have the expected properties.
+  The related resources must be documented in the tables of the related nodes, or be of the expected class.</li>
 <li><strong>SHACL</strong>: Each node label gives a node shape, and each relation a property shape with <code>sh:class</code> (and <code>sh:node</code> for blank nodes).
+  Relations to shared resources only require an IRI by default, since their types may not be in the validated data.
   If several node labels have the same class (e.g. both input and output substances), they cannot all target the class with <code>sh:targetClass</code>, and must instead be targeted via their relations (<code>sh:targetObjectsOf</code>).</li>
 <li><strong>Documentation templates</strong>: One template table per node label (blank nodes and shared resources excluded), named by the node label and with the keywords of that node as headers.
+  It is an Excel sheet or a CSV file <code>&lt;node label&gt;.csv</code>.
   Blank nodes are included as <a href="../documentation-tables/#nested-headers">nested headers</a> in the table of the node referring to them, e.g. <code>distribution.downloadURL</code> in the <em>datasets</em> table.</li>
 <li><strong>Documentation</strong>: The structure is shown as a Mermaid diagram.</li>
 </ul>
@@ -3103,7 +3162,7 @@ Conventions and dialects are reusable: several profiles may use the same dialect
 Hence, data documented according to EMMO can also be made interoperable with services that expect DCAT or PROV-O, just by selecting a dialect with the corresponding conventions.</p>
 <p>Like profiles, conventions and dialects will be referred to by a name, a file path, a URL or an IRI.</p>
 <h2 id="representing-a-profile">Representing a profile<a class="headerlink" href="#representing-a-profile" title="Permanent link">&para;</a></h2>
-<p>In Python, profiles are represented by <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile">Profile</a> objects, with the attributes <code>profile_metadata</code>, <code>prefixes</code> and <code>keywords</code>.</p>
+<p>In Python, profiles are represented by <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile">Profile</a> objects, with the attributes <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code> (a <a href="../../api_reference/datadoc/structure/#tripper.datadoc.structure.Structure">Structure</a> object, or None).</p>
 <p>Profiles can be saved to and loaded from the following formats:</p>
 <ul>
 <li><strong>Excel</strong>: A workbook with the sheets <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
@@ -3117,7 +3176,6 @@ Hence, data documented according to EMMO can also be made interoperable with ser
 <li><strong>JSON</strong>: A single JSON document with the keys <code>profile_metadata</code>, <code>prefixes</code>, <code>keywords</code> and <code>structure</code>.
   This is the format used for publishing profiles (see <a href="#publishing-profiles">Publishing profiles</a>).</li>
 </ul>
-<p>The <em>structure</em> sheet, file and key are not implemented yet (see <a href="#structure">Structure</a>).</p>
 <p>The <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.load">Profile.load()</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.save">Profile.save()</a> methods read and write all three formats.
 A profile can be converted between them with <code>datadoc profile convert</code> (see <a href="../../tools/datadoc/">datadoc</a>).</p>
 <h2 id="creating-a-profile">Creating a profile<a class="headerlink" href="#creating-a-profile" title="Permanent link">&para;</a></h2>
@@ -3221,7 +3279,23 @@ The following problems are reported:</p>
 In Python, the problems are collected in a <code>ValidationReport</code> passed to <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.table_to_dicts">Profile.table_to_dicts()</a>.
 Without a report, errors raise a <code>ValidationError</code> and warnings are emitted as <code>ValidationWarning</code>.
 On the command line, the exit status is non-zero if there are errors.</p>
-<p>With a <a href="#structure">structure</a>, each documentation table will also be checked against the node with the same <a href="../terminology/#node-label">node label</a>.</p>
+<p>With a <a href="#structure">structure</a>, each documentation table is also checked against the node with the same <a href="../terminology/#node-label">node label</a> as the file stem (CSV) or the sheet name (Excel).
+The node may also be given explicitly, with the <code>node</code> argument of <a href="../../api_reference/datadoc/tabledoc/#tripper.datadoc.tabledoc.TableDoc">TableDoc</a> and <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.table_to_dicts">Profile.table_to_dicts()</a> or <code>--node</code> on the command line.
+Use <code>node=False</code> (<code>--no-node</code>) to not check a table against a node.
+When a table is checked against a node,</p>
+<ul>
+<li>the conformance of the properties in the structure overrides the <code>conformance</code> field of the keywords (but not bracket options),</li>
+<li>keywords that the node doesn't list are optional (except <code>@id</code>), i.e. the <code>conformance</code> field of the keywords only applies to tables that are not checked against a node,</li>
+<li>missing values for mandatory (recommended) properties of blank nodes give errors (warnings), if the blank node has a value,</li>
+<li>the class of the node (and of blank nodes) is added to the <code>@type</code> of the documented resources, and</li>
+<li>the resources of a class node are documented as classes, i.e. <code>owl:Class</code> is added to their <code>@type</code> and the parent class of the node to their <code>rdfs:subClassOf</code>.</li>
+</ul>
+<p>Headers that are not properties of the node are accepted.</p>
+<p>The relations between the tables are checked with <a href="../../api_reference/datadoc/profile/#tripper.datadoc.profile.Profile.check_relations">Profile.check_relations()</a>.
+The resources related to another node must be documented in the table of that node (the <code>@id</code> of a row), or be of the class of the node in a given triplestore.
+Relations to shared resources are not checked, since they are documented elsewhere.
+<code>datadoc profile validate PROFILE TABLE...</code> checks the relations between the given tables.
+For Excel files without <code>--sheet</code>, all sheets named after a node are validated, e.g. a filled-in template generated with <code>datadoc profile template</code>.</p>
 <h2 id="generating-artifacts">Generating artifacts<a class="headerlink" href="#generating-artifacts" title="Permanent link">&para;</a></h2>
 <p>The <code>tripper.datadoc.generate</code> subpackage generates the following from a profile.
 They are also available with the <code>datadoc profile</code> command (see <a href="../../tools/datadoc/">datadoc</a>).</p>
@@ -3248,6 +3322,11 @@ They are also available with the <code>datadoc profile</code> command (see <a hr
 <td><a href="../../api_reference/datadoc/generate/excel/#tripper.datadoc.generate.excel.generate_template">generate_template()</a></td>
 <td><code>datadoc profile template</code></td>
 <td>Excel templates for documentation tables</td>
+</tr>
+<tr>
+<td><a href="../../api_reference/datadoc/generate/csv/#tripper.datadoc.generate.csv.generate_csv_template">generate_csv_template()</a></td>
+<td><code>datadoc profile template --csv</code></td>
+<td>CSV templates for documentation tables</td>
 </tr>
 <tr>
 <td><a href="../../api_reference/datadoc/generate/shacl/#tripper.datadoc.generate.shacl.generate_shacl">generate_shacl()</a></td>
