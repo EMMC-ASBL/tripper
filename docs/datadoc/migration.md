@@ -52,8 +52,8 @@ Each keyword under `resources.<Class>.keywords` becomes a row in the keywords ta
 
 The `prefixes` become rows in the *prefixes* table.
 
-The `resources` (the types of resources and which keywords they have) will be described by the [structure], which is not implemented yet.
-Until then, the documented types can be given as the `default` or `choices` of the `@type` keyword, which are also used as target classes for the generated SHACL shapes.
+The `resources` (the types of resources and which keywords they have) are described by the [structure].
+Without a structure, the documented types can be given as the `default` or `choices` of the `@type` keyword, which are also used as target classes for the generated SHACL shapes.
 
 A theme may be based on another theme (`basedOn`).
 A profile cannot extend another profile, so copy the keywords that you need.

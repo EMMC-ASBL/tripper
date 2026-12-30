@@ -1,0 +1,3 @@
+# structure
+
+::: tripper.datadoc.structure

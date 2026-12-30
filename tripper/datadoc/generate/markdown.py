@@ -4,6 +4,7 @@ The documentation has the following parts:
 
 - the title and the *profile_metadata* of the profile
 - the prefixes
+- the structure (if any) as a Mermaid diagram and a table
 - an overview table with the most important fields of each keyword
 - one section per keyword with all its fields
 
@@ -72,6 +73,32 @@ def generate_markdown(
 
     seen: dict[str, int] = {}
     anchors = {name: anchor(name, seen) for name in profile.keywords}
+
+    if profile.structure:
+        lines += ["## Structure", ""]
+        lines += [
+            "```mermaid",
+            profile.structure.mermaid().rstrip(),
+            "```",
+            "",
+        ]
+        lines += _table(
+            ["subject", "predicate", "object", "options"],
+            [
+                [
+                    html_cell("", st.subject),
+                    (
+                        f'<a href="#{anchors[st.predicate]}">'
+                        f"<code>{st.predicate}</code></a>"
+                        if st.predicate in anchors
+                        else html_cell("", st.predicate)
+                    ),
+                    html_cell("", st.object),
+                    html_cell("", st.options),
+                ]
+                for st in profile.structure.statements
+            ],
+        )
 
     lines += ["## Keywords", ""]
     if html_link:

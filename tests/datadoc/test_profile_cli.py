@@ -1,6 +1,8 @@
 """Test the `datadoc profile` subcommands and `datadoc add --profile`."""
 
 import json
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -108,6 +110,24 @@ def test_template(tmp_path):
     ]
     assert [c.value for c in wb["data"][1]] == ["@id", "length", "keyword"]
     assert wb["data"]["B1"].comment.text == "Extent of a spatial dimension."
+
+
+def test_template_csv():
+    """Generate CSV templates."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        maincommand(
+            ["profile", "template", PROFILE, f"-o={tmpdir}", "--csv"]
+            + ["--header=length", "--header=keyword"]
+        )
+        text = (Path(tmpdir) / "data.csv").read_text(encoding="utf-8")
+    assert text == "@id,length,keyword\n"
+
+    # Options that only apply to Excel
+    with pytest.raises(ValueError, match="cannot be used with --csv"):
+        maincommand(
+            ["--debug", "profile", "template", PROFILE, "-o=x", "--csv"]
+            + ["--include-profile"]
+        )
 
 
 def test_context(tmp_path, capsys):

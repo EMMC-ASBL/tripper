@@ -46,10 +46,10 @@ The [*structure*][t-structure] defines the different types of resources that sho
 It also includes [*conformance*][t-conformance], i.e. whether the relations (properties) are mandatory, recommended or optional.
 So while *keywords* tell what a keyword means and which values it accepts, the *structure* tells which keywords are expected for each type of resource.
 
+The structure is optional.
+Without a structure, the conformance is given with the `conformance` field of the keywords, and all keywords may be used in all documentation tables.
+
 > [!NOTE]
-> The structure is not implemented yet (see [issue #621]).
-> Until then, the conformance is given with the `conformance` field of the keywords.
->
 > A prototype of a graphical [structure editor] is available (see [issue #622]).
 > It reads and writes structures as Mermaid diagrams, tables and JSON.
 
@@ -122,11 +122,14 @@ In the graph representation the *conformance* is specified as follows:
 
 **Use of the structure**
 
-- **Validation**: Each documentation table is checked against the node with the same node label.
-  Its resources must be of the class given by the `a` row (or a subclass, for class nodes), have the expected properties, and the related resources must be documented in the tables of the related nodes, or be of the expected class.
+- **Validation**: Each documentation table is checked against the node with the same node label (see [Validation](#validation)).
+  Its resources get the class given by the `a` row and must have the expected properties.
+  The related resources must be documented in the tables of the related nodes, or be of the expected class.
 - **SHACL**: Each node label gives a node shape, and each relation a property shape with `sh:class` (and `sh:node` for blank nodes).
+  Relations to shared resources only require an IRI by default, since their types may not be in the validated data.
   If several node labels have the same class (e.g. both input and output substances), they cannot all target the class with `sh:targetClass`, and must instead be targeted via their relations (`sh:targetObjectsOf`).
 - **Documentation templates**: One template table per node label (blank nodes and shared resources excluded), named by the node label and with the keywords of that node as headers.
+  It is an Excel sheet or a CSV file `<node label>.csv`.
   Blank nodes are included as [nested headers][nested headers] in the table of the node referring to them, e.g. `distribution.downloadURL` in the *datasets* table.
 - **Documentation**: The structure is shown as a Mermaid diagram.
 
@@ -166,7 +169,7 @@ Like profiles, conventions and dialects will be referred to by a name, a file pa
 
 Representing a profile
 ----------------------
-In Python, profiles are represented by [Profile] objects, with the attributes `profile_metadata`, `prefixes` and `keywords`.
+In Python, profiles are represented by [Profile] objects, with the attributes `profile_metadata`, `prefixes`, `keywords` and `structure` (a [Structure] object, or None).
 
 Profiles can be saved to and loaded from the following formats:
 
@@ -180,8 +183,6 @@ Profiles can be saved to and loaded from the following formats:
   See [docs/examples/density/](../examples/density/keywords.csv) for an example.
 - **JSON**: A single JSON document with the keys `profile_metadata`, `prefixes`, `keywords` and `structure`.
   This is the format used for publishing profiles (see [Publishing profiles](#publishing-profiles)).
-
-The *structure* sheet, file and key are not implemented yet (see [Structure]).
 
 The [Profile.load()] and [Profile.save()] methods read and write all three formats.
 A profile can be converted between them with `datadoc profile convert` (see [datadoc]).
@@ -277,7 +278,24 @@ In Python, the problems are collected in a `ValidationReport` passed to [Profile
 Without a report, errors raise a `ValidationError` and warnings are emitted as `ValidationWarning`.
 On the command line, the exit status is non-zero if there are errors.
 
-With a [structure](#structure), each documentation table will also be checked against the node with the same [node label][t-node-label].
+With a [structure](#structure), each documentation table is also checked against the node with the same [node label][t-node-label] as the file stem (CSV) or the sheet name (Excel).
+The node may also be given explicitly, with the `node` argument of [TableDoc] and [Profile.table_to_dicts()] or `--node` on the command line.
+Use `node=False` (`--no-node`) to not check a table against a node.
+When a table is checked against a node,
+
+- the conformance of the properties in the structure overrides the `conformance` field of the keywords (but not bracket options),
+- keywords that the node doesn't list are optional (except `@id`), i.e. the `conformance` field of the keywords only applies to tables that are not checked against a node,
+- missing values for mandatory (recommended) properties of blank nodes give errors (warnings), if the blank node has a value,
+- the class of the node (and of blank nodes) is added to the `@type` of the documented resources, and
+- the resources of a class node are documented as classes, i.e. `owl:Class` is added to their `@type` and the parent class of the node to their `rdfs:subClassOf`.
+
+Headers that are not properties of the node are accepted.
+
+The relations between the tables are checked with [Profile.check_relations()].
+The resources related to another node must be documented in the table of that node (the `@id` of a row), or be of the class of the node in a given triplestore.
+Relations to shared resources are not checked, since they are documented elsewhere.
+`datadoc profile validate PROFILE TABLE...` checks the relations between the given tables.
+For Excel files without `--sheet`, all sheets named after a node are validated, e.g. a filled-in template generated with `datadoc profile template`.
 
 
 Generating artifacts
@@ -290,6 +308,7 @@ They are also available with the `datadoc profile` command (see [datadoc]).
 | [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                       |
 | [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                         |
 | [generate_template()] | `datadoc profile template` | Excel templates for documentation tables     |
+| [generate_csv_template()] | `datadoc profile template --csv` | CSV templates for documentation tables |
 | [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                                 |
 | [generate_context()]  | `datadoc profile context`  | JSON-LD context                              |
 | [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                                |
@@ -310,6 +329,7 @@ Publishing profiles
 [colour codes]: profile-reference.md#colour-codes
 [datadoc]: ../tools/datadoc.md
 [documentation table]: documentation-tables.md
+[generate_csv_template()]: ../api_reference/datadoc/generate/csv.md#tripper.datadoc.generate.csv.generate_csv_template
 [generate_context()]: ../api_reference/datadoc/generate/context.md#tripper.datadoc.generate.context.generate_context
 [generate_html()]: ../api_reference/datadoc/generate/html.md#tripper.datadoc.generate.html.generate_html
 [generate_markdown()]: ../api_reference/datadoc/generate/markdown.md#tripper.datadoc.generate.markdown.generate_markdown
@@ -319,7 +339,6 @@ Publishing profiles
 [generated artifacts]: profile-reference.md#generated-artifacts
 [issue #606]: https://github.com/EMMC-ASBL/tripper/issues/606
 [issue #619]: https://github.com/EMMC-ASBL/tripper/issues/619
-[issue #621]: https://github.com/EMMC-ASBL/tripper/issues/621
 [keywords]: profile-reference.md#keywords
 [mermaid code]: measurement-example.md
 [migration guide]: migration.md
@@ -330,6 +349,7 @@ Publishing profiles
 [profile Python tutorial]: ../profile-python-tutorial.md
 [profile reference]: profile-reference.md
 [profile tutorial]: ../profile-tutorial.md
+[Profile.check_relations()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.check_relations
 [Profile.get_context()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_context
 [Profile.get_restrictions()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_restrictions
 [Profile.load()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load
@@ -339,7 +359,7 @@ Publishing profiles
 [profile_metadata]: profile-reference.md#profile-metadata
 [Representing a profile]: #representing-a-profile
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
-[Structure]: #structure
+[Structure]: ../api_reference/datadoc/structure.md#tripper.datadoc.structure.Structure
 [structure editor]: ../structure-editor/index.html
 [issue #622]: https://github.com/EMMC-ASBL/tripper/issues/622
 [t-conformance]: terminology.md#conformance

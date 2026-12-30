@@ -42,6 +42,7 @@ def subcommand_add(ts, args):
             redefine=args.redefine,
             baseiri=args.base_iri,
             profile=profile,
+            node=_node_arg(args),
         )
         td.save(ts)
     elif fmt in ("csv",):
@@ -62,6 +63,7 @@ def subcommand_add(ts, args):
             redefine=args.redefine,
             baseiri=args.base_iri,
             profile=profile,
+            node=_node_arg(args),
             **kw,
         )
         td.save(ts)
@@ -70,6 +72,12 @@ def subcommand_add(ts, args):
 
     if args.dump:
         ts.serialize(args.dump, format=args.format)
+
+
+def _node_arg(args):
+    """Return the `node` argument for TableDoc from the --node and
+    --no-node options."""
+    return False if getattr(args, "no_node", False) else args.node
 
 
 def _get_context(args):
@@ -99,34 +107,85 @@ def _write(output, content):
 
 
 def subcommand_profile_validate(ts, args):
-    """Subcommand for validating a profile and documentation tables."""
+    """Subcommand for validating a profile and documentation tables.
+
+    If the profile has a structure, the tables are checked against the
+    nodes with the same labels, and the relations between the tables
+    are checked.  For Excel files without `--sheet`, all sheets named
+    after a node are validated.
+    """
     profile = _load_profile(ts, args.profile)
     profile.validate(check_units=not args.no_units)
     print(f"Profile {args.profile}: ok")
 
     failed = False
-    for table in args.tables or ():
+    tables: dict = {}  # maps node labels to JSON-LD dicts
+    for name, td in _read_tables(profile, args):
         report = ValidationReport()
-        suffix = Path(table).suffix.lower()
-        if suffix in (".xlsx", ".xlsm"):
-            sheet = args.sheet
-            if isinstance(sheet, str) and sheet.isdigit():
-                sheet = int(sheet)
-            td = TableDoc.parse_excel(table, profile=profile, sheet=sheet)
-        elif suffix == ".csv":
-            td = TableDoc.parse_csv(table, profile=profile)
-        else:
-            raise ValueError(f"unsupported table format: {table}")
-        profile.table_to_dicts(td.headers, td.data, ts=ts, report=report)
+        dicts = profile.table_to_dicts(
+            td.headers, td.data, ts=ts, report=report, node=td.node
+        )
         for issue in report.issues:
-            print(f"{table}: {issue}")
+            print(f"{name}: {issue}")
+        node = f" (node {td.node})" if td.node else ""
         if report.ok:
-            print(f"Table {table}: ok")
+            print(f"Table {name}{node}: ok")
         else:
             failed = True
+        if td.node:
+            tables.setdefault(td.node, []).extend(dicts)
+
+    if tables:
+        report = ValidationReport()
+        # Resources documented in the triplestore are also accepted
+        known = ts if ts.has() else None
+        profile.check_relations(tables, ts=known, report=report)
+        for issue in report.issues:
+            print(f"Relations: {issue}")
+        if report.ok:
+            print("Relations between the tables: ok")
+        else:
+            failed = True
+
     if failed:
         raise ValidationError("documentation tables have errors")
     return profile
+
+
+def _read_tables(profile, args):
+    """Yield `(name, tabledoc)` for each documentation table given to
+    `datadoc profile validate`."""
+    from tripper.datadoc.tabledoc import _sheetnames
+
+    node = _node_arg(args)
+    for table in args.tables or ():
+        suffix = Path(table).suffix.lower()
+        if suffix == ".csv":
+            yield table, TableDoc.parse_csv(table, profile=profile, node=node)
+            continue
+        if suffix not in (".xlsx", ".xlsm"):
+            raise ValueError(f"unsupported table format: {table}")
+        sheet = args.sheet
+        if isinstance(sheet, str) and sheet.isdigit():
+            sheet = int(sheet)
+        sheets = []
+        if sheet is None and node is None and profile.structure:
+            sheets = [
+                s
+                for s in _sheetnames(Path(table).read_bytes())
+                if s in profile.structure.nodes
+            ]
+        if not sheets:
+            td = TableDoc.parse_excel(
+                table,
+                profile=profile,
+                sheet=0 if sheet is None else sheet,
+                node=node,
+            )
+            yield table, td
+        for s in sheets:
+            td = TableDoc.parse_excel(table, profile=profile, sheet=s)
+            yield f"{table}[{s}]", td
 
 
 def subcommand_profile_doc(ts, args):
@@ -148,16 +207,29 @@ def subcommand_profile_doc(ts, args):
 
 
 def subcommand_profile_template(ts, args):
-    """Subcommand for generating an Excel template."""
-    from tripper.datadoc.generate import generate_template
+    """Subcommand for generating Excel or CSV templates."""
+    from tripper.datadoc.generate import (
+        generate_csv_template,
+        generate_template,
+    )
 
     profile = _load_profile(ts, args.profile)
+    if args.csv:
+        if args.field or args.include_profile:
+            raise ValueError(
+                "--field and --include-profile cannot be used with --csv"
+            )
+        generate_csv_template(
+            profile, args.output, headers=args.header, nodes=args.node
+        )
+        return
     generate_template(
         profile,
         args.output,
         headers=args.header,
         fields=args.field or ("usageNote",),
         include_profile=args.include_profile,
+        nodes=args.node,
     )
 
 
@@ -166,7 +238,11 @@ def subcommand_profile_shacl(ts, args):
     from tripper.datadoc.generate import generate_shacl
 
     profile = _load_profile(ts, args.profile)
-    shapes = generate_shacl(profile, target_classes=args.target_class)
+    shapes = generate_shacl(
+        profile,
+        target_classes=args.target_class,
+        shared_classes=args.shared_classes,
+    )
     _write(args.output, shapes.serialize(format=args.format))
 
 
@@ -320,9 +396,23 @@ def maincommand(argv=None):
             "Path, URL or CURIE of a profile describing the headers of a "
             "CSV or Excel documentation table.  A CURIE is expanded with "
             "the prefixes given with --prefix.  For Excel input, a profile "
-            "in the `profile_metadata`, `prefixes` and `keywords` sheets "
-            "of the workbook is used automatically."
+            "in the `profile_metadata`, `prefixes`, `keywords` and "
+            "`structure` sheets of the workbook is used automatically."
         ),
+    )
+    group = parser_add.add_mutually_exclusive_group()
+    group.add_argument(
+        "--node",
+        help=(
+            "Label of the node in the structure of the profile that the "
+            "table documents.  Defaults to the file stem (CSV) or sheet "
+            "name (Excel), if it is a node label."
+        ),
+    )
+    group.add_argument(
+        "--no-node",
+        action="store_true",
+        help="Don't check the table against a node in the structure.",
     )
     parser_add.add_argument(
         "--csv-option",
@@ -408,11 +498,26 @@ def maincommand(argv=None):
     )
     p.add_argument(
         "--sheet",
-        default=0,
         help=(
             "Name or index of the sheet with the documentation table in "
-            "Excel files."
+            "Excel files.  The default is all sheets named after a node "
+            "in the structure of the profile, or else the first sheet "
+            "that is not a profile sheet."
         ),
+    )
+    group = p.add_mutually_exclusive_group()
+    group.add_argument(
+        "--node",
+        help=(
+            "Label of the node in the structure of the profile that the "
+            "tables document.  Defaults to the file stem (CSV) or sheet "
+            "name (Excel), if it is a node label."
+        ),
+    )
+    group.add_argument(
+        "--no-node",
+        action="store_true",
+        help="Don't check the tables against nodes in the structure.",
     )
     p.add_argument(
         "--no-units",
@@ -443,7 +548,11 @@ def maincommand(argv=None):
     )
 
     p = profile_subparsers.add_parser(
-        "template", help="Generate an Excel template for documentation tables."
+        "template",
+        help=(
+            "Generate Excel or CSV templates for documentation tables.  "
+            "With a structure, one sheet or CSV file per node."
+        ),
     )
     p.set_defaults(func=subcommand_profile_template)
     p.add_argument("profile", help=profile_help)
@@ -452,14 +561,34 @@ def maincommand(argv=None):
         "-o",
         required=True,
         metavar="FILENAME",
-        help="Output file.",
+        help="Output file.  With --csv, the output directory.",
+    )
+    p.add_argument(
+        "--csv",
+        action="store_true",
+        help=(
+            "Generate CSV templates instead of an Excel template.  They "
+            "are written to the output directory, one file per node "
+            "(`<node>.csv`), or `data.csv` without a structure."
+        ),
     )
     p.add_argument(
         "--header",
         action="append",
         help=(
             "Header to include as a column.  May be given multiple times.  "
-            "The default is all headers in the profile."
+            "The default is all headers in the profile, or the properties "
+            "of the nodes if the profile has a structure."
+        ),
+    )
+    p.add_argument(
+        "--node",
+        action="append",
+        help=(
+            "Label of a structure node to make a template sheet for.  May "
+            "be given multiple times.  The default is all nodes that are "
+            "documented in their own tables, if the profile has a "
+            "structure."
         ),
     )
     p.add_argument(
@@ -487,6 +616,15 @@ def maincommand(argv=None):
         help=(
             "Class of the documented resources.  May be given multiple "
             "times.  Defaults to the `default` and `choices` of `@type`."
+        ),
+    )
+    p.add_argument(
+        "--shared-classes",
+        action="store_true",
+        help=(
+            "Require relations to shared resources in the structure to "
+            "have the class of the shared node.  By default, they are "
+            "only required to be IRIs."
         ),
     )
 

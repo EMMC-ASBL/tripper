@@ -1,7 +1,8 @@
 """Generate a standalone HTML page documenting a profile.
 
-The page shows the *profile_metadata*, the prefixes and all fields of
-all keywords in one wide table.  It has no external dependencies.
+The page shows the *profile_metadata*, the prefixes, the structure (as
+a table) and all fields of all keywords in one wide table.  It has no
+external dependencies.
 """
 
 import html
@@ -82,8 +83,30 @@ def generate_html(profile: "Profile") -> str:
             )
         out.append("</table>")
 
-    names = used_fields(profile)
     seen: dict[str, int] = {}
+    anchors = {k: anchor(k, seen) for k in profile.keywords}
+
+    if profile.structure:
+        out += ["<h2>Structure</h2>", "<table>"]
+        out.append(
+            "<tr><th>subject</th><th>predicate</th><th>object</th>"
+            "<th>options</th></tr>"
+        )
+        for st in profile.structure.statements:
+            predicate = html_cell("", st.predicate)
+            if st.predicate in anchors:
+                predicate = (
+                    f'<a href="#{anchors[st.predicate]}">{predicate}</a>'
+                )
+            out.append(
+                f"<tr><td>{html_cell('', st.subject)}</td>"
+                f"<td>{predicate}</td>"
+                f"<td>{html_cell('', st.object)}</td>"
+                f"<td>{html_cell('', st.options)}</td></tr>"
+            )
+        out.append("</table>")
+
+    names = used_fields(profile)
     out += ["<h2>Keywords</h2>", '<div class="wide">', "<table>"]
     out.append("<tr>" + "".join(f"<th>{n}</th>" for n in names) + "</tr>")
     for keyword, hdr in profile.keywords.items():
@@ -93,7 +116,7 @@ def generate_html(profile: "Profile") -> str:
             f'<td class="{n}">{html_cell(n, d.get(n))}</td>' for n in names
         )
         out.append(
-            f'<tr id="{anchor(keyword, seen)}" class="{hdr.conformance}">'
+            f'<tr id="{anchors[keyword]}" class="{hdr.conformance}">'
             f"{cells}</tr>"
         )
     out += ["</table>", "</div>", "</body>", "</html>"]
