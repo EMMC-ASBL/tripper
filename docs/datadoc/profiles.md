@@ -52,6 +52,7 @@ Without a structure, the conformance is given with the `conformance` field of th
 > [!NOTE]
 > A prototype of a graphical [structure editor] is available (see [issue #622]).
 > It reads and writes structures as Mermaid diagrams, tables and JSON.
+> The prototype [profile editor] edits all parts of a profile, including the structure, and checks them as you edit.
 
 The structure may be represented as a graph with different types of resources as nodes and the relations as directed edges.
 
@@ -361,6 +362,7 @@ Publishing profiles
 [store()]: ../api_reference/datadoc/dataset.md#tripper.datadoc.dataset.store
 [Structure]: ../api_reference/datadoc/structure.md#tripper.datadoc.structure.Structure
 [structure editor]: ../structure-editor/index.html
+[profile editor]: ../profile-editor/index.html
 [issue #622]: https://github.com/EMMC-ASBL/tripper/issues/622
 [t-conformance]: terminology.md#conformance
 [t-convention]: terminology.md#convention
