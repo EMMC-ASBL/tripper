@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, Optional, Union
 
+from tripper.datadoc.context import is_datatype
 from tripper.datadoc.errors import (
     NoSuchHeaderError,
     PatternError,
@@ -109,16 +110,6 @@ PROFILE_SHEETS = ("profile_metadata", "prefixes", "keywords")
 #: Keywords that are predefined and need not be described in a profile.
 PREDEFINED_KEYWORDS = ("@id", "@type")
 
-#: Datatypes outside the XSD namespace that are recognised in `range`
-#: without an ontology lookup.
-RDF_DATATYPES = {
-    str(RDFS.Literal),
-    str(RDF.langString),
-    str(RDF.HTML),
-    str(RDF.JSON),
-    str(RDF.XMLLiteral),
-}
-
 #: Special values of `emmoVersion` in *profile_metadata*.
 EMMO_VERSION_SOURCES = ("registry", "triplestore")
 
@@ -192,26 +183,36 @@ class Keyword:
     def get_property_type(self, profile: "Optional[Profile]" = None) -> str:
         """Return the property type: "object", "data" or "annotation".
 
-        If `propertyType` is not given, it defaults to "object" for
-        headers with a unit (the value is a quantity node), "data" if
-        `range` is a language tag or a known datatype and otherwise
-        "object".
+        If `propertyType` is not given, it defaults to
+
+        - "object" for headers with a unit (the value is a quantity
+          node), an `iri` template or `inverse` (the value is the
+          subject of the triple),
+        - "data" if `range` is a language tag or a known datatype,
+        - "object" if `range` is something else (e.g. a class) and
+        - "annotation" if there is no `range`.
+
+        The defaults are consistent with how the property type is
+        decided from a JSON-LD context, where a term without `@type`
+        is an annotation property.
 
         Arguments:
             profile: Profile used for expanding prefixes in `range`.
         """
         if self.propertyType:
             return self.propertyType
-        if self.unit is not None:
+        if self.unit is not None or self.iri or self.inverse:
             return "object"
+        if not self.range:
+            return "annotation"
         return "data" if self.has_datatype_range(profile) else "object"
 
     def has_datatype_range(self, profile: "Optional[Profile]" = None) -> bool:
-        """Return whether `range` is a language tag or a known datatype.
+        """Return whether `range` is a language tag, `rdfs:Literal` or a
+        recognised datatype.
 
-        Known datatypes are datatypes in the XSD namespace,
-        `rdfs:Literal` and the `rdf:` datatypes `rdf:langString`,
-        `rdf:HTML`, `rdf:JSON` and `rdf:XMLLiteral`.  Other datatypes
+        The recognised datatypes are the same as for JSON-LD contexts,
+        see `tripper.datadoc.context.is_datatype()`.  Other datatypes
         cannot be recognised without an ontology lookup.
         """
         if not self.range:
@@ -219,7 +220,7 @@ class Keyword:
         if self.range.startswith("@"):
             return True
         rng = _expand(self.range, profile)
-        return rng.startswith(str(XSD)) or rng in RDF_DATATYPES
+        return rng == str(RDFS.Literal) or is_datatype(rng)
 
     def value_kind(self, profile: "Optional[Profile]" = None) -> str:
         """Return what the values of this header are.
@@ -231,6 +232,9 @@ class Keyword:
             - "lang": a literal with a language tag
             - "literal": a (typed) literal
             - "quantity": a numerical value with a unit
+
+            Values of annotation properties are literals if there is no
+            `range` or `iri` template, otherwise IRIs.
         """
         if self.keyword in PREDEFINED_KEYWORDS:
             return "iri"
@@ -240,7 +244,11 @@ class Keyword:
             return "lang"
         if self.has_datatype_range(profile):
             return "literal"
-        if self.get_property_type(profile) == "data":
+        ptype = self.get_property_type(profile)
+        if ptype == "data":
+            return "literal"
+        if ptype == "annotation" and not self.range and not self.iri:
+            # Like a JSON-LD term without @type
             return "literal"
         return "iri"
 
@@ -658,6 +666,26 @@ class Profile:
             warnings.warn(
                 "lookup of vocabularies and ontologies is not implemented "
                 "yet. The `lookup` key in profile_metadata is ignored.",
+                ProfileWarning,
+            )
+        unspecified = [
+            name
+            for name, hdr in self.keywords.items()
+            if name not in PREDEFINED_KEYWORDS
+            and hdr.mapsTo
+            and not hdr.propertyType
+            and not hdr.range
+            and hdr.unit is None
+            and not hdr.iri
+            and not hdr.inverse
+        ]
+        if unspecified:
+            warnings.warn(
+                "keywords without `propertyType` and `range` are taken as "
+                "annotation properties with literal values: "
+                + ", ".join(unspecified)
+                + ". Give `propertyType` or `range` to make the property "
+                "type explicit.",
                 ProfileWarning,
             )
 
