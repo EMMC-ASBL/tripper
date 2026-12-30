@@ -1200,15 +1200,16 @@ def test_cli_relations(capsys):
         datasets = Path(tmpdir) / "datasets.csv"
         measurements.write_text(MEASUREMENTS_CSV, encoding="utf-8")
         datasets.write_text(DATASETS_CSV, encoding="utf-8")
-        args = ["profile", "validate", "--no-units", str(PROFILE)]
-        assert main(args + [str(measurements), str(datasets)]) == 1
+        # Options before the positional arguments, since Python 3.11
+        # cannot parse positional arguments with nargs="*" after options
+        args = ["profile", "validate", "--no-units"]
+        tables = [str(PROFILE), str(measurements), str(datasets)]
+        assert main(args + tables) == 1
         out = capsys.readouterr().out
         assert "Relations: error: header 'hasOutput'" in out
 
         # Without nodes, the relations are not checked
-        assert (
-            main(args + ["--no-node", str(measurements), str(datasets)]) == 0
-        )
+        assert main(args + ["--no-node"] + tables) == 0
         assert "Relations" not in capsys.readouterr().out
 
 
