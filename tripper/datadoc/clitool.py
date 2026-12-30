@@ -207,10 +207,22 @@ def subcommand_profile_doc(ts, args):
 
 
 def subcommand_profile_template(ts, args):
-    """Subcommand for generating an Excel template."""
-    from tripper.datadoc.generate import generate_template
+    """Subcommand for generating Excel or CSV templates."""
+    from tripper.datadoc.generate import (
+        generate_csv_template,
+        generate_template,
+    )
 
     profile = _load_profile(ts, args.profile)
+    if args.csv:
+        if args.field or args.include_profile:
+            raise ValueError(
+                "--field and --include-profile cannot be used with --csv"
+            )
+        generate_csv_template(
+            profile, args.output, headers=args.header, nodes=args.node
+        )
+        return
     generate_template(
         profile,
         args.output,
@@ -538,8 +550,8 @@ def maincommand(argv=None):
     p = profile_subparsers.add_parser(
         "template",
         help=(
-            "Generate an Excel template for documentation tables.  With a "
-            "structure, one sheet per node."
+            "Generate Excel or CSV templates for documentation tables.  "
+            "With a structure, one sheet or CSV file per node."
         ),
     )
     p.set_defaults(func=subcommand_profile_template)
@@ -549,7 +561,16 @@ def maincommand(argv=None):
         "-o",
         required=True,
         metavar="FILENAME",
-        help="Output file.",
+        help="Output file.  With --csv, the output directory.",
+    )
+    p.add_argument(
+        "--csv",
+        action="store_true",
+        help=(
+            "Generate CSV templates instead of an Excel template.  They "
+            "are written to the output directory, one file per node "
+            "(`<node>.csv`), or `data.csv` without a structure."
+        ),
     )
     p.add_argument(
         "--header",

@@ -445,7 +445,7 @@ It has the following sub-commands:
 |---|---|
 | `validate PROFILE [TABLE ...]` | Validate a profile, including its units, and optionally CSV or Excel documentation tables against it. All problems are listed and the exit status is non-zero if there are errors. `--no-units` skips the unit check, which requires loading EMMO. If the profile has a structure, each table is checked against the node with the same label as the file stem (CSV) or sheet name (Excel), or the node given with `--node` (`--no-node` turns this off), and the relations between the tables are checked. For Excel files without `--sheet`, all sheets named after a node are validated. |
 | `doc PROFILE` | Generate Markdown (`--markdown`) and HTML (`--html`) documentation. The files are named after the profile by default. `--no-html` only generates Markdown. |
-| `template PROFILE -o FILE` | Generate an Excel template for documentation tables. `--header` selects the columns, `--field` the fields shown in the header comments and `--include-profile` adds the profile sheets. If the profile has a structure, there is one sheet per node label. `--node` selects the nodes. |
+| `template PROFILE -o FILE` | Generate an Excel template for documentation tables. `--header` selects the columns, `--field` the fields shown in the header comments and `--include-profile` adds the profile sheets. If the profile has a structure, there is one sheet per node label. `--node` selects the nodes. With `--csv`, `FILE` is a directory and there is one CSV file per node label (or `data.csv` without a structure). |
 | `shacl PROFILE` | Generate SHACL shapes. `--target-class` gives the class of the documented resources. With a structure, `--shared-classes` requires relations to shared resources to have the class of the shared node. |
 | `context PROFILE` | Generate a JSON-LD context. |
 | `r2rml PROFILE --table TABLE` | Generate an R2RML mapping for a SQL table. `--column HEADER=COLUMN` gives column names that differ from the headers. |
@@ -460,6 +460,7 @@ Run `datadoc profile <sub-command> --help` for all options.
     datadoc profile validate wooden_box.xlsx boxes.csv
     datadoc profile doc wooden_box.xlsx --markdown docs/wooden_box.md --html docs/wooden_box.html
     datadoc profile template wooden_box.xlsx -o boxes.xlsx --include-profile
+    datadoc profile template wooden_box.xlsx -o templates --csv
     datadoc profile shacl wooden_box.xlsx --target-class onto:WoodenItem -o shapes.ttl
     ```
 

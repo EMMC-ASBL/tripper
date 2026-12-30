@@ -23,6 +23,7 @@ from tripper.datadoc import store
 from tripper.datadoc.errors import ProfileWarning
 from tripper.datadoc.generate import (
     generate_context,
+    generate_csv_template,
     generate_html,
     generate_markdown,
     generate_r2rml,
@@ -222,6 +223,34 @@ def test_template_options(tmp_path):
 
     with pytest.raises(ValueError, match="unknown fields: xxx"):
         generate_template(profile, fields=["xxx"])
+
+
+def test_generate_csv_template():
+    """CSV template for a profile without structure."""
+    profile = Profile(
+        [
+            {"keyword": "title", "mapsTo": "ex:title", "range": "@en"},
+            {
+                "keyword": "keyword",
+                "mapsTo": "ex:keyword",
+                "range": "@en",
+                "sep": ";",
+            },
+        ],
+        prefixes={"ex": "http://example.com/"},
+    )
+
+    # All keywords, with `@id` first
+    assert generate_csv_template(profile) == {"data": "@id,title,keyword\n"}
+
+    # Selected headers, name and delimiter
+    templates = generate_csv_template(
+        profile, headers=["keyword[sep=|]"], name="boxes", delimiter=";"
+    )
+    assert templates == {"boxes": "@id;keyword[sep=|]\n"}
+
+    with pytest.raises(ValueError, match="profile has no structure"):
+        generate_csv_template(profile, nodes=["boxes"])
 
 
 def test_template_include_profile(profile, tmp_path):

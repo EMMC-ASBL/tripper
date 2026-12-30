@@ -253,10 +253,14 @@ The Markdown documentation links to it, if it is generated at the same time.
 
 
 ### Documentation templates
-The templates are empty documentation tables with one column per keyword.
+The templates are empty documentation tables with one column per keyword, either as an Excel workbook ([generate_template()]) or as CSV files ([generate_csv_template()], `--csv`).
 If the profile has a [structure](#structure), there is one table per node label (blank nodes and shared resources excluded), with the properties of the node as columns.
 Properties of blank nodes are included as nested headers, e.g. `distribution.downloadURL`.
 The nodes may be selected with the `nodes` argument (`--node`).
+
+For CSV, there is one file per node, `<node label>.csv`, with a header row only.
+The file stem tells [TableDoc] and `datadoc profile validate` which node a filled-in table documents.
+Without a structure, the file is `data.csv`.
 
 For Excel, mandatory columns are highlighted in bold with a red background and recommended columns with a yellow background.
 Columns with `choices` get a dropdown.
@@ -385,3 +389,6 @@ Colour codes used in the graphical representation of structures.
 [recognised datatype]: classdoc.md#recognised-datatypes
 [rules for JSON-LD contexts]: classdoc.md#property-type-from-context
 [create an issue]: https://github.com/EMMC-ASBL/tripper/issues
+[generate_template()]: ../api_reference/datadoc/generate/excel.md#tripper.datadoc.generate.excel.generate_template
+[generate_csv_template()]: ../api_reference/datadoc/generate/csv.md#tripper.datadoc.generate.csv.generate_csv_template
+[TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc

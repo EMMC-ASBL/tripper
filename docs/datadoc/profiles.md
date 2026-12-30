@@ -129,6 +129,7 @@ In the graph representation the *conformance* is specified as follows:
   Relations to shared resources only require an IRI by default, since their types may not be in the validated data.
   If several node labels have the same class (e.g. both input and output substances), they cannot all target the class with `sh:targetClass`, and must instead be targeted via their relations (`sh:targetObjectsOf`).
 - **Documentation templates**: One template table per node label (blank nodes and shared resources excluded), named by the node label and with the keywords of that node as headers.
+  It is an Excel sheet or a CSV file `<node label>.csv`.
   Blank nodes are included as [nested headers][nested headers] in the table of the node referring to them, e.g. `distribution.downloadURL` in the *datasets* table.
 - **Documentation**: The structure is shown as a Mermaid diagram.
 
@@ -307,6 +308,7 @@ They are also available with the `datadoc profile` command (see [datadoc]).
 | [generate_markdown()] | `datadoc profile doc`      | Markdown documentation                       |
 | [generate_html()]     | `datadoc profile doc`      | Standalone HTML page                         |
 | [generate_template()] | `datadoc profile template` | Excel templates for documentation tables     |
+| [generate_csv_template()] | `datadoc profile template --csv` | CSV templates for documentation tables |
 | [generate_shacl()]    | `datadoc profile shacl`    | SHACL shapes                                 |
 | [generate_context()]  | `datadoc profile context`  | JSON-LD context                              |
 | [generate_r2rml()]    | `datadoc profile r2rml`    | R2RML mapping                                |
@@ -327,6 +329,7 @@ Publishing profiles
 [colour codes]: profile-reference.md#colour-codes
 [datadoc]: ../tools/datadoc.md
 [documentation table]: documentation-tables.md
+[generate_csv_template()]: ../api_reference/datadoc/generate/csv.md#tripper.datadoc.generate.csv.generate_csv_template
 [generate_context()]: ../api_reference/datadoc/generate/context.md#tripper.datadoc.generate.context.generate_context
 [generate_html()]: ../api_reference/datadoc/generate/html.md#tripper.datadoc.generate.html.generate_html
 [generate_markdown()]: ../api_reference/datadoc/generate/markdown.md#tripper.datadoc.generate.markdown.generate_markdown

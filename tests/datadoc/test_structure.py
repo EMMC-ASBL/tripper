@@ -532,6 +532,30 @@ def test_template_selected_nodes():
         generate_template(profile, nodes=["_:distribution"])
 
 
+def test_generate_csv_template():
+    """One CSV template per node, named after the node label."""
+    from tripper.datadoc.generate import generate_csv_template
+
+    profile = load_profile()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        templates = generate_csv_template(profile, Path(tmpdir) / "templates")
+        files = sorted(p.name for p in (Path(tmpdir) / "templates").iterdir())
+
+    # One file per node that is documented in its own table
+    assert list(templates) == ["measurements", "datasets", "Techniques"]
+    assert files == ["Techniques.csv", "datasets.csv", "measurements.csv"]
+
+    # The headers are the properties of the node
+    assert templates["datasets"] == (
+        "@id,title,releaseDate,distribution.downloadURL,"
+        "distribution.accessURL,distribution.mediaType\n"
+    )
+
+    # Selected nodes
+    templates = generate_csv_template(profile, nodes=["Techniques"])
+    assert list(templates) == ["Techniques"]
+
+
 def test_shacl_per_node():
     """Each documented node label gives a node shape."""
     pytest.importorskip("rdflib")

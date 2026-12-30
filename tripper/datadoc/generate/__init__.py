@@ -9,6 +9,8 @@ Each module generates one kind of output from a
   all fields in one wide table
 - [`excel`][tripper.datadoc.generate.excel]: an Excel template for
   documentation tables
+- [`csv`][tripper.datadoc.generate.csv]: CSV templates for
+  documentation tables
 - [`shacl`][tripper.datadoc.generate.shacl]: SHACL shapes for validating
   the generated RDF
 - [`context`][tripper.datadoc.generate.context]: a JSON-LD context for
@@ -19,6 +21,7 @@ Each module generates one kind of output from a
 """
 
 from tripper.datadoc.generate.context import generate_context
+from tripper.datadoc.generate.csv import generate_csv_template
 from tripper.datadoc.generate.excel import generate_template
 from tripper.datadoc.generate.html import generate_html
 from tripper.datadoc.generate.markdown import generate_markdown
@@ -27,6 +30,7 @@ from tripper.datadoc.generate.shacl import generate_shacl
 
 __all__ = (
     "generate_context",
+    "generate_csv_template",
     "generate_html",
     "generate_markdown",
     "generate_r2rml",

@@ -14,7 +14,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tripper.datadoc.generate._utils import ALL_FIELDS, field_text
+from tripper.datadoc.generate._utils import (
+    ALL_FIELDS,
+    field_text,
+    template_tables,
+)
 
 if TYPE_CHECKING:  # pragma: no cover
     from collections.abc import Sequence
@@ -85,29 +89,7 @@ def generate_template(
     if unknown:
         raise ValueError(f"unknown fields: {', '.join(sorted(unknown))}")
 
-    structure = profile.structure
-    if nodes is not None and headers is not None:
-        raise ValueError("`headers` and `nodes` cannot both be given")
-    if nodes is not None and structure is None:
-        raise ValueError("`nodes` given, but the profile has no structure")
-    if nodes is None and headers is None and structure is not None:
-        nodes = structure.template_nodes()
-
-    if nodes:
-        assert structure is not None  # noqa: S101
-        sheets = []
-        for label in nodes:
-            node = structure.node(label)
-            if node.is_bnode:
-                raise ValueError(
-                    f"node '{label}' is a blank node.  Blank nodes are "
-                    "included as nested headers in the tables of the "
-                    "nodes referring to them"
-                )
-            sheets.append((label, structure.headers(label)))
-    else:
-        names = list(headers) if headers else list(profile.keywords)
-        sheets = [(sheet, dict.fromkeys(names, ""))]
+    sheets = template_tables(profile, headers, nodes, sheet)
 
     wb = Workbook()
     wb.remove(wb.active)
@@ -143,7 +125,8 @@ def _add_sheet(
         title: Name of the sheet.
         profile: The profile.
         conformances: Dict mapping the headers to their conformance.  An
-            empty string means the conformance of the keyword.
+            empty string means the conformance of the keyword.  `@id`
+            is expected to be included.
         fields: The fields shown in the cell comments of the headers.
         rows: Number of rows that the dropdowns apply to.
         choices: Dict mapping headers to dropdown formulas for choices
@@ -155,8 +138,6 @@ def _add_sheet(
     from openpyxl.worksheet.datavalidation import DataValidation
 
     names = list(conformances)
-    if "@id" not in [n.split("[", 1)[0] for n in names]:
-        names.insert(0, "@id")
 
     ws = wb.create_sheet(title)
     ws.freeze_panes = "A2"
