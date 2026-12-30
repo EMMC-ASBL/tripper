@@ -125,7 +125,6 @@ In the graph representation the *conformance* is specified as follows:
 - **Validation**: Each documentation table is checked against the node with the same node label (see [Validation](#validation)).
   Its resources get the class given by the `a` row and must have the expected properties.
   The related resources must be documented in the tables of the related nodes, or be of the expected class.
-  The latter is checked by the SHACL shapes.
 - **SHACL**: Each node label gives a node shape, and each relation a property shape with `sh:class` (and `sh:node` for blank nodes).
   If several node labels have the same class (e.g. both input and output substances), they cannot all target the class with `sh:targetClass`, and must instead be targeted via their relations (`sh:targetObjectsOf`).
 - **Documentation templates**: One template table per node label (blank nodes and shared resources excluded), named by the node label and with the keywords of that node as headers.
@@ -279,12 +278,21 @@ On the command line, the exit status is non-zero if there are errors.
 
 With a [structure](#structure), each documentation table is also checked against the node with the same [node label][t-node-label] as the file stem (CSV) or the sheet name (Excel).
 The node may also be given explicitly, with the `node` argument of [TableDoc] and [Profile.table_to_dicts()] or `--node` on the command line.
-Then
+Use `node=False` (`--no-node`) to not check a table against a node.
+When a table is checked against a node,
 
 - the conformance of the properties in the structure overrides the `conformance` field of the keywords (but not bracket options),
-- headers that are not properties of the node give warnings,
-- missing values for mandatory (recommended) properties of blank nodes give errors (warnings), if the blank node has a value, and
-- the class of the node (and of blank nodes) is added to the `@type` of the documented resources.
+- missing values for mandatory (recommended) properties of blank nodes give errors (warnings), if the blank node has a value,
+- the class of the node (and of blank nodes) is added to the `@type` of the documented resources, and
+- the resources of a class node are documented as classes, i.e. `owl:Class` is added to their `@type` and the parent class of the node to their `rdfs:subClassOf`.
+
+Headers that are not properties of the node are accepted.
+
+The relations between the tables are checked with [Profile.check_relations()].
+The resources related to another node must be documented in the table of that node (the `@id` of a row), or be of the class of the node in a given triplestore.
+Relations to shared resources are not checked, since they are documented elsewhere.
+`datadoc profile validate PROFILE TABLE...` checks the relations between the given tables.
+For Excel files without `--sheet`, all sheets named after a node are validated, e.g. a filled-in template generated with `datadoc profile template`.
 
 
 Generating artifacts
@@ -336,6 +344,7 @@ Publishing profiles
 [profile Python tutorial]: ../profile-python-tutorial.md
 [profile reference]: profile-reference.md
 [profile tutorial]: ../profile-tutorial.md
+[Profile.check_relations()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.check_relations
 [Profile.get_context()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_context
 [Profile.get_restrictions()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.get_restrictions
 [Profile.load()]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Profile.load

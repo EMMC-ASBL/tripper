@@ -365,7 +365,7 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
         profile: "Optional[Union[Profile, str, Path]]" = None,
-        node: "Optional[str]" = None,
+        node: "Optional[Union[str, bool]]" = None,
     ) -> "TableDoc":
         """Create new TableDoc instance from a tablestack Table.
 
@@ -389,7 +389,8 @@ class TableDoc:
                 `profile` argument of TableDoc.
             node: Label of the structure node that the table documents.
                 Defaults to the name of `table`, if it is a node label in
-                the structure of the profile.
+                the structure of the profile.  Use False to not check the
+                table against a node.
 
         Returns:
             New TableDoc instance.
@@ -410,7 +411,7 @@ class TableDoc:
             redefine=redefine,
             baseiri=baseiri,
             profile=profile,
-            node=node,
+            node=node if isinstance(node, str) else None,
         )
         structure = td.profile.structure if td.profile else None
         if (
@@ -466,7 +467,7 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
         profile: "Optional[Union[Profile, str, Path]]" = None,
-        node: "Optional[str]" = None,
+        node: "Optional[Union[str, bool]]" = None,
         **kwargs,
     ) -> "TableDoc":
         """Parse a CSV file.
@@ -509,7 +510,8 @@ class TableDoc:
                 `profile` argument of TableDoc.
             node: Label of the structure node that the table documents.
                 Defaults to the file stem, if it is a node label in the
-                structure of the profile.
+                structure of the profile.  Use False to not check the
+                table against a node.
             kwargs: Additional keyword arguments overriding individual
                 formatting parameters.  For more details, see
                 [Dialects and Formatting Parameters].
@@ -602,7 +604,7 @@ class TableDoc:
         redefine: str = "raise",
         baseiri: "Optional[str]" = None,
         profile: "Optional[Union[Profile, str, Path]]" = None,
-        node: "Optional[str]" = None,
+        node: "Optional[Union[str, bool]]" = None,
     ) -> "TableDoc":
         """Parse an Excel file.
 
@@ -645,7 +647,8 @@ class TableDoc:
                 `profile` argument of TableDoc.
             node: Label of the structure node that the table documents.
                 Defaults to the sheet name, if it is a node label in the
-                structure of the profile.
+                structure of the profile.  Use False to not check the
+                table against a node.
 
         Returns:
             New TableDoc instance.

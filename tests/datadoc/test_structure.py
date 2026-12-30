@@ -11,7 +11,11 @@ pytest.importorskip("pyld")  # needed by tripper.datadoc
 
 from dataset_paths import indir, rootdir
 
-from tripper.datadoc.errors import ProfileError
+from tripper.datadoc.errors import (
+    ProfileError,
+    ProfileWarning,
+    ValidationError,
+)
 from tripper.datadoc.profile import Profile, ValidationReport
 from tripper.datadoc.structure import Statement, Structure
 
@@ -27,10 +31,33 @@ def load_profile():
     return Profile.load(PROFILE, units=False)
 
 
-def profile_with(statements):
+#: Keywords added to the measurement profile by `profile_with()`
+EXTRA_KEYWORDS = [
+    {
+        "keyword": "comment",
+        "mapsTo": "rdfs:comment",
+        "propertyType": "annotation",
+    },
+    {"keyword": "related", "propertyType": "object"},  # no mapsTo
+    {"keyword": "label", "propertyType": "annotation"},  # no mapsTo
+    {
+        "keyword": "seeAlso",
+        "mapsTo": "rdfs:seeAlso",
+        "propertyType": "annotation",
+    },
+    {
+        "keyword": "inputOf",
+        "mapsTo": "emmo:EMMO_36e69413_8c59_4799_946c_10b05d266e22",
+        "inverse": True,
+    },
+]
+
+
+def profile_with(statements, keywords=()):
     """Return the keywords and prefixes of the measurement profile with
-    the given structure statements."""
+    the given structure statements and additional keywords."""
     d = json.loads(PROFILE.read_text(encoding="utf-8"))
+    d["keywords"].extend(keywords)
     d["structure"] = statements
     return Profile.from_dict(d, units=False)
 
@@ -419,8 +446,8 @@ def test_table_bracket_options():
     assert not report.issues
 
 
-def test_table_unexpected_header():
-    """Headers that are not properties of the node give warnings."""
+def test_table_extra_header():
+    """Headers that are not properties of the node are accepted."""
     profile = load_profile()
     report = ValidationReport()
     profile.table_to_dicts(
@@ -429,10 +456,7 @@ def test_table_unexpected_header():
         report=report,
         node="measurements",
     )
-    assert [str(issue) for issue in report.issues] == [
-        "warning: header 'title': header is not a property of node "
-        "'measurements'"
-    ]
+    assert not report.issues
 
 
 def test_table_unknown_node():
@@ -521,7 +545,11 @@ def test_shacl_per_node():
     g = rdflib.Graph().parse(data=ttl, format="turtle")
     shapes = set(g.subjects(rdflib.RDF.type, sh.NodeShape))
     named = {str(s) for s in shapes if isinstance(s, rdflib.URIRef)}
-    assert named == {f"{base}measurementsShape", f"{base}datasetsShape"}
+    assert named == {
+        f"{base}measurementsShape",
+        f"{base}datasetsShape",
+        f"{base}TechniquesShape",
+    }
     datasets = rdflib.URIRef(f"{base}datasetsShape")
     assert g.value(datasets, sh.targetClass) == rdflib.URIRef(f"{EMMO}Dataset")
 
@@ -620,3 +648,605 @@ def test_cli_validate_node():
         assert main(args) == 0
         # Checked against another node, the table has errors
         assert main(args + ["--node", "measurements"]) == 1
+
+
+def test_structure_basics():
+    """Representation, length and lookup of nodes."""
+    structure = Structure.from_rows(
+        [
+            ["subject", "predicate", "object", "options"],
+            ["datasets", "a", "emmo:Dataset", ""],
+            [None, None, None, None],  # empty rows are skipped
+            ["datasets", "title", "", ""],
+        ]
+    )
+    assert repr(structure) == "<Structure with 1 nodes and 2 statements>"
+    assert len(structure) == 2
+    assert structure.node("datasets").type == "emmo:Dataset"
+    with pytest.raises(KeyError, match="no node 'samples'"):
+        structure.node("samples")
+
+
+def test_more_parse_errors():
+    """Statements that are not dicts, invalid options and values."""
+    with pytest.raises(ProfileError) as excinfo:
+        Structure(
+            [
+                "datasets a emmo:Dataset",
+                {"subject": "s", "predicate": "p", "options": "shared"},
+                {
+                    "subject": "s",
+                    "predicate": "a",
+                    "object": "ex:S",
+                    "shared": "true",
+                    "options": "shared=true",
+                },
+                {"subject": "s"},
+                {"subject": "t", "predicate": "a", "shared": "maybe"},
+            ]
+        )
+    msg = str(excinfo.value)
+    assert (
+        "structure row 2: expected a dict, got 'datasets a emmo:Dataset'"
+        in msg
+    )
+    assert (
+        "structure row 3: invalid option 'shared'.  Expected key=value" in msg
+    )
+    assert "structure row 4: option 'shared' given twice" in msg
+    assert "structure row 5: missing predicate" in msg
+    assert "structure row 6: `shared`: " in msg
+
+
+def test_check_statements():
+    """Invalid labels, missing objects and predicates that cannot be
+    used."""
+    msg = structure_errors(
+        [
+            {"subject": "1x", "predicate": "a", "object": "ex:X"},
+            {"subject": "datasets", "predicate": "a"},
+            {"subject": "_:b", "predicate": "subClassOf", "object": "ex:B"},
+            {"subject": "_:b", "predicate": "@type"},
+            {
+                "subject": "Techniques",
+                "predicate": "subClassOf",
+                "object": "ex:T",
+            },
+            {
+                "subject": "Techniques",
+                "predicate": "elucidation",
+                "object": "_:b",
+            },
+        ]
+    )
+    assert "row 2: invalid node label '1x'" in msg
+    assert "row 3: missing object of `a`" in msg
+    assert "row 4: a blank node cannot be a class" in msg
+    assert "row 5: '@type' cannot be used as predicate.  Use `a`" in msg
+    assert (
+        "row 7: 'elucidation' is an annotation property and cannot have an "
+        "object"
+    ) in msg
+
+
+def test_mermaid_quoting():
+    """Labels with special characters are quoted in Mermaid."""
+    structure = Structure(
+        [{"subject": "a1", "predicate": "a", "object": 'ex:A("B")'}]
+    )
+    assert '  a1["ex:A(#quot;B#quot;)"]\n' in structure.mermaid(config=False)
+
+
+# ----------------------------------------------------------------------
+# Structure argument of Profile
+# ----------------------------------------------------------------------
+def test_profile_structure_argument():
+    """The structure may be given as a Structure object."""
+    structure = Structure(
+        [{"subject": "datasets", "predicate": "a", "object": "emmo:Dataset"}]
+    )
+    d = json.loads(PROFILE.read_text(encoding="utf-8"))
+    profile = Profile(
+        d["keywords"], d["prefixes"], structure=structure, units=False
+    )
+    assert profile.structure is structure
+
+    # A string is not a list of statements
+    with pytest.raises(ProfileError, match="expected a list of statements"):
+        Profile(d["keywords"], d["prefixes"], structure="x", units=False)
+
+
+# ----------------------------------------------------------------------
+# Class nodes and node selection
+# ----------------------------------------------------------------------
+def test_table_class_node():
+    """Rows of a class node are classes with the parent class of the node
+    as superclass."""
+    profile = load_profile()
+    report = ValidationReport()
+    dicts = profile.table_to_dicts(
+        ["@id", "@type[sep=;]", "elucidation"],
+        [
+            ["kb:XRD", "", "X-ray diffraction."],
+            ["kb:SEM", "kb:Microscopy;owl:Class", "Scanning microscopy."],
+            ["kb:TEM", "kb:Microscopy", "Transmission microscopy."],
+            ["kb:AFM", "kb:Microscopy;kb:Probe", "Atomic force microscopy."],
+        ],
+        report=report,
+        node="Techniques",
+    )
+    assert report.ok
+    owl_class = "http://www.w3.org/2002/07/owl#Class"
+    parent = (
+        "https://w3id.org/emmo/domain/characterisation-methodology/"
+        "chameo#CharacterisationTechnique"
+    )
+    subclassof = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
+    assert dicts[0] == {
+        "@id": f"{KB}XRD",
+        "elucidation": "X-ray diffraction.",
+        "@type": owl_class,
+        subclassof: {"@id": parent},
+    }
+    # Existing types are kept
+    assert dicts[1]["@type"] == [f"{KB}Microscopy", owl_class]
+    assert dicts[2]["@type"] == [f"{KB}Microscopy", owl_class]
+    assert dicts[3]["@type"] == [f"{KB}Microscopy", f"{KB}Probe", owl_class]
+
+
+def test_table_node_without_structure():
+    """A node cannot be given if the profile has no structure."""
+    profile = Profile(
+        [{"keyword": "title", "mapsTo": "ex:title", "range": "@en"}],
+        prefixes={"ex": "http://example.com/"},
+    )
+    with pytest.raises(ValueError, match="the profile has no structure"):
+        profile.table_to_dicts(["@id"], [["ex:x"]], node="datasets")
+    with pytest.raises(ValueError, match="the profile has no structure"):
+        profile.check_relations({"datasets": []})
+
+
+def test_tabledoc_no_node():
+    """node=False turns off the inference of the node."""
+    pytest.importorskip("tablestack")
+    from tripper.datadoc import TableDoc
+
+    profile = load_profile()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        path = Path(tmpdir) / "datasets.csv"
+        path.write_text("@id,title\nkb:d1,D1\n", encoding="utf-8")
+        td = TableDoc.parse_csv(path, profile=profile, node=False)
+    assert td.node is None
+
+
+# ----------------------------------------------------------------------
+# Relations between tables
+# ----------------------------------------------------------------------
+def measurement_tables(outputs="kb:d1"):
+    """Return the JSON-LD dicts of a measurements and a datasets table.
+    The warnings for missing recommended values are ignored."""
+    profile = load_profile()
+    report = ValidationReport()
+    measurements = profile.table_to_dicts(
+        ["@id", "date", "hasInput", "hasOutput"],
+        [["kb:m1", "2020-01-01", "kb:s1", outputs]],
+        node="measurements",
+        report=report,
+    )
+    datasets = profile.table_to_dicts(
+        [
+            "@id",
+            "title",
+            "releaseDate",
+            "distribution.downloadURL",
+            "distribution.mediaType",
+        ],
+        [["kb:d1", "D1", "2020-01-01", "http://example.com/d1", "text/csv"]],
+        node="datasets",
+        report=report,
+    )
+    assert report.ok
+    return {"measurements": measurements, "datasets": datasets}
+
+
+def test_relations_documented():
+    """Related resources documented in the related tables are accepted.
+    Relations to shared resources (substances) are not checked."""
+    profile = load_profile()
+    report = ValidationReport()
+    profile.check_relations(measurement_tables(), report=report)
+    assert not report.issues
+
+
+def test_relations_not_documented():
+    """Related resources that are not documented are errors."""
+    profile = load_profile()
+    tables = measurement_tables(outputs="kb:d1;kb:d2")
+    report = ValidationReport()
+    profile.check_relations(tables, report=report)
+    assert [str(issue) for issue in report.issues] == [
+        "error: header 'hasOutput': in table 'measurements': the value is "
+        "not documented in the table of node 'datasets' (value: "
+        f"'{KB}d2')"
+    ]
+    # Without a report, the errors are raised
+    with pytest.raises(ValidationError, match="not documented"):
+        profile.check_relations(tables)
+
+
+def test_relations_triplestore():
+    """Resources of the expected class in the triplestore are accepted."""
+    pytest.importorskip("rdflib")
+    from tripper import RDF, Triplestore
+
+    profile = load_profile()
+    ts = Triplestore("rdflib")
+    ts.add_triples([(f"{KB}d2", RDF.type, f"{EMMO}Dataset")])
+    tables = measurement_tables(outputs="kb:d2;kb:d3")
+    report = ValidationReport()
+    profile.check_relations(tables, ts=ts, report=report)
+    assert [issue.value for issue in report.issues] == [f"{KB}d3"]
+    assert "not of the expected class in the triplestore" in str(
+        report.issues[0]
+    )
+
+    # Without the datasets table, only the triplestore is used
+    del tables["datasets"]
+    report = ValidationReport()
+    profile.check_relations(tables, ts=ts, report=report)
+    assert [issue.value for issue in report.issues] == [f"{KB}d3"]
+
+    # Without the datasets table and triplestore, nothing is checked
+    report = ValidationReport()
+    profile.check_relations(tables, report=report)
+    assert not report.issues
+
+
+def test_relations_same_keyword():
+    """A resource related with a keyword used for several nodes may be
+    documented in any of their tables.  Relations through blank nodes
+    are also checked."""
+    profile = profile_with(
+        [
+            {
+                "subject": "measurements",
+                "predicate": "a",
+                "object": "emmo:Measurement",
+            },
+            {
+                "subject": "measurements",
+                "predicate": "hasInput",
+                "object": "samples",
+            },
+            {
+                "subject": "measurements",
+                "predicate": "hasInput",
+                "object": "instruments",
+            },
+            {
+                "subject": "measurements",
+                "predicate": "hasOutput",
+                "object": "_:out",
+            },
+            {"subject": "_:out", "predicate": "hasInput", "object": "samples"},
+            {"subject": "samples", "predicate": "a", "object": "emmo:Sample"},
+            {
+                "subject": "instruments",
+                "predicate": "a",
+                "object": "emmo:Instrument",
+            },
+        ]
+    )
+    tables = {
+        "measurements": [
+            {
+                "@id": f"{KB}m1",
+                "hasInput": [f"{KB}s1", f"{KB}i1", f"{KB}x"],
+                "hasOutput": {"hasInput": {"@id": f"{KB}y"}},
+            }
+        ],
+        "samples": [{"@id": f"{KB}s1"}],
+        "instruments": [{"@id": f"{KB}i1"}],
+    }
+    report = ValidationReport()
+    profile.check_relations(tables, report=report)
+    messages = [str(issue) for issue in report.issues]
+    assert messages == [
+        "error: header 'hasInput': in table 'measurements': the value is "
+        "not documented in the table of node 'samples' or 'instruments' "
+        f"(value: '{KB}x')",
+        "error: header 'hasInput': in table 'measurements': the value is "
+        f"not documented in the table of node 'samples' (value: '{KB}y')",
+    ]
+
+
+def test_relations_unknown_node():
+    """Tables must be given for node labels."""
+    profile = load_profile()
+    with pytest.raises(ValueError, match="no node 'samples'"):
+        profile.check_relations({"samples": []})
+
+
+# ----------------------------------------------------------------------
+# More generated artifacts
+# ----------------------------------------------------------------------
+def test_template_errors():
+    """Invalid combinations of arguments for templates."""
+    from tripper.datadoc.generate import generate_template
+
+    profile = load_profile()
+    with pytest.raises(ValueError, match="cannot both be given"):
+        generate_template(profile, headers=["title"], nodes=["datasets"])
+    profile = Profile(
+        [{"keyword": "title", "mapsTo": "ex:title", "range": "@en"}],
+        prefixes={"ex": "http://example.com/"},
+    )
+    with pytest.raises(ValueError, match="the profile has no structure"):
+        generate_template(profile, nodes=["datasets"])
+
+
+def test_template_shared_choices_sheet():
+    """Several headers with long choices share the hidden choices sheet."""
+    from tripper.datadoc.generate import generate_template
+
+    choices = [f"value number {i}" for i in range(30)]
+    profile = Profile(
+        [
+            {
+                "keyword": "a",
+                "mapsTo": "ex:a",
+                "range": "xsd:string",
+                "choices": choices,
+            },
+            {
+                "keyword": "b",
+                "mapsTo": "ex:b",
+                "range": "xsd:string",
+                "choices": choices,
+            },
+        ],
+        prefixes={"ex": "http://example.com/"},
+    )
+    wb = generate_template(profile)
+    assert [c.value for c in wb["choices"][1]] == ["a", "b"]
+
+
+def test_shacl_class_node():
+    """Class nodes get node shapes for their annotation properties."""
+    pyshacl = pytest.importorskip("pyshacl")
+    import rdflib
+
+    from tripper.datadoc.generate import generate_shacl
+
+    profile = profile_with(
+        [
+            {
+                "subject": "Techniques",
+                "predicate": "subClassOf",
+                "object": "chameo:CharacterisationTechnique",
+            },
+            {"subject": "Techniques", "predicate": "elucidation"},
+            {
+                "subject": "Techniques",
+                "predicate": "comment",
+                "conformance": "recommended",
+            },
+            {
+                "subject": "Techniques",
+                "predicate": "seeAlso",
+                "conformance": "optional",
+            },
+            # Data properties of classes are restrictions, and not checked
+            {"subject": "Techniques", "predicate": "date"},
+            # Without mapsTo, nothing can be checked
+            {"subject": "Techniques", "predicate": "label"},
+        ],
+        keywords=EXTRA_KEYWORDS,
+    )
+    shapes = generate_shacl(profile).serialize(format="turtle")
+    chameo = "https://w3id.org/emmo/domain/characterisation-methodology/"
+    data = f"""
+    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+    @prefix chameo: <{chameo}chameo#> .
+    @prefix emmo: <https://w3id.org/emmo#> .
+    @prefix kb: <http://example.com/kb/> .
+    kb:XRD rdfs:subClassOf chameo:CharacterisationTechnique ;
+        emmo:EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9 "X-ray diffraction" ;
+        rdfs:comment "A technique." .
+    kb:Microscopy rdfs:subClassOf chameo:CharacterisationTechnique ;
+        emmo:EMMO_967080e5_2f42_4eb2_a3a9_c58143e835f9 "Microscopy" .
+    kb:SEM rdfs:subClassOf kb:Microscopy .
+    kb:Other rdfs:subClassOf kb:Thing .
+    """
+    _, results, _ = pyshacl.validate(
+        rdflib.Graph().parse(data=data, format="turtle"),
+        shacl_graph=rdflib.Graph().parse(data=shapes, format="turtle"),
+    )
+    sh = rdflib.Namespace("http://www.w3.org/ns/shacl#")
+    found = {
+        (
+            str(results.value(r, sh.focusNode)),
+            str(results.value(r, sh.resultSeverity)),
+        )
+        for r in results.subjects(rdflib.RDF.type, sh.ValidationResult)
+    }
+    # kb:SEM (indirect subclass) misses the mandatory elucidation, and
+    # kb:Microscopy and kb:SEM miss the recommended comment
+    assert found == {
+        (f"{KB}SEM", str(sh.Violation)),
+        (f"{KB}SEM", str(sh.Warning)),
+        (f"{KB}Microscopy", str(sh.Warning)),
+    }
+
+
+def test_shacl_same_keyword():
+    """A keyword used for several nodes gives qualified value shapes."""
+    pytest.importorskip("rdflib")
+    from tripper.datadoc.generate import generate_shacl
+
+    profile = profile_with(
+        [
+            {
+                "subject": "measurements",
+                "predicate": "a",
+                "object": "emmo:Measurement",
+            },
+            {
+                "subject": "measurements",
+                "predicate": "hasInput",
+                "object": "samples",
+            },
+            {
+                "subject": "measurements",
+                "predicate": "hasInput",
+                "object": "instruments",
+                "conformance": "recommended",
+            },
+            {
+                "subject": "measurements",
+                "predicate": "hasInput",
+                "object": "others",
+                "conformance": "optional",
+            },
+            {
+                "subject": "measurements",
+                "predicate": "technique",
+                "object": "Techniques",
+            },
+            {"subject": "samples", "predicate": "a", "object": "emmo:Sample"},
+            {
+                "subject": "instruments",
+                "predicate": "a",
+                "object": "emmo:Instrument",
+            },
+            {
+                "subject": "others",
+                "predicate": "a",
+                "object": "emmo:Instrument",
+            },
+            {
+                "subject": "Techniques",
+                "predicate": "subClassOf",
+                "object": "chameo:CharacterisationTechnique",
+            },
+            # An inverse keyword gives an inverse path
+            {
+                "subject": "samples",
+                "predicate": "inputOf",
+                "object": "measurements",
+            },
+            {"subject": "samples", "predicate": "inputOf", "object": "others"},
+        ],
+        keywords=EXTRA_KEYWORDS,
+    )
+    ttl = generate_shacl(profile).serialize(format="turtle")
+    assert ttl.count("sh:qualifiedValueShape") == 4  # not for optional
+    assert ttl.count("sh:qualifiedMinCount 1") == 4
+    assert "missing value of 'hasInput' referring to 'instruments'" in ttl
+    assert "sh:inversePath" in ttl
+
+
+def test_shacl_no_target():
+    """Node shapes without a possible target give warnings."""
+    pytest.importorskip("rdflib")
+    from tripper.datadoc.generate import generate_shacl
+
+    profile = profile_with(
+        [
+            {
+                "subject": "inputs",
+                "predicate": "a",
+                "object": "emmo:Substance",
+            },
+            {
+                "subject": "outputs",
+                "predicate": "a",
+                "object": "emmo:Substance",
+            },
+            {"subject": "outputs", "predicate": "related", "object": "inputs"},
+        ],
+        keywords=EXTRA_KEYWORDS,
+    )
+    with pytest.warns(ProfileWarning) as record:
+        generate_shacl(profile)
+    # The relation to inputs cannot be a target, since `related` has no
+    # mapsTo
+    messages = sorted(str(w.message) for w in record)
+    assert len(messages) == 2
+    assert "node 'inputs' has no target" in messages[0]
+    assert "node 'outputs' has no target" in messages[1]
+
+
+# ----------------------------------------------------------------------
+# More command line
+# ----------------------------------------------------------------------
+MEASUREMENTS_CSV = (
+    "@id,date,hasInput,hasOutput\nkb:m1,2020-01-01,kb:s1,kb:d1;kb:d2\n"
+)
+DATASETS_CSV = (
+    "@id,title,releaseDate,distribution.downloadURL,distribution.mediaType\n"
+    "kb:d1,D1,2020-01-01,http://example.com/d1.csv,text/csv\n"
+)
+
+
+def test_cli_relations(capsys):
+    """`datadoc profile validate` checks the relations between tables."""
+    pytest.importorskip("tablestack")
+    pytest.importorskip("rdflib")
+    from tripper.datadoc.clitool import main
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        measurements = Path(tmpdir) / "measurements.csv"
+        datasets = Path(tmpdir) / "datasets.csv"
+        measurements.write_text(MEASUREMENTS_CSV, encoding="utf-8")
+        datasets.write_text(DATASETS_CSV, encoding="utf-8")
+        args = ["profile", "validate", "--no-units", str(PROFILE)]
+        assert main(args + [str(measurements), str(datasets)]) == 1
+        out = capsys.readouterr().out
+        assert "Relations: error: header 'hasOutput'" in out
+
+        # Without nodes, the relations are not checked
+        assert (
+            main(args + ["--no-node", str(measurements), str(datasets)]) == 0
+        )
+        assert "Relations" not in capsys.readouterr().out
+
+
+def test_cli_excel_sheets(capsys):
+    """All sheets named after nodes are validated by default."""
+    pytest.importorskip("tablestack")
+    pytest.importorskip("rdflib")
+    from tripper.datadoc.clitool import main
+    from tripper.datadoc.generate import generate_template
+
+    wb = generate_template(load_profile(), nodes=["measurements", "datasets"])
+    wb["measurements"].append(["kb:m1", "2020-01-01", "kb:s1", "kb:d1", ""])
+    wb["datasets"].append(
+        ["kb:d1", "D1", "2020-01-01", "http://example.com/d1", "", "text/csv"]
+    )
+    with tempfile.TemporaryDirectory() as tmpdir:
+        path = Path(tmpdir) / "tables.xlsx"
+        wb.save(path)
+        assert (
+            main(
+                ["profile", "validate", "--no-units", str(PROFILE), str(path)]
+            )
+            == 0
+        )
+    out = capsys.readouterr().out
+    assert f"Table {path}[measurements] (node measurements): ok" in out
+    assert f"Table {path}[datasets] (node datasets): ok" in out
+    assert "Relations between the tables: ok" in out
+
+
+def test_check_class_cycles():
+    """Cycles of class nodes are not allowed, since they have no parent
+    class."""
+    msg = structure_errors(
+        [
+            {"subject": "As", "predicate": "subClassOf", "object": "Bs"},
+            {"subject": "Bs", "predicate": "subClassOf", "object": "As"},
+        ]
+    )
+    assert "class node 'As' is part of a cycle of class nodes" in msg
+    assert "class node 'Bs' is part of a cycle of class nodes" in msg

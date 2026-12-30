@@ -42,7 +42,7 @@ def subcommand_add(ts, args):
             redefine=args.redefine,
             baseiri=args.base_iri,
             profile=profile,
-            node=args.node,
+            node=_node_arg(args),
         )
         td.save(ts)
     elif fmt in ("csv",):
@@ -63,7 +63,7 @@ def subcommand_add(ts, args):
             redefine=args.redefine,
             baseiri=args.base_iri,
             profile=profile,
-            node=args.node,
+            node=_node_arg(args),
             **kw,
         )
         td.save(ts)
@@ -72,6 +72,12 @@ def subcommand_add(ts, args):
 
     if args.dump:
         ts.serialize(args.dump, format=args.format)
+
+
+def _node_arg(args):
+    """Return the `node` argument for TableDoc from the --node and
+    --no-node options."""
+    return False if getattr(args, "no_node", False) else args.node
 
 
 def _get_context(args):
@@ -101,39 +107,85 @@ def _write(output, content):
 
 
 def subcommand_profile_validate(ts, args):
-    """Subcommand for validating a profile and documentation tables."""
+    """Subcommand for validating a profile and documentation tables.
+
+    If the profile has a structure, the tables are checked against the
+    nodes with the same labels, and the relations between the tables
+    are checked.  For Excel files without `--sheet`, all sheets named
+    after a node are validated.
+    """
     profile = _load_profile(ts, args.profile)
     profile.validate(check_units=not args.no_units)
     print(f"Profile {args.profile}: ok")
 
     failed = False
-    for table in args.tables or ():
+    tables: dict = {}  # maps node labels to JSON-LD dicts
+    for name, td in _read_tables(profile, args):
         report = ValidationReport()
-        suffix = Path(table).suffix.lower()
-        if suffix in (".xlsx", ".xlsm"):
-            sheet = args.sheet
-            if isinstance(sheet, str) and sheet.isdigit():
-                sheet = int(sheet)
-            td = TableDoc.parse_excel(
-                table, profile=profile, sheet=sheet, node=args.node
-            )
-        elif suffix == ".csv":
-            td = TableDoc.parse_csv(table, profile=profile, node=args.node)
-        else:
-            raise ValueError(f"unsupported table format: {table}")
-        profile.table_to_dicts(
+        dicts = profile.table_to_dicts(
             td.headers, td.data, ts=ts, report=report, node=td.node
         )
         for issue in report.issues:
-            print(f"{table}: {issue}")
+            print(f"{name}: {issue}")
         node = f" (node {td.node})" if td.node else ""
         if report.ok:
-            print(f"Table {table}{node}: ok")
+            print(f"Table {name}{node}: ok")
         else:
             failed = True
+        if td.node:
+            tables.setdefault(td.node, []).extend(dicts)
+
+    if tables:
+        report = ValidationReport()
+        # Resources documented in the triplestore are also accepted
+        known = ts if ts.has() else None
+        profile.check_relations(tables, ts=known, report=report)
+        for issue in report.issues:
+            print(f"Relations: {issue}")
+        if report.ok:
+            print("Relations between the tables: ok")
+        else:
+            failed = True
+
     if failed:
         raise ValidationError("documentation tables have errors")
     return profile
+
+
+def _read_tables(profile, args):
+    """Yield `(name, tabledoc)` for each documentation table given to
+    `datadoc profile validate`."""
+    from tripper.datadoc.tabledoc import _sheetnames
+
+    node = _node_arg(args)
+    for table in args.tables or ():
+        suffix = Path(table).suffix.lower()
+        if suffix == ".csv":
+            yield table, TableDoc.parse_csv(table, profile=profile, node=node)
+            continue
+        if suffix not in (".xlsx", ".xlsm"):
+            raise ValueError(f"unsupported table format: {table}")
+        sheet = args.sheet
+        if isinstance(sheet, str) and sheet.isdigit():
+            sheet = int(sheet)
+        sheets = []
+        if sheet is None and node is None and profile.structure:
+            sheets = [
+                s
+                for s in _sheetnames(Path(table).read_bytes())
+                if s in profile.structure.nodes
+            ]
+        if not sheets:
+            td = TableDoc.parse_excel(
+                table,
+                profile=profile,
+                sheet=0 if sheet is None else sheet,
+                node=node,
+            )
+            yield table, td
+        for s in sheets:
+            td = TableDoc.parse_excel(table, profile=profile, sheet=s)
+            yield f"{table}[{s}]", td
 
 
 def subcommand_profile_doc(ts, args):
@@ -332,13 +384,19 @@ def maincommand(argv=None):
             "`structure` sheets of the workbook is used automatically."
         ),
     )
-    parser_add.add_argument(
+    group = parser_add.add_mutually_exclusive_group()
+    group.add_argument(
         "--node",
         help=(
             "Label of the node in the structure of the profile that the "
             "table documents.  Defaults to the file stem (CSV) or sheet "
             "name (Excel), if it is a node label."
         ),
+    )
+    group.add_argument(
+        "--no-node",
+        action="store_true",
+        help="Don't check the table against a node in the structure.",
     )
     parser_add.add_argument(
         "--csv-option",
@@ -424,19 +482,26 @@ def maincommand(argv=None):
     )
     p.add_argument(
         "--sheet",
-        default=0,
         help=(
             "Name or index of the sheet with the documentation table in "
-            "Excel files."
+            "Excel files.  The default is all sheets named after a node "
+            "in the structure of the profile, or else the first sheet "
+            "that is not a profile sheet."
         ),
     )
-    p.add_argument(
+    group = p.add_mutually_exclusive_group()
+    group.add_argument(
         "--node",
         help=(
             "Label of the node in the structure of the profile that the "
             "tables document.  Defaults to the file stem (CSV) or sheet "
             "name (Excel), if it is a node label."
         ),
+    )
+    group.add_argument(
+        "--no-node",
+        action="store_true",
+        help="Don't check the tables against nodes in the structure.",
     )
     p.add_argument(
         "--no-units",

@@ -102,7 +102,7 @@ This is useful if you are working with an in-memory triplestore.
 The `--profile` option gives a [profile] describing the headers of a CSV or Excel documentation table.
 It may be a file path, a URL or a CURIE with a prefix given with `--prefix`.
 For an Excel workbook with a `keywords` sheet, the profile in the workbook is used automatically.
-If the profile has a structure, the table is checked against the node with the same label as the file stem (CSV) or sheet name (Excel), or the node given with `--node`.
+If the profile has a structure, the table is checked against the node with the same label as the file stem (CSV) or sheet name (Excel), or the node given with `--node`. Use `--no-node` to not check the table against a node.
 
 ```shell
 datadoc add --profile wooden_box.json boxes.csv --dump boxes.ttl
@@ -443,7 +443,7 @@ It has the following sub-commands:
 
 | Sub-command | Description |
 |---|---|
-| `validate PROFILE [TABLE ...]` | Validate a profile, including its units, and optionally CSV or Excel documentation tables against it. All problems are listed and the exit status is non-zero if there are errors. `--no-units` skips the unit check, which requires loading EMMO. If the profile has a structure, each table is checked against the node with the same label as the file stem (CSV) or sheet name (Excel), or the node given with `--node`. |
+| `validate PROFILE [TABLE ...]` | Validate a profile, including its units, and optionally CSV or Excel documentation tables against it. All problems are listed and the exit status is non-zero if there are errors. `--no-units` skips the unit check, which requires loading EMMO. If the profile has a structure, each table is checked against the node with the same label as the file stem (CSV) or sheet name (Excel), or the node given with `--node` (`--no-node` turns this off), and the relations between the tables are checked. For Excel files without `--sheet`, all sheets named after a node are validated. |
 | `doc PROFILE` | Generate Markdown (`--markdown`) and HTML (`--html`) documentation. The files are named after the profile by default. `--no-html` only generates Markdown. |
 | `template PROFILE -o FILE` | Generate an Excel template for documentation tables. `--header` selects the columns, `--field` the fields shown in the header comments and `--include-profile` adds the profile sheets. If the profile has a structure, there is one sheet per node label. `--node` selects the nodes. |
 | `shacl PROFILE` | Generate SHACL shapes. `--target-class` gives the class of the documented resources. |

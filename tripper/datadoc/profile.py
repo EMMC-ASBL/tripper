@@ -60,7 +60,7 @@ from tripper.utils import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
     from typing import Any, BinaryIO
 
     from tripper.datadoc.context import Context
@@ -1584,10 +1584,11 @@ class Profile:
                 documents.  The table is then checked against the node:
                 the conformance of the properties of the node overrides
                 the `conformance` field of the keywords (but not bracket
-                options), headers that are not properties of the node
-                give warnings, and the class of the node is added to the
-                `@type` of the documented resources and nested blank
-                nodes.
+                options) and the class of the node is added to `@type`
+                of the documented resources and nested blank nodes.
+                For class nodes, `owl:Class` is added to `@type` and
+                the parent class as `rdfs:subClassOf`.  Headers that are
+                not properties of the node are accepted.
 
         Returns:
             A list of JSON-LD dicts, one for each non-empty row.
@@ -1616,10 +1617,7 @@ class Profile:
                 k: self.resolve_iri(self.expand(v))
                 for k, v in self.structure.nested_classes(snode.label).items()
             }
-            columns = [
-                self._structure_column(c, expected, snode.label, rep)
-                for c in columns
-            ]
+            columns = [_structure_column(c, expected) for c in columns]
         col_paths = {_column_path(c) for c in columns}
 
         # Headers in the profile that are missing in the table.  Their
@@ -1799,7 +1797,7 @@ class Profile:
                 _add(parent, term, nested)
 
             root = nodes[()]
-            if snode is not None and snode.kind == "individual":
+            if snode is not None:
                 self._add_node_type(root, snode.label)
             if "@id" not in root:
                 if conformance.get(((), "@id"), ["optional"])[0] != (
@@ -1892,6 +1890,120 @@ class Profile:
             hdr.conformance,
         )
 
+    def check_relations(
+        self,
+        tables: "Mapping[str, Sequence[dict]]",
+        ts: "Optional[Triplestore]" = None,
+        report: "Optional[ValidationReport]" = None,
+    ) -> None:
+        """Check the relations between documentation tables.
+
+        For each relation in the structure from a node to another
+        (non-blank) node, the related resources must be documented in
+        the table of the related node (i.e. their IRI is the `@id` of a
+        row) or, if `ts` is given, be of the class of the related node
+        in `ts`.  If several relations of a node have the same keyword
+        (e.g. `hasInput` to both substances and instruments), it is
+        enough that a resource is documented for one of them.
+
+        Relations to shared resources and class nodes are not checked,
+        since shared resources are documented elsewhere and the values
+        of class nodes are classes.  Relations to nodes without a table
+        in `tables` are only checked if `ts` is given.
+
+        Arguments:
+            tables: Dict mapping node labels to the JSON-LD dicts of
+                their documentation tables, as returned by
+                `table_to_dicts()`.
+            ts: Triplestore with resources that are documented
+                elsewhere, e.g. in previously added tables.  The classes
+                are compared without inference.
+            report: A report to add issues to.  If not given, errors are
+                raised as a `ValidationError`.
+
+        Raises:
+            ValueError: If the profile has no structure, or `tables`
+                has a label that is not a node label.
+        """
+        if self.structure is None:
+            raise ValueError("the profile has no structure")
+        structure = self.structure
+        for label in tables:
+            self._structure_node(label)  # check the label
+        own_report = report is None
+        rep = ValidationReport() if report is None else report
+
+        ids = {
+            label: {d["@id"] for d in dicts if isinstance(d.get("@id"), str)}
+            for label, dicts in tables.items()
+        }
+        classes = {
+            label: self.resolve_iri(self.expand(cls))
+            for label in structure.nodes
+            if (cls := structure.class_iri(label))
+        }
+
+        def documented(iri: str, target: str) -> bool:
+            if iri in ids.get(target, ()):
+                return True
+            return bool(
+                ts is not None
+                and target in classes
+                and ts.has(iri, RDF.type, classes[target])
+            )
+
+        def visit(d: dict, label: str, table: str) -> None:
+            targets: dict[str, list] = {}  # maps keywords to nodes
+            for st in structure.nodes[label].properties:
+                if st.object and st.predicate in d:
+                    targets.setdefault(st.predicate, []).append(
+                        structure.nodes[st.object]
+                    )
+            for key, nodes in targets.items():
+                values = d[key] if isinstance(d[key], list) else [d[key]]
+                for node in nodes:
+                    if node.is_bnode:
+                        for v in values:
+                            if isinstance(v, dict):
+                                visit(v, node.label, table)
+                if any(
+                    node.shared
+                    or node.kind == "class"
+                    or (node.label not in ids and ts is None)
+                    for node in nodes
+                    if not node.is_bnode
+                ):
+                    continue  # cannot be checked
+                labels = [n.label for n in nodes if not n.is_bnode]
+                if not labels:
+                    continue
+                for v in values:
+                    iri = v.get("@id") if isinstance(v, dict) else v
+                    if not isinstance(iri, str) or any(
+                        documented(iri, t) for t in labels
+                    ):
+                        continue
+                    where = " or ".join(f"'{t}'" for t in labels)
+                    rep.error(
+                        f"in table '{table}': the value is not documented "
+                        f"in the table of node {where}"
+                        + (
+                            ", and is not of the expected class in the "
+                            "triplestore"
+                            if ts is not None
+                            else ""
+                        ),
+                        header=key,
+                        value=iri,
+                    )
+
+        for label, dicts in tables.items():
+            for d in dicts:
+                visit(d, label, label)
+
+        if own_report:
+            rep.emit()
+
     def _structure_node(self, label: "Optional[str]") -> "Optional[Node]":
         """Return the structure node with the given label, or None if
         `label` is None.
@@ -1919,47 +2031,30 @@ class Profile:
             )
         return snode
 
-    def _structure_column(
-        self,
-        column: "_Column",
-        expected: dict,
-        label: str,
-        report: "ValidationReport",
-    ) -> "_Column":
-        """Return `column` with the conformance given by the structure.
-
-        A warning is added to `report` if the header is not a property
-        of the node.
-        """
-        path = _column_path(column)
-        if column.hdr is None or path[-1] in PREDEFINED_KEYWORDS:
-            return column
-        if path not in expected:
-            report.warning(
-                f"header is not a property of node '{label}'",
-                header=column.header,
-            )
-            return column
-        if "conformance" in column.options:  # bracket options win
-            return column
-        return column._replace(conformance=expected[path])
-
     def _add_node_type(self, d: dict, label: str) -> None:
-        """Add the class of structure node `label` to the `@type` of
-        `d`, unless the class is a class node."""
+        """Add the class of structure node `label` to resource `d`.
+
+        For individuals, the class is added to `@type`, unless it is a
+        class node.  For class nodes, `owl:Class` is added to `@type`
+        and the parent class (or its closest ancestor that is not a
+        class node) as `rdfs:subClassOf`.
+        """
         assert self.structure is not None  # noqa: S101
-        cls = self.structure.nodes[label].type
-        if not cls or cls in self.structure.nodes:
+        node = self.structure.nodes[label]
+        if node.kind == "class":
+            _add_type(d, str(OWL.Class))
+            parent = self.structure.class_iri(label)
+            if parent:
+                key = str(RDFS.subClassOf)
+                value = {"@id": self.resolve_iri(self.expand(parent))}
+                values = d.get(key, [])
+                values = values if isinstance(values, list) else [values]
+                if value not in values:
+                    values.append(value)
+                d[key] = values[0] if len(values) == 1 else values
             return
-        iri = self.resolve_iri(self.expand(cls))
-        types = d.get("@type")
-        if types is None:
-            d["@type"] = iri
-        elif isinstance(types, list):
-            if iri not in types:
-                types.append(iri)
-        elif types != iri:
-            d["@type"] = [types, iri]
+        if node.type and node.type not in self.structure.nodes:
+            _add_type(d, self.resolve_iri(self.expand(node.type)))
 
     def _nested_term(
         self, key: tuple, context: "Optional[Context]"
@@ -2467,6 +2562,37 @@ def _parent_key(parsed: ParsedHeader) -> tuple:
     is empty for headers without dots.
     """
     return tuple(zip(parsed.path[:-1], parsed.labels[:-1]))
+
+
+def _structure_column(column: _Column, expected: dict) -> _Column:
+    """Return `column` with the conformance given by the structure.
+
+    Arguments:
+        column: The column.
+        expected: Dict mapping property paths to conformance, as
+            returned by `Structure.expected()`.  Headers that are not
+            properties of the node are accepted as they are.
+    """
+    path = _column_path(column)
+    if (
+        column.hdr is None
+        or path not in expected
+        or "conformance" in column.options  # bracket options win
+    ):
+        return column
+    return column._replace(conformance=expected[path])
+
+
+def _add_type(d: dict, iri: str) -> None:
+    """Add `iri` to the `@type` of `d`, if it is not already there."""
+    types = d.get("@type")
+    if types is None:
+        d["@type"] = iri
+    elif isinstance(types, list):
+        if iri not in types:
+            types.append(iri)
+    elif types != iri:
+        d["@type"] = [types, iri]
 
 
 def _column_path(column: _Column) -> tuple:

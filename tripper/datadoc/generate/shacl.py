@@ -22,7 +22,10 @@ each relation a property shape with `sh:class` (and `sh:node` for blank
 nodes).  The conformance is taken from the structure.  A node shape
 targets the class of the node (`sh:targetClass`), unless several node
 labels have the same class.  It then targets the objects of the
-relations to the node (`sh:targetObjectsOf`).
+relations to the node (`sh:targetObjectsOf`).  Note that if the same
+keyword relates a node to several node labels, the node shapes of all
+of them apply to all the related resources.  Class nodes get node
+shapes for their annotation properties.
 """
 
 import uuid
@@ -151,9 +154,9 @@ class _ShaclGenerator:
 
         Individual nodes get node shapes with targets.  Blank nodes get
         node shapes that are referred to with `sh:node`.  Class nodes
-        and shared resources get no node shapes, since the relations of
-        classes are written as OWL restrictions and shared resources are
-        documented elsewhere.
+        get node shapes for their annotation properties (see
+        `class_shapes()`).  Shared resources get no node shapes, since
+        they are documented elsewhere.
 
         The node shapes are named `{iri}#{label}Shape`, where `iri` is
         the IRI of the profile.  Blank nodes are used if the profile has
@@ -177,6 +180,9 @@ class _ShaclGenerator:
 
         shapes: dict[str, str] = {}
         for label, node in structure.nodes.items():
+            if node.kind == "class":
+                self.class_shapes(label, base)
+                continue
             if node.kind != "individual" or node.shared:
                 continue
             s = f"{base}{label}Shape" if base else self.b.bnode()
@@ -190,6 +196,97 @@ class _ShaclGenerator:
                 self._add_relation_targets(s, label)
             self._add_node_properties(s, label, shapes)
         return shapes
+
+    def class_shapes(self, label: str, base: "Optional[str]") -> None:
+        """Add node shapes for class node `label`.
+
+        The documented resources of a class node are classes.  Relations
+        from classes with object and data properties are written as OWL
+        restrictions, so only annotation properties are checked.
+
+        The shapes target all subjects of `rdfs:subClassOf`, and apply
+        to those that are subclasses (directly or indirectly) of the
+        parent class of the node.  Since `sh:or` hides the severity of
+        nested shapes, missing recommended properties are checked by a
+        separate node shape with `sh:severity sh:Warning`.
+
+        Arguments:
+            label: Label of the class node.
+            base: Base IRI of the node shapes, or None for blank nodes.
+        """
+        structure = self.profile.structure
+        assert structure is not None  # noqa: S101
+        parent = structure.class_iri(label)
+        assert parent, "cycles of class nodes are checked"  # noqa: S101
+        b = self.b
+        subclass = b.node(
+            [
+                (
+                    SH.property,
+                    b.node(
+                        [
+                            (
+                                SH.path,
+                                b.node([(SH.oneOrMorePath, RDFS.subClassOf)]),
+                            ),
+                            (SH.hasValue, self._iri(parent)),
+                        ]
+                    ),
+                )
+            ]
+        )
+
+        props: list = []  # property shapes
+        recommended: list = []  # minCount shapes for recommended
+        for st in structure.nodes[label].properties:
+            hdr = self.profile.lookup(st.predicate)
+            if hdr.get_property_type(self.profile) != "annotation":
+                continue
+            shapes = self.property_shapes(
+                st.predicate, replace(hdr, conformance="optional")
+            )
+            if not shapes:
+                continue
+            props.extend(shapes)
+            if st.conformance == "optional":
+                continue
+            path = self.profile.resolve_iri(hdr.mapsTo)  # type: ignore
+            min_count = b.node(
+                [
+                    (SH.path, path),
+                    (SH.name, Literal(st.predicate)),
+                    (SH.minCount, Literal(1)),
+                ]
+            )
+            if st.conformance == "mandatory":
+                props.append(min_count)
+            else:
+                recommended.append(min_count)
+
+        for name, pshapes, severity in (
+            (f"{label}Shape", props, None),
+            (f"{label}RecommendedShape", recommended, SH.Warning),
+        ):
+            if not pshapes:
+                continue
+            s = f"{base}{name}" if base else b.bnode()
+            b.add(s, RDF.type, SH.NodeShape)
+            b.add(s, RDFS.label, Literal(label))
+            b.add(s, SH.targetSubjectsOf, RDFS.subClassOf)
+            if severity:
+                b.add(s, SH.severity, severity)
+                b.add(
+                    s,
+                    SH.message,
+                    Literal(
+                        f"missing value for recommended property of node "
+                        f"'{label}'"
+                    ),
+                )
+            # Either not a subclass of the parent, or conforms
+            conforms = b.node([(SH.property, ps) for ps in pshapes])
+            negation = b.node([(SH["not"], subclass)])
+            b.add(s, SH["or"], b.rdflist([negation, conforms]))
 
     def _add_relation_targets(self, s: str, label: str) -> None:
         """Add `sh:targetObjectsOf` (or `sh:targetSubjectsOf` for inverse

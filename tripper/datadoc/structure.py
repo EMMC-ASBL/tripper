@@ -432,6 +432,12 @@ class Structure:
                     "statement.  Individuals need an `a` statement and "
                     "classes a `subClassOf` statement"
                 )
+        for label, node in self.nodes.items():
+            if node.kind == "class" and self.class_iri(label) is None:
+                errors.append(
+                    f"structure: class node '{label}' is part of a cycle of "
+                    "class nodes"
+                )
         errors.extend(self._check_cycles())
         return errors
 

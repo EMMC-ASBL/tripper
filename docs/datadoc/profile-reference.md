@@ -292,7 +292,18 @@ The conformance is taken from the structure, and each relation to another node g
 Blank nodes with properties get a node shape that is referred to with `sh:node`.
 A node shape targets the class of its node with `sh:targetClass`, unless several node labels have the same class.
 It is then targeted via the relations to it, with `sh:targetObjectsOf` (or `sh:targetSubjectsOf` for keywords with `inverse`).
-Class nodes and shared resources get no node shapes, since relations of classes are written as OWL restrictions and shared resources are documented elsewhere.
+Shared resources get no node shapes, since they are documented elsewhere.
+
+> [!NOTE]
+> `sh:targetObjectsOf` targets all objects of a relation.
+> If the same keyword relates a node to several node labels (e.g. `hasInput` to both *samples* and *instruments*), the node shapes of all of them apply to all the related resources.
+> This would need SPARQL-based targets, which are not supported by SHACL Core.
+> Please [create an issue] or contact the maintainers if this becomes a problem.
+
+The documented resources of a class node are classes.
+Since relations from classes with object and data properties are written as OWL restrictions, only the annotation properties of class nodes are checked.
+Their node shape targets all subjects of `rdfs:subClassOf`, but only applies to subclasses (directly or indirectly) of the parent class of the node.
+Missing recommended annotation properties are reported by a separate node shape `<iri>#<label>RecommendedShape` with `sh:severity sh:Warning`.
 
 
 ### JSON-LD context
@@ -371,3 +382,4 @@ Colour codes used in the graphical representation of structures.
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
 [recognised datatype]: classdoc.md#recognised-datatypes
 [rules for JSON-LD contexts]: classdoc.md#property-type-from-context
+[create an issue]: https://github.com/EMMC-ASBL/tripper/issues
