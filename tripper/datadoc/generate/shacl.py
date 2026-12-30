@@ -22,7 +22,9 @@ each relation a property shape with `sh:class` (and `sh:node` for blank
 nodes).  The conformance is taken from the structure.  A node shape
 targets the class of the node (`sh:targetClass`), unless several node
 labels have the same class.  It then targets the objects of the
-relations to the node (`sh:targetObjectsOf`).  Note that if the same
+relations to the node (`sh:targetObjectsOf`).  Relations to shared
+resources are only required to be IRIs, unless `shared_classes` is
+true.  Note that if the same
 keyword relates a node to several node labels, the node shapes of all
 of them apply to all the related resources.  Class nodes get node
 shapes for their annotation properties.
@@ -59,6 +61,7 @@ def generate_shacl(
     ts: "Optional[Triplestore]" = None,
     target_classes: "Optional[Sequence[str]]" = None,
     shape: "Optional[str]" = None,
+    shared_classes: bool = False,
 ) -> "Triplestore":
     """Generate SHACL shapes for the RDF generated with `profile`.
 
@@ -84,6 +87,12 @@ def generate_shacl(
         shape: IRI of the node shape.  The default is the IRI of the
             profile (`iri` in *profile_metadata*) followed by `#shape`,
             or a blank node if the profile has no IRI.
+        shared_classes: Whether relations to shared resources in the
+            structure must have the class of the shared node
+            (`sh:class`).  By default, they are only required to be
+            IRIs (`sh:nodeKind sh:IRI`), since shared resources are
+            documented elsewhere and their types may not be in the
+            validated data.
 
     Returns:
         The triplestore with the shapes.
@@ -92,7 +101,7 @@ def generate_shacl(
 
     if ts is None:
         ts = Triplestore("rdflib")
-    gen = _ShaclGenerator(profile)
+    gen = _ShaclGenerator(profile, shared_classes=shared_classes)
 
     if profile.structure is not None and target_classes is None and not shape:
         gen.structure_shapes()
@@ -145,8 +154,11 @@ def _bind(ts: "Triplestore", profile: "Profile") -> None:
 class _ShaclGenerator:
     """Help class for `generate_shacl()`."""
 
-    def __init__(self, profile: "Profile") -> None:
+    def __init__(
+        self, profile: "Profile", shared_classes: bool = False
+    ) -> None:
         self.profile = profile
+        self.shared_classes = shared_classes
         self.b = TripleBuilder(f"shacl{uuid.uuid4().hex[:8]}_")
 
     def structure_shapes(self) -> "dict[str, str]":
@@ -332,8 +344,7 @@ class _ShaclGenerator:
                 hdr = replace(hdr, conformance=st.conformance)
                 pshapes = self.property_shapes(st.predicate, hdr)
                 if pshapes:
-                    for p, o in value_shape:
-                        self.b.add(pshapes[0], p, o)
+                    self._add_value_shape(pshapes[0], value_shape)
             else:
                 # Several statements with the same predicate.  Each of
                 # them gives a qualified value shape
@@ -362,6 +373,8 @@ class _ShaclGenerator:
         target = structure.nodes[st.object]
         if target.kind == "class":
             return []
+        if target.shared and not self.shared_classes:
+            return [(SH.nodeKind, SH.IRI)]
         props = []
         cls = structure.class_iri(st.object)
         if cls:
@@ -373,6 +386,19 @@ class _ShaclGenerator:
                 self._add_node_properties(bs, st.object, shapes)
             props.append((SH.node, shapes[st.object]))
         return props
+
+    def _add_value_shape(self, s: str, value_shape: "list[tuple]") -> None:
+        """Add the `(predicate, object)` pairs of `value_shape` to
+        property shape `s`.  A shape has at most one `sh:nodeKind`, so a
+        `sh:nodeKind` in `value_shape` replaces the existing one."""
+        if any(p == SH.nodeKind for p, _ in value_shape):
+            self.b.triples = [
+                t
+                for t in self.b.triples
+                if not (t[0] == s and t[1] == SH.nodeKind)
+            ]
+        for p, o in value_shape:
+            self.b.add(s, p, o)
 
     def _qualified_shapes(
         self, st: "Statement", hdr: "Keyword", value_shape: "list[tuple]"

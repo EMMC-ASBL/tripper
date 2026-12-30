@@ -289,6 +289,8 @@ Keywords with `range=owl:Class` are left out, since their values are written as 
 
 If the profile has a [structure](#structure) and no target classes are given, one node shape `<iri>#<label>Shape` is created per node label, where `<iri>` is the `iri` of the profile.
 The conformance is taken from the structure, and each relation to another node gets `sh:class` with the class of that node.
+Relations to shared resources only get `sh:nodeKind sh:IRI`, since shared resources are documented elsewhere and their types may not be in the validated data.
+Use `shared_classes=True` (`--shared-classes`) to require the class of the shared node as well.
 Blank nodes with properties get a node shape that is referred to with `sh:node`.
 A node shape targets the class of its node with `sh:targetClass`, unless several node labels have the same class.
 It is then targeted via the relations to it, with `sh:targetObjectsOf` (or `sh:targetSubjectsOf` for keywords with `inverse`).

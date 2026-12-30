@@ -475,7 +475,8 @@ def test_r2rml(unit_profile):
     """Structural test of the R2RML mapping."""
     with pytest.warns(ProfileWarning) as record:
         ts = generate_r2rml(unit_profile, "boxes", columns={"@id": "id"})
-    (warning,) = record
+    # Loading the ontology for label lookup may emit unrelated warnings
+    (warning,) = [w for w in record if w.category is ProfileWarning]
     assert "keyword (multivalued, `sep`)" in str(warning.message)
     assert "creator.name (nested header)" in str(warning.message)
 

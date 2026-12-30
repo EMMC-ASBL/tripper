@@ -126,6 +126,7 @@ In the graph representation the *conformance* is specified as follows:
   Its resources get the class given by the `a` row and must have the expected properties.
   The related resources must be documented in the tables of the related nodes, or be of the expected class.
 - **SHACL**: Each node label gives a node shape, and each relation a property shape with `sh:class` (and `sh:node` for blank nodes).
+  Relations to shared resources only require an IRI by default, since their types may not be in the validated data.
   If several node labels have the same class (e.g. both input and output substances), they cannot all target the class with `sh:targetClass`, and must instead be targeted via their relations (`sh:targetObjectsOf`).
 - **Documentation templates**: One template table per node label (blank nodes and shared resources excluded), named by the node label and with the keywords of that node as headers.
   Blank nodes are included as [nested headers][nested headers] in the table of the node referring to them, e.g. `distribution.downloadURL` in the *datasets* table.
@@ -282,6 +283,7 @@ Use `node=False` (`--no-node`) to not check a table against a node.
 When a table is checked against a node,
 
 - the conformance of the properties in the structure overrides the `conformance` field of the keywords (but not bracket options),
+- keywords that the node doesn't list are optional (except `@id`), i.e. the `conformance` field of the keywords only applies to tables that are not checked against a node,
 - missing values for mandatory (recommended) properties of blank nodes give errors (warnings), if the blank node has a value,
 - the class of the node (and of blank nodes) is added to the `@type` of the documented resources, and
 - the resources of a class node are documented as classes, i.e. `owl:Class` is added to their `@type` and the parent class of the node to their `rdfs:subClassOf`.

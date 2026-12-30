@@ -226,7 +226,11 @@ def subcommand_profile_shacl(ts, args):
     from tripper.datadoc.generate import generate_shacl
 
     profile = _load_profile(ts, args.profile)
-    shapes = generate_shacl(profile, target_classes=args.target_class)
+    shapes = generate_shacl(
+        profile,
+        target_classes=args.target_class,
+        shared_classes=args.shared_classes,
+    )
     _write(args.output, shapes.serialize(format=args.format))
 
 
@@ -591,6 +595,15 @@ def maincommand(argv=None):
         help=(
             "Class of the documented resources.  May be given multiple "
             "times.  Defaults to the `default` and `choices` of `@type`."
+        ),
+    )
+    p.add_argument(
+        "--shared-classes",
+        action="store_true",
+        help=(
+            "Require relations to shared resources in the structure to "
+            "have the class of the shared node.  By default, they are "
+            "only required to be IRIs."
         ),
     )
 

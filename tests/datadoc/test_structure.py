@@ -1251,3 +1251,61 @@ def test_check_class_cycles():
     )
     assert "class node 'As' is part of a cycle of class nodes" in msg
     assert "class node 'Bs' is part of a cycle of class nodes" in msg
+
+
+def test_table_unlisted_keyword():
+    """Keywords that the node doesn't list are optional for its table,
+    while the keyword conformance applies to tables without a node."""
+    d = json.loads(PROFILE.read_text(encoding="utf-8"))
+    for keyword in d["keywords"]:
+        if keyword["keyword"] == "title":
+            keyword["conformance"] = "mandatory"
+    profile = Profile.from_dict(d, units=False)
+    headers = ["@id", "date", "hasInput", "hasOutput", "technique"]
+    rows = [["kb:m1", "2020-01-01", "kb:s1", "kb:d1", "kb:t1"]]
+
+    # `title` is not a property of measurements
+    report = ValidationReport()
+    profile.table_to_dicts(headers, rows, report=report, node="measurements")
+    assert not report.issues
+
+    # Without a node, `title` is mandatory
+    report = ValidationReport()
+    profile.table_to_dicts(headers, rows, report=report)
+    assert [str(issue) for issue in report.issues] == [
+        "error: row 2, header 'title': missing value for mandatory header"
+    ]
+
+
+def test_shacl_shared_classes():
+    """Relations to shared resources only require IRIs, unless
+    `shared_classes` is true."""
+    pytest.importorskip("rdflib")
+    import rdflib
+
+    from tripper.datadoc.generate import generate_shacl
+
+    sh = rdflib.Namespace("http://www.w3.org/ns/shacl#")
+    base = "https://w3id.org/emmo/domain/test/measurement#"
+
+    def has_input_shape(shared_classes):
+        """Return the graph and the property shape of `hasInput`."""
+        ttl = generate_shacl(
+            load_profile(), shared_classes=shared_classes
+        ).serialize(format="turtle")
+        g = rdflib.Graph().parse(data=ttl, format="turtle")
+        shape = rdflib.URIRef(f"{base}measurementsShape")
+        prop = next(
+            p
+            for p in g.objects(shape, sh.property)
+            if str(g.value(p, sh.name)) == "hasInput"
+        )
+        return g, prop
+
+    # Only one sh:nodeKind, since a shape may have at most one
+    g, prop = has_input_shape(shared_classes=False)
+    assert list(g.objects(prop, sh.nodeKind)) == [sh.IRI]
+    assert g.value(prop, sh["class"]) is None
+
+    g, prop = has_input_shape(shared_classes=True)
+    assert g.value(prop, sh["class"]) == rdflib.URIRef(f"{EMMO}Substance")

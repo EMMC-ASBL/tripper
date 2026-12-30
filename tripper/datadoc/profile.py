@@ -1584,11 +1584,11 @@ class Profile:
                 documents.  The table is then checked against the node:
                 the conformance of the properties of the node overrides
                 the `conformance` field of the keywords (but not bracket
-                options) and the class of the node is added to `@type`
-                of the documented resources and nested blank nodes.
-                For class nodes, `owl:Class` is added to `@type` and
-                the parent class as `rdfs:subClassOf`.  Headers that are
-                not properties of the node are accepted.
+                options), and keywords that the node doesn't list are
+                optional (except `@id`).  The class of the node is
+                added to `@type` of the documented resources and nested
+                blank nodes.  For class nodes, `owl:Class` is added to
+                `@type` and the parent class as `rdfs:subClassOf`.
 
         Returns:
             A list of JSON-LD dicts, one for each non-empty row.
@@ -1628,8 +1628,8 @@ class Profile:
             present.update(c.parents[0][0] for c in columns if c.parents)
         missing = [
             (
-                replace(hdr, conformance=expected[(name,)])
-                if (name,) in expected
+                replace(hdr, conformance=_node_conformance((name,), expected))
+                if snode is not None and name != "@id"
                 else hdr
             )
             for name, hdr in self.keywords.items()
@@ -2571,16 +2571,23 @@ def _structure_column(column: _Column, expected: dict) -> _Column:
         column: The column.
         expected: Dict mapping property paths to conformance, as
             returned by `Structure.expected()`.  Headers that are not
-            properties of the node are accepted as they are.
+            properties of the node are optional (except `@id`).
     """
     path = _column_path(column)
     if (
         column.hdr is None
-        or path not in expected
+        or path == ("@id",)
         or "conformance" in column.options  # bracket options win
     ):
         return column
-    return column._replace(conformance=expected[path])
+    return column._replace(conformance=_node_conformance(path, expected))
+
+
+def _node_conformance(path: tuple, expected: dict) -> str:
+    """Return the conformance of the property at `path` when a table is
+    checked against a structure node.  Properties that the node doesn't
+    list are optional."""
+    return expected.get(path, "optional")
 
 
 def _add_type(d: dict, iri: str) -> None:
