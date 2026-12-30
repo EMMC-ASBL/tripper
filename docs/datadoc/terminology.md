@@ -39,7 +39,7 @@ This page defines the terms used in the documentation of profiles and documentat
 - <a id="semantic-pattern"></a>**semantic pattern**: Something we want to describe that recurs across data, e.g. a quantity with value and unit.
 - <a id="shared-resource"></a>**shared resource**: A resource in the structure that is documented outside the current scope, like a standard or an instrument.
   It is referred to, but not documented again.
-- <a id="structure"></a>**structure**: Defines the types of documented resources and how they relate to each other (not implemented yet).
+- <a id="structure"></a>**structure**: Defines the types of documented resources and how they relate to each other.
 - <a id="validation"></a>**validation**: The whole process of validating a profile, or a documentation table against a profile.
   It runs all checks and reports all problems together.
 

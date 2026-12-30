@@ -150,9 +150,6 @@ It is an error to give a `unit` together with a datatype or language tag as rang
 
 Structure
 ---------
-> [!NOTE]
-> The structure is not implemented yet (see [issue #621]).
-
 The structure and its graphical representation are explained in [Profiles](profiles.md#structure).
 
 ### Table representation
@@ -246,16 +243,24 @@ Generated artifacts
 The following artifacts can be generated from a profile (see [Generating artifacts](profiles.md#generating-artifacts)).
 
 ### Documentation
-The Markdown documentation starts with the *profile_metadata* and the prefixes, followed by an overview table with the most important fields (`keyword`, `description`, `mapsTo`, `range`, `conformance` and `unit`) and one section per keyword with all its fields.
+The Markdown documentation starts with the *profile_metadata*, the prefixes and the structure (as a Mermaid diagram and a table), followed by an overview table with the most important fields (`keyword`, `description`, `mapsTo`, `range`, `conformance` and `unit`) and one section per keyword with all its fields.
 An inferred `propertyType` is marked as "(inferred)".
 Table cells are written with inline HTML, so the documentation renders the same on GitHub and with MkDocs.
 
 The HTML page shows all fields of all keywords in one wide table, which is convenient for reviewing a profile.
+It has no external dependencies, so the structure is shown as a table only.
 The Markdown documentation links to it, if it is generated at the same time.
 
 
 ### Documentation templates
-The templates are empty documentation tables with one column per keyword.
+The templates are empty documentation tables with one column per keyword, either as an Excel workbook ([generate_template()]) or as CSV files ([generate_csv_template()], `--csv`).
+If the profile has a [structure](#structure), there is one table per node label (blank nodes and shared resources excluded), with the properties of the node as columns.
+Properties of blank nodes are included as nested headers, e.g. `distribution.downloadURL`.
+The nodes may be selected with the `nodes` argument (`--node`).
+
+For CSV, there is one file per node, `<node label>.csv`, with a header row only.
+The file stem tells [TableDoc] and `datadoc profile validate` which node a filled-in table documents.
+Without a structure, the file is `data.csv`.
 
 For Excel, mandatory columns are highlighted in bold with a red background and recommended columns with a yellow background.
 Columns with `choices` get a dropdown.
@@ -264,7 +269,7 @@ Each column header has a comment with the `usageNote` of its keyword.
 
 Use the `fields` argument (`--field` on the command line) to show other fields, and `headers` (`--header`) to select the columns.
 
-With `include_profile=True` (`--include-profile`), the sheets `profile_metadata`, `prefixes` and `keywords` are added, such that the filled-in template can be read with `TableDoc.parse_excel()` without giving the profile.
+With `include_profile=True` (`--include-profile`), the sheets `profile_metadata`, `prefixes`, `keywords` and `structure` are added, such that the filled-in template can be read with `TableDoc.parse_excel()` without giving the profile.
 
 
 ### SHACL
@@ -285,6 +290,26 @@ The fields are mapped as follows:
 | nested header             | `sh:node` with a shape for the nested resource                                               |
 
 Keywords with `range=owl:Class` are left out, since their values are written as OWL restrictions.
+
+If the profile has a [structure](#structure) and no target classes are given, one node shape `<iri>#<label>Shape` is created per node label, where `<iri>` is the `iri` of the profile.
+The conformance is taken from the structure, and each relation to another node gets `sh:class` with the class of that node.
+Relations to shared resources only get `sh:nodeKind sh:IRI`, since shared resources are documented elsewhere and their types may not be in the validated data.
+Use `shared_classes=True` (`--shared-classes`) to require the class of the shared node as well.
+Blank nodes with properties get a node shape that is referred to with `sh:node`.
+A node shape targets the class of its node with `sh:targetClass`, unless several node labels have the same class.
+It is then targeted via the relations to it, with `sh:targetObjectsOf` (or `sh:targetSubjectsOf` for keywords with `inverse`).
+Shared resources get no node shapes, since they are documented elsewhere.
+
+> [!NOTE]
+> `sh:targetObjectsOf` targets all objects of a relation.
+> If the same keyword relates a node to several node labels (e.g. `hasInput` to both *samples* and *instruments*), the node shapes of all of them apply to all the related resources.
+> This would need SPARQL-based targets, which are not supported by SHACL Core.
+> Please [create an issue] or contact the maintainers if this becomes a problem.
+
+The documented resources of a class node are classes.
+Since relations from classes with object and data properties are written as OWL restrictions, only the annotation properties of class nodes are checked.
+Their node shape targets all subjects of `rdfs:subClassOf`, but only applies to subclasses (directly or indirectly) of the parent class of the node.
+Missing recommended annotation properties are reported by a separate node shape `<iri>#<label>RecommendedShape` with `sh:severity sh:Warning`.
 
 
 ### JSON-LD context
@@ -350,7 +375,6 @@ Colour codes used in the graphical representation of structures.
 
 
 [bracket options]: documentation-tables.md#bracket-options
-[issue #621]: https://github.com/EMMC-ASBL/tripper/issues/621
 [Keyword]: ../api_reference/datadoc/profile.md#tripper.datadoc.profile.Keyword
 [measurement example]: profiles.md#measurement-example-figure
 [Ontop]: https://ontop-vkg.org/
@@ -364,3 +388,7 @@ Colour codes used in the graphical representation of structures.
 [tripper.Namespace]: ../api_reference/namespace.md#tripper.namespace.Namespace
 [recognised datatype]: classdoc.md#recognised-datatypes
 [rules for JSON-LD contexts]: classdoc.md#property-type-from-context
+[create an issue]: https://github.com/EMMC-ASBL/tripper/issues
+[generate_template()]: ../api_reference/datadoc/generate/excel.md#tripper.datadoc.generate.excel.generate_template
+[generate_csv_template()]: ../api_reference/datadoc/generate/csv.md#tripper.datadoc.generate.csv.generate_csv_template
+[TableDoc]: ../api_reference/datadoc/tabledoc.md#tripper.datadoc.tabledoc.TableDoc

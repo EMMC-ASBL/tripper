@@ -102,6 +102,61 @@ def anchor(name: str, seen: "dict[str, int]") -> str:
     return f"{slug}-{n}" if n else slug
 
 
+def template_tables(
+    profile: "Profile",
+    headers: "Optional[Sequence[str]]" = None,
+    nodes: "Optional[Sequence[str]]" = None,
+    name: str = "data",
+) -> "list[tuple[str, dict[str, str]]]":
+    """Return the tables of a documentation template.
+
+    Arguments:
+        profile: The profile.
+        headers: The headers to include as columns.  The default is all
+            headers in the profile, or the properties of the nodes if the
+            profile has a structure.  Cannot be combined with `nodes`.
+        nodes: Labels of the structure nodes to make tables for.  The
+            default is `Structure.template_nodes()`, if the profile has
+            a structure and `headers` is not given.
+        name: Name of the table if there are no nodes.
+
+    Returns:
+        List of `(name, conformances)` tuples, one per table.
+        `conformances` maps the headers to their conformance in the
+        structure, or an empty string for the conformance of the
+        keyword.  `@id` is always included as the first header.
+    """
+    structure = profile.structure
+    if nodes is not None and headers is not None:
+        raise ValueError("`headers` and `nodes` cannot both be given")
+    if nodes is not None and structure is None:
+        raise ValueError("`nodes` given, but the profile has no structure")
+    if nodes is None and headers is None and structure is not None:
+        nodes = structure.template_nodes()
+
+    tables = []
+    if nodes:
+        assert structure is not None  # noqa: S101
+        for label in nodes:
+            if structure.node(label).is_bnode:
+                raise ValueError(
+                    f"node '{label}' is a blank node.  Blank nodes are "
+                    "included as nested headers in the tables of the "
+                    "nodes referring to them"
+                )
+            tables.append((label, structure.headers(label)))
+    else:
+        names = list(headers) if headers else list(profile.keywords)
+        tables.append((name, dict.fromkeys(names, "")))
+
+    result = []
+    for label, conformances in tables:
+        if "@id" not in [n.split("[", 1)[0] for n in conformances]:
+            conformances = {"@id": ""} | conformances
+        result.append((label, conformances))
+    return result
+
+
 def _code(text: str) -> str:
     """Return `text` as escaped HTML code."""
     return f"<code>{html.escape(text)}</code>"

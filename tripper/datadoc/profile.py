@@ -6,10 +6,12 @@ A *profile* consists of:
 - *prefixes*: a dict mapping prefixes to namespaces
 - *keywords*: a description of each keyword used to document the
   resources.  The headers of documentation tables refer to keywords.
+- *structure*: the types of documented resources and how they relate
+  to each other (optional, see `tripper.datadoc.structure`).
 
 A profile can be stored as JSON, as an Excel workbook with the sheets
-`profile_metadata`, `prefixes` and `keywords` or as a directory with
-CSV files with the same names.
+`profile_metadata`, `prefixes`, `keywords` and `structure` or as a
+directory with CSV files with the same names.
 
 See https://github.com/EMMC-ASBL/tripper/issues/606 for the specification.
 """
@@ -37,6 +39,7 @@ from tripper.datadoc.errors import (
     ValidationWarning,
 )
 from tripper.datadoc.pattern import match_pattern, pattern_to_regex
+from tripper.datadoc.structure import Node, Structure
 from tripper.errors import NoSuchIRIError, TripperError
 from tripper.literal import Literal
 from tripper.namespace import (
@@ -57,7 +60,7 @@ from tripper.utils import (
 )
 
 if TYPE_CHECKING:  # pragma: no cover
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
     from typing import Any, BinaryIO
 
     from tripper.datadoc.context import Context
@@ -105,7 +108,7 @@ DIMENSIONLESS = ("1", "-")
 _CONFORMANCE_LEVEL = {"optional": 0, "recommended": 1, "mandatory": 2}
 
 #: Names of the tables of a profile (Excel sheets or CSV files).
-PROFILE_SHEETS = ("profile_metadata", "prefixes", "keywords")
+PROFILE_SHEETS = ("profile_metadata", "prefixes", "keywords", "structure")
 
 #: Keywords that are predefined and need not be described in a profile.
 PREDEFINED_KEYWORDS = ("@id", "@type")
@@ -610,6 +613,9 @@ class Profile:
             column of the prefixes table.  The key "iri" is accepted as
             an alias for "namespace".
         profile_metadata: Dict with metadata for the profile.
+        structure: The structure of the profile.  Either a `Structure`
+            object or a sequence of dicts (the JSON representation, see
+            `Structure`).
         units: Object used for resolving unit symbols, normally a
             `tripper.units.units.Units` instance.  If None, a `Units`
             instance is created when first needed.  If False, unit
@@ -625,6 +631,7 @@ class Profile:
         keywords: "Optional[Sequence[Union[Keyword, dict]]]" = None,
         prefixes: "Optional[dict]" = None,
         profile_metadata: "Optional[dict]" = None,
+        structure: "Optional[Union[Structure, Sequence[dict]]]" = None,
         units: "Any" = None,
     ) -> None:
         self.profile_metadata: dict = (
@@ -660,6 +667,16 @@ class Profile:
                 continue
             self.keywords[hdr.keyword] = hdr
             self._rows[hdr.keyword] = row
+
+        #: The structure, or None if the profile has no structure.
+        self.structure: Optional[Structure] = None
+        if isinstance(structure, Structure):
+            self.structure = structure
+        elif structure:
+            if isinstance(structure, (str, dict)):
+                errors.append("structure: expected a list of statements")
+            else:
+                self.structure = Structure(structure, errors=errors)
         self._parse_errors = errors
         self.validate(check_units=False)
         if self.lookup_enabled:
@@ -821,6 +838,8 @@ class Profile:
                 errors.extend(
                     f"{where}: {msg}" for msg in self._check_labels(hdr)
                 )
+        if self.structure is not None:
+            errors.extend(self.structure.check(self))
         if errors:
             raise ProfileError(
                 "Invalid profile:\n" + "\n".join(f"  - {e}" for e in errors)
@@ -1535,6 +1554,7 @@ class Profile:
         ts: "Optional[Triplestore]" = None,
         report: "Optional[ValidationReport]" = None,
         first_row: int = 2,
+        node: "Optional[str]" = None,
     ) -> "list[dict]":
         """Convert a documentation table to a list of JSON-LD dicts.
 
@@ -1560,9 +1580,21 @@ class Profile:
                 `ValidationWarning` after processing the whole table.
             first_row: Row number of the first row.  Only used in
                 messages.
+            node: Label of the node in the structure that the table
+                documents.  The table is then checked against the node:
+                the conformance of the properties of the node overrides
+                the `conformance` field of the keywords (but not bracket
+                options), and keywords that the node doesn't list are
+                optional (except `@id`).  The class of the node is
+                added to `@type` of the documented resources and nested
+                blank nodes.  For class nodes, `owl:Class` is added to
+                `@type` and the parent class as `rdfs:subClassOf`.
 
         Returns:
             A list of JSON-LD dicts, one for each non-empty row.
+
+        Raises:
+            ValueError: If `node` is not a node in the structure.
         """
         own_report = report is None
         rep = ValidationReport() if report is None else report
@@ -1574,14 +1606,36 @@ class Profile:
             if column:
                 columns.append(column)
 
+        # Expected properties when checking against a structure node
+        snode = self._structure_node(node)
+        expected: dict = {}
+        nested_types: dict = {}
+        if snode is not None:
+            assert self.structure is not None  # noqa: S101
+            expected = self.structure.expected(snode.label)
+            nested_types = {
+                k: self.resolve_iri(self.expand(v))
+                for k, v in self.structure.nested_classes(snode.label).items()
+            }
+            columns = [_structure_column(c, expected) for c in columns]
+        col_paths = {_column_path(c) for c in columns}
+
         # Headers in the profile that are missing in the table.  Their
         # default and conformance apply to the documented resource.
         present = {c.hdr.keyword for c in columns if not c.parents and c.hdr}
+        if snode is not None:
+            # Also count properties given by nested headers only
+            present.update(c.parents[0][0] for c in columns if c.parents)
         missing = [
-            hdr
+            (
+                replace(hdr, conformance=_node_conformance((name,), expected))
+                if snode is not None and name != "@id"
+                else hdr
+            )
             for name, hdr in self.keywords.items()
             if "." not in name and name not in present
         ]
+        missing_names = {hdr.keyword for hdr in missing}
 
         # Keys of the quantity nodes created by the columns.  Nested
         # headers of a header with a unit (like `density.std`) are added
@@ -1609,7 +1663,7 @@ class Profile:
             for column, cell, node_key in zip(columns, cells, node_keys):
                 if column.parents and column.parents not in existing:
                     continue
-                node = nodes.setdefault(column.parents, {})
+                target = nodes.setdefault(column.parents, {})
                 if column.hdr is not None:
                     c = conformance.setdefault(
                         (column.parents, column.key),
@@ -1649,7 +1703,7 @@ class Profile:
                         )
                         if self._is_class_header(column.hdr):
                             value = {"@id": value, "@type": "owl:Class"}
-                    _add(node, column.key, value)
+                    _add(target, column.key, value)
 
             for level, filled, header in conformance.values():
                 if filled:
@@ -1664,6 +1718,32 @@ class Profile:
                     rep.warning(
                         "missing value for recommended header",
                         header=header,
+                        row=rownum,
+                    )
+
+            # Expected properties of the structure node that have no
+            # column and are not handled as missing keywords below
+            exists = {tuple(n for n, _ in k) for k in existing}
+            for path, level in expected.items():
+                if (
+                    path in col_paths
+                    or path in exists
+                    or path[0] in missing_names
+                    or (len(path) > 1 and path[:-1] not in exists)
+                ):
+                    continue
+                if level == "mandatory":
+                    rep.error(
+                        "missing value for mandatory property of node "
+                        f"'{snode.label}'",  # type: ignore[union-attr]
+                        header=".".join(path),
+                        row=rownum,
+                    )
+                elif level == "recommended":
+                    rep.warning(
+                        "missing value for recommended property of node "
+                        f"'{snode.label}'",  # type: ignore[union-attr]
+                        header=".".join(path),
                         row=rownum,
                     )
 
@@ -1708,12 +1788,17 @@ class Profile:
                     continue
                 parent = nodes.setdefault(key[:-1], {})
                 term, nodetype = self._nested_term(key, context)
-                node = nodes[key]
-                if nodetype and "@type" not in node:
-                    node["@type"] = nodetype
-                _add(parent, term, node)
+                nested = nodes[key]
+                nodetype = (
+                    nested_types.get(tuple(n for n, _ in key)) or nodetype
+                )
+                if nodetype and "@type" not in nested:
+                    nested["@type"] = nodetype
+                _add(parent, term, nested)
 
             root = nodes[()]
+            if snode is not None:
+                self._add_node_type(root, snode.label)
             if "@id" not in root:
                 if conformance.get(((), "@id"), ["optional"])[0] != (
                     "mandatory"
@@ -1805,6 +1890,172 @@ class Profile:
             hdr.conformance,
         )
 
+    def check_relations(
+        self,
+        tables: "Mapping[str, Sequence[dict]]",
+        ts: "Optional[Triplestore]" = None,
+        report: "Optional[ValidationReport]" = None,
+    ) -> None:
+        """Check the relations between documentation tables.
+
+        For each relation in the structure from a node to another
+        (non-blank) node, the related resources must be documented in
+        the table of the related node (i.e. their IRI is the `@id` of a
+        row) or, if `ts` is given, be of the class of the related node
+        in `ts`.  If several relations of a node have the same keyword
+        (e.g. `hasInput` to both substances and instruments), it is
+        enough that a resource is documented for one of them.
+
+        Relations to shared resources and class nodes are not checked,
+        since shared resources are documented elsewhere and the values
+        of class nodes are classes.  Relations to nodes without a table
+        in `tables` are only checked if `ts` is given.
+
+        Arguments:
+            tables: Dict mapping node labels to the JSON-LD dicts of
+                their documentation tables, as returned by
+                `table_to_dicts()`.
+            ts: Triplestore with resources that are documented
+                elsewhere, e.g. in previously added tables.  The classes
+                are compared without inference.
+            report: A report to add issues to.  If not given, errors are
+                raised as a `ValidationError`.
+
+        Raises:
+            ValueError: If the profile has no structure, or `tables`
+                has a label that is not a node label.
+        """
+        if self.structure is None:
+            raise ValueError("the profile has no structure")
+        structure = self.structure
+        for label in tables:
+            self._structure_node(label)  # check the label
+        own_report = report is None
+        rep = ValidationReport() if report is None else report
+
+        ids = {
+            label: {d["@id"] for d in dicts if isinstance(d.get("@id"), str)}
+            for label, dicts in tables.items()
+        }
+        classes = {
+            label: self.resolve_iri(self.expand(cls))
+            for label in structure.nodes
+            if (cls := structure.class_iri(label))
+        }
+
+        def documented(iri: str, target: str) -> bool:
+            if iri in ids.get(target, ()):
+                return True
+            return bool(
+                ts is not None
+                and target in classes
+                and ts.has(iri, RDF.type, classes[target])
+            )
+
+        def visit(d: dict, label: str, table: str) -> None:
+            targets: dict[str, list] = {}  # maps keywords to nodes
+            for st in structure.nodes[label].properties:
+                if st.object and st.predicate in d:
+                    targets.setdefault(st.predicate, []).append(
+                        structure.nodes[st.object]
+                    )
+            for key, nodes in targets.items():
+                values = d[key] if isinstance(d[key], list) else [d[key]]
+                for node in nodes:
+                    if node.is_bnode:
+                        for v in values:
+                            if isinstance(v, dict):
+                                visit(v, node.label, table)
+                if any(
+                    node.shared
+                    or node.kind == "class"
+                    or (node.label not in ids and ts is None)
+                    for node in nodes
+                    if not node.is_bnode
+                ):
+                    continue  # cannot be checked
+                labels = [n.label for n in nodes if not n.is_bnode]
+                if not labels:
+                    continue
+                for v in values:
+                    iri = v.get("@id") if isinstance(v, dict) else v
+                    if not isinstance(iri, str) or any(
+                        documented(iri, t) for t in labels
+                    ):
+                        continue
+                    where = " or ".join(f"'{t}'" for t in labels)
+                    rep.error(
+                        f"in table '{table}': the value is not documented "
+                        f"in the table of node {where}"
+                        + (
+                            ", and is not of the expected class in the "
+                            "triplestore"
+                            if ts is not None
+                            else ""
+                        ),
+                        header=key,
+                        value=iri,
+                    )
+
+        for label, dicts in tables.items():
+            for d in dicts:
+                visit(d, label, label)
+
+        if own_report:
+            rep.emit()
+
+    def _structure_node(self, label: "Optional[str]") -> "Optional[Node]":
+        """Return the structure node with the given label, or None if
+        `label` is None.
+
+        Raises:
+            ValueError: If there is no such node, or if it is a blank node.
+        """
+        if label is None:
+            return None
+        if self.structure is None:
+            raise ValueError(
+                f"cannot check against node '{label}': the profile has no "
+                "structure"
+            )
+        if label not in self.structure.nodes:
+            raise ValueError(
+                f"no node '{label}' in the structure.  Nodes: "
+                + ", ".join(self.structure.template_nodes())
+            )
+        snode = self.structure.nodes[label]
+        if snode.is_bnode:
+            raise ValueError(
+                f"node '{label}' is a blank node and is documented in the "
+                "tables of the nodes referring to it"
+            )
+        return snode
+
+    def _add_node_type(self, d: dict, label: str) -> None:
+        """Add the class of structure node `label` to resource `d`.
+
+        For individuals, the class is added to `@type`, unless it is a
+        class node.  For class nodes, `owl:Class` is added to `@type`
+        and the parent class (or its closest ancestor that is not a
+        class node) as `rdfs:subClassOf`.
+        """
+        assert self.structure is not None  # noqa: S101
+        node = self.structure.nodes[label]
+        if node.kind == "class":
+            _add_type(d, str(OWL.Class))
+            parent = self.structure.class_iri(label)
+            if parent:
+                key = str(RDFS.subClassOf)
+                value = {"@id": self.resolve_iri(self.expand(parent))}
+                values = d.get(key, [])
+                values = values if isinstance(values, list) else [values]
+                if value not in values:
+                    values.append(value)
+                d[key] = values[0] if len(values) == 1 else values
+            return
+        if node.type and node.type not in self.structure.nodes:
+            _add_type(d, self.resolve_iri(self.expand(node.type)))
+
     def _nested_term(
         self, key: tuple, context: "Optional[Context]"
     ) -> "tuple[str, Optional[str]]":
@@ -1842,6 +2093,11 @@ class Profile:
                 for prefix, ns in self.prefixes.items()
             },
             "keywords": [h.asdict() for h in self.keywords.values()],
+            **(
+                {"structure": self.structure.asdicts()}
+                if self.structure
+                else {}
+            ),
         }
 
     @classmethod
@@ -1859,6 +2115,7 @@ class Profile:
             keywords=d.get("keywords"),
             prefixes=d.get("prefixes"),
             profile_metadata=d.get("profile_metadata"),
+            structure=d.get("structure"),
             units=units,
         )
 
@@ -1877,9 +2134,10 @@ class Profile:
         Arguments:
             source: File path, URL or prefixed IRI of the profile.  A CSV
                 profile is a directory with the files
-                `profile_metadata.csv`, `prefixes.csv` and `keywords.csv`
-                (only `keywords.csv` is required).  It may also be given
-                as the directory name with a ".csv" extension, e.g.
+                `profile_metadata.csv`, `prefixes.csv`, `keywords.csv`
+                and `structure.csv` (only `keywords.csv` is required).
+                It may also be given as the directory name with a ".csv"
+                extension, e.g.
                 "density.csv" for the directory "density".
             format: Either "json", "excel" or "csv".  The default is to
                 infer the format from the file extension of `source`.  Local
@@ -1934,8 +2192,9 @@ class Profile:
 
         Arguments:
             path: File to save to.  A CSV profile is saved as a directory
-                with the files `profile_metadata.csv`, `prefixes.csv` and
-                `keywords.csv`.  A ".csv" extension is removed from the
+                with the files `profile_metadata.csv`, `prefixes.csv`,
+                `keywords.csv` and `structure.csv` (if the profile has a
+                structure).  A ".csv" extension is removed from the
                 directory name.
             format: Either "json", "excel" or "csv".  The default is to
                 infer the format from the file extension of `path`.
@@ -1962,7 +2221,8 @@ class Profile:
         """Create a profile from an Excel workbook.
 
         The workbook must have a `keywords` sheet and may have
-        `profile_metadata` and `prefixes` sheets.  Other sheets are ignored.
+        `profile_metadata`, `prefixes` and `structure` sheets.  Other
+        sheets are ignored.
 
         Arguments:
             source: Path to the Excel file, its content or a binary
@@ -2042,10 +2302,11 @@ class Profile:
 
         Arguments:
             tables: Dict mapping the table names "profile_metadata",
-                "prefixes" and "keywords" to lists of rows, as read from
-                a worksheet or a CSV file.  The *profile_metadata* table
-                has no header row.  Its rows are key-value pairs.  The
-                other tables have the column names in the first row.
+                "prefixes", "keywords" and "structure" to lists of rows,
+                as read from a worksheet or a CSV file.  The
+                *profile_metadata* table has no header row.  Its rows are
+                key-value pairs.  The other tables have the column names
+                in the first row.
             units: See the `units` argument of `Profile`.
         """
         profile_metadata = {}
@@ -2079,6 +2340,7 @@ class Profile:
             keywords=_read_rows(tables.get("keywords", ())),
             prefixes=prefixes,
             profile_metadata=profile_metadata,
+            structure=_read_rows(tables.get("structure", ())),
             units=units,
         )
 
@@ -2109,8 +2371,9 @@ class Profile:
         """Return the profile as tables.
 
         Returns:
-            Dict mapping the table names "profile_metadata", "prefixes"
-            and "keywords" to lists of rows.  The *profile_metadata*
+            Dict mapping the table names "profile_metadata", "prefixes",
+            "keywords" and "structure" (if the profile has a structure)
+            to lists of rows.  The *profile_metadata*
             table has no header row.  Its rows are key-value pairs.  For
             the other tables the first row holds the column names.
         """
@@ -2120,7 +2383,7 @@ class Profile:
         ]
         if "keyword" not in names:
             names.insert(0, "keyword")
-        return {
+        result = {
             "profile_metadata": [
                 [k, v] for k, v in self.profile_metadata.items()
             ],
@@ -2130,6 +2393,9 @@ class Profile:
                 *([_excel_value(r.get(n)) for n in names] for r in rows),
             ],
         }
+        if self.structure:
+            result["structure"] = self.structure.table()
+        return result
 
     def _prefixes_table(self) -> "list[list]":
         """Return the prefixes table as a list of rows."""
@@ -2151,8 +2417,8 @@ class Profile:
         ]
 
     def write_sheets(self, wb: "Any") -> None:
-        """Add the sheets `profile_metadata`, `prefixes` and `keywords` to
-        `wb`.
+        """Add the sheets `profile_metadata`, `prefixes`, `keywords` and
+        `structure` (if the profile has a structure) to `wb`.
 
         Arguments:
             wb: An openpyxl workbook.
@@ -2296,6 +2562,51 @@ def _parent_key(parsed: ParsedHeader) -> tuple:
     is empty for headers without dots.
     """
     return tuple(zip(parsed.path[:-1], parsed.labels[:-1]))
+
+
+def _structure_column(column: _Column, expected: dict) -> _Column:
+    """Return `column` with the conformance given by the structure.
+
+    Arguments:
+        column: The column.
+        expected: Dict mapping property paths to conformance, as
+            returned by `Structure.expected()`.  Headers that are not
+            properties of the node are optional (except `@id`).
+    """
+    path = _column_path(column)
+    if (
+        column.hdr is None
+        or path == ("@id",)
+        or "conformance" in column.options  # bracket options win
+    ):
+        return column
+    return column._replace(conformance=_node_conformance(path, expected))
+
+
+def _node_conformance(path: tuple, expected: dict) -> str:
+    """Return the conformance of the property at `path` when a table is
+    checked against a structure node.  Properties that the node doesn't
+    list are optional."""
+    return expected.get(path, "optional")
+
+
+def _add_type(d: dict, iri: str) -> None:
+    """Add `iri` to the `@type` of `d`, if it is not already there."""
+    types = d.get("@type")
+    if types is None:
+        d["@type"] = iri
+    elif isinstance(types, list):
+        if iri not in types:
+            types.append(iri)
+    elif types != iri:
+        d["@type"] = [types, iri]
+
+
+def _column_path(column: _Column) -> tuple:
+    """Return the path of the names in the header of `column` (without
+    labels and options), e.g. `("distribution", "title")` for
+    `distribution[a].title`."""
+    return tuple(parse_header(column.header).path)
 
 
 def _node_key(parsed: ParsedHeader) -> tuple:
