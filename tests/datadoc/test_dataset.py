@@ -623,7 +623,7 @@ def test_infer_restriction_types():
         "http://example.org#A": {
             DCTERMS.creator: "some",
             DCTERMS.hasPart: "value",
-            # DCTERMS.issued: "value",
+            DCTERMS.issued: "value",  # data property with literal
         }
     }
 
@@ -1599,3 +1599,120 @@ def test_store_quantity():
     length = ts.value(EX.d2, EX.length)
     assert ts.has(length, HAS_NUMERICAL_PART)
     assert ureg.load_quantity(ts, length) == ureg.Quantity("4 m")
+
+
+# Context and source used by the tests of the restriction rules below.
+# The rules are documented in docs/datadoc/classdoc.md.
+RESTRICTION_CONTEXT = {
+    "ex": "http://example.com/",
+    "hasPart": {"@id": "ex:hasPart", "@type": "@id"},
+    "temp": {"@id": "ex:temp", "@type": "xsd:integer"},
+    "code": {"@id": "ex:code", "@type": "xsd:string"},
+    "note": {"@id": "ex:note"},
+    "config": {"@id": "ex:config", "@type": "@json"},
+    "ex:Part": {"@type": "owl:Class"},
+}
+
+
+def infer_restrictions(*resources):
+    """Return the inferred restriction types for `resources`."""
+    from tripper.datadoc.dataset import infer_restriction_types
+
+    source = {
+        "@context": RESTRICTION_CONTEXT,
+        "@graph": list(resources),
+    }
+    return infer_restriction_types(source)
+
+
+def test_restriction_annotation_property():
+    """Annotation properties never give restrictions."""
+    restrictions = infer_restrictions(
+        {"@id": "ex:A", "@type": "owl:Class", "note": "ex:Part"},
+        {"@id": "ex:a", "note": "ex:Part"},
+    )
+    assert restrictions == {}
+
+
+def test_restriction_object_property_class():
+    """An object property with a class value gives a `some` restriction,
+    on both classes and individuals."""
+    restrictions = infer_restrictions(
+        {"@id": "ex:A", "@type": "owl:Class", "hasPart": "ex:Part"},
+        {"@id": "ex:a", "hasPart": "ex:Part"},
+    )
+    assert restrictions == {
+        "http://example.com/A": {"http://example.com/hasPart": "some"},
+        "http://example.com/a": {"http://example.com/hasPart": "some"},
+    }
+
+
+def test_restriction_object_property_individual():
+    """An object property with individuals as values gives a `value`
+    restriction on a class, also for a list without classes, but an
+    ordinary triple on an individual."""
+    restrictions = infer_restrictions(
+        {"@id": "ex:A", "@type": "owl:Class", "hasPart": "ex:i1"},
+        {"@id": "ex:B", "@type": "owl:Class", "hasPart": ["ex:i1", "ex:i2"]},
+        {"@id": "ex:b", "hasPart": ["ex:i1", "ex:i2"]},
+    )
+    assert restrictions == {
+        "http://example.com/A": {"http://example.com/hasPart": "value"},
+        "http://example.com/B": {"http://example.com/hasPart": "value"},
+    }
+
+
+def test_restriction_data_property_literal():
+    """A data property with a literal value gives a `value` restriction
+    on a class, but an ordinary triple on an individual."""
+    restrictions = infer_restrictions(
+        {
+            "@id": "ex:A",
+            "@type": "owl:Class",
+            "temp": [1, 2],
+            "code": "ab:c",  # a literal, even if it looks like a CURIE
+            "config": {"driver": "hitachi"},  # a JSON literal
+        },
+        {"@id": "ex:a", "temp": 3, "code": "abc"},
+    )
+    assert restrictions == {
+        "http://example.com/A": {
+            "http://example.com/temp": "value",
+            "http://example.com/code": "value",
+            "http://example.com/config": "value",
+        },
+    }
+
+
+def test_restriction_type_mismatch():
+    """An object property with a literal value or a data property with a
+    documented resource as value is an error."""
+    import pytest
+
+    from tripper.datadoc.errors import DatadocValueError
+
+    with pytest.raises(DatadocValueError):
+        infer_restrictions({"@id": "ex:a", "hasPart": 3})
+
+    with pytest.raises(DatadocValueError):
+        infer_restrictions({"@id": "ex:a", "temp": {"@id": "ex:t"}})
+
+
+def test_restriction_data_property_store():
+    """A value restriction on a data property is stored with a literal."""
+    from tripper import OWL, XSD, Literal, Namespace, Triplestore
+    from tripper.datadoc import store
+
+    EX = Namespace("http://example.com/")
+    source = {
+        "@context": RESTRICTION_CONTEXT,
+        "@id": "ex:A",
+        "@type": "owl:Class",
+        "code": "ab:c",
+    }
+    ts = Triplestore("rdflib")
+    store(ts, source)
+
+    # The value is the literal "ab:c", not the IRI <ab:c>
+    (r,) = ts.subjects(OWL.onProperty, EX.code)
+    assert ts.value(r, OWL.hasValue) == Literal("ab:c", datatype=XSD.string)

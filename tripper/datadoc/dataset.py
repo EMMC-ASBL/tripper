@@ -51,6 +51,7 @@ from tripper import (
 )
 from tripper.datadoc.context import Context, get_context
 from tripper.datadoc.errors import (
+    DatadocValueError,
     InvalidDatadocError,
     IRIExistsError,
     IRIExistsWarning,
@@ -66,7 +67,6 @@ from tripper.utils import (
     AttrDict,
     as_python,
     expand_iri,
-    is_uri,
     openfile,
     parse_literal,
 )
@@ -718,6 +718,58 @@ def update_context(
     return context
 
 
+def _isjson(prop: str, context: Context) -> bool:
+    """Help function. Return true if `prop` is a data property with JSON
+    values.  The whole value of such a property is one JSON literal."""
+    return context.is_data_property(prop) and context.getdef(prop).get(
+        "@type"
+    ) in ("@json", str(RDF.JSON))
+
+
+def _infer_restriction_type(
+    prop: str, value, isclass: bool, context: Context
+) -> str | None:
+    """Help function for infer_restriction_types().
+
+    Return the restriction type for property `prop` with value `value`
+    on a class (if `isclass` is true) or an individual.  Returns None if
+    no restriction should be created.
+    """
+    if _isjson(prop, context):
+        return "value" if isclass else None
+
+    isobject = context.is_object_property(prop)
+    isdata = context.is_data_property(prop)
+    types = set()
+    for e in value if isinstance(value, list) else [value]:
+        if isinstance(e, dict) and "@value" not in e:
+            # Documented resource
+            if isdata:
+                raise DatadocValueError(
+                    f"data property '{prop}' has a value that is not a "
+                    f"literal: {e}"
+                )
+            types.add("some" if _isclassdoc(e) else "value")
+        elif isinstance(e, str) and not isdata:
+            # IRI (object property) or unknown property
+            if _isclass(e, context):
+                types.add("some")
+            elif isobject:
+                types.add("value")
+        elif isobject:
+            raise DatadocValueError(
+                f"object property '{prop}' has a literal value: {e!r}"
+            )
+        elif isdata:
+            types.add("value")
+
+    if "some" in types:
+        return "some"
+    if isclass and "value" in types:
+        return "value"
+    return None
+
+
 def infer_restriction_types(
     source: dict | list,
     context: Context | None = None,
@@ -725,19 +777,22 @@ def infer_restriction_types(
     """Return a dict that describes default restriction types used by
     update_restrictions().
 
-    The following algorithm is used:
-      - For each property or each class in `source`:
-          - If the value is a class, assume an existential
-            restriction.
-          - Otherwise, if the value is an IRI (to presumably an
-            individual), assume a value restriction.
-          - Otherwise, if the value is a literal with no language
-            specification, (indicating a data property) assume a value
-            restriction.
-          - Otherwise, don't add a restriction type for the property
-            (assuming that it is an annotation property).
-      - For object properties on individuals in `source`:
-          - If the value is a class, assume an existential restriction.
+    The following rules are used (see also the [restriction rules]):
+
+    | Documented resource | Property type       | Value        | Result      |
+    |---------------------|---------------------|--------------|-------------|
+    | any                 | annotation property | any          | triple      |
+    | any                 | object property     | class        | "some"      |
+    | class               | object property     | individual   | "value"     |
+    | class               | data property       | literal      | "value"     |
+    | anything else       |                     |              | triple      |
+
+    The property type is decided from the definition of the keyword in
+    the context: no `@type` or a `@language` gives an annotation
+    property, `"@type": "@id"` an object property and a datatype as
+    `@type` a data property.  The rules apply to each element of a
+    list value.  A property not defined in the context only gives a
+    restriction if its value is a class.
 
     Arguments:
         source: JSON-LD dict or list of JSON-LD dicts to analyse.
@@ -761,14 +816,21 @@ def infer_restriction_types(
           - "exactly <N>": exact cardinality restriction
           - "min <N>": minimum cardinality restriction
           - "max <N>": maximum cardinality restriction
-          - "value": value restriction (ignored)
+          - "value": value restriction
 
-        where `<N>` is a positive integer.
+        where `<N>` is a non-negative integer.
+
+    Raises:
+        DatadocValueError: If an object property has a literal value or
+            a data property has a value that is not a literal.
 
     Note:
         For situations in which multiple resources are involved,
         see [multi-table workflows]:
         https://emmc-asbl.github.io/tripper/latest/datadoc/documentation-tables/#multi-table-workflows
+
+    References:
+    [restriction rules]: https://emmc-asbl.github.io/tripper/latest/datadoc/classdoc/#how-the-restriction-type-is-chosen
 
     """
 
@@ -800,35 +862,26 @@ def infer_restriction_types(
             if src["@id"].startswith("_:")
             else context.expand(src["@id"], strict=False)
         )
+        isclass = _isclassdoc(src)
         d = {}
         for k, v in src.items():
             if k.startswith("@") or k in all_ignored:
                 continue
-            kexp = context.expand(k, strict=False)
-            if _isclassdoc(src):
-                if isinstance(v, dict):
-                    d[kexp] = "some" if _isclassdoc(v) else "value"
-                    dct = infer_restriction_types(v, context=context)
+            if context.is_annotation_property(k):
+                continue
+            rtype = _infer_restriction_type(k, v, isclass, context)
+            if rtype:
+                d[context.expand(k, strict=False)] = rtype
+
+            # Infer restriction types of documented values
+            if _isjson(k, context):
+                continue
+            for e in v if isinstance(v, list) else [v]:
+                if isinstance(e, dict) and "@value" not in e:
+                    dct = infer_restriction_types(e, context=context)
                     dct.update(restrictions)
                     restrictions.update(dct)
-                elif isinstance(v, str) and (
-                    is_uri(v, require_netloc=False)
-                    and context
-                    and kexp in context
-                    and not context.is_annotation_property(kexp)
-                ):
-                    vexp = context.expand(v, strict=False)
-                    d[kexp] = "some" if _isclass(vexp, context) else "value"
-                elif isinstance(v, list) and any(
-                    _isclass(e, context) for e in v
-                ):
-                    d[kexp] = "some"
-            elif (
-                isinstance(v, list)
-                and any(_isclass(e, context) for e in v)
-                or _isclass(v, context)
-            ):
-                d[kexp] = "some"
+
         if d:
             restrictions[iri] = d
 
@@ -865,16 +918,26 @@ def update_restrictions(
             return [asiri(e, strict=strict) for e in v]
         return v
 
+    def asliteral(prop, value):
+        """Return `value` of data property `prop` as a JSON-LD literal.
+
+        Needed since the value of owl:hasValue is otherwise taken as an IRI.
+        """
+        if isinstance(value, dict) and "@value" in value:
+            return value
+        return {"@value": value, "@type": context.getdef(prop)["@type"]}
+
     def addrestriction(source, prop, value):
         """Add restriction to `source`."""
 
         iri = context.expand(source["@id"]) if "@id" in source else "*"
         propiri = context.expand(prop)
+        isjson = _isjson(prop, context)
         if value is None or prop.startswith("@"):
             return
-        elif isinstance(value, dict):
+        elif isinstance(value, dict) and not isjson:
             update_restrictions(value, context, restrictions)
-        elif isinstance(value, list):
+        elif isinstance(value, list) and not isjson:
             for val in value:
                 addrestriction(source, prop, val)
             return
@@ -908,7 +971,11 @@ def update_restrictions(
             else:  # default: some
                 d["owl:someValuesFrom"] = asiri(value)
         elif _isclass(source, context):
-            d["owl:hasValue"] = asiri(value)
+            d["owl:hasValue"] = (
+                asliteral(prop, value)
+                if context.is_data_property(prop)
+                else asiri(value)
+            )
         else:
             add(source, prop, value)
             return
